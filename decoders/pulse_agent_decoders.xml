@@ -1,0 +1,65 @@
+<!--
+  =============================================================================
+  Wazuh decoder - Pulse Agent heartbeat
+  -----------------------------------------------------------------------------
+  File ......: pulse_agent_decoders.xml
+  Target path: /var/ossec/etc/decoders/pulse_agent_decoders.xml
+  Author ....: Peter Bassill
+  Created ...: 2026-05-07 (UTC)
+  Revised ...: 2026-05-07
+                - v1 used multiple decoder blocks sharing the name
+                  "pulse-heartbeat" with parent=json. Rejected by
+                  wazuh-analysisd 4.14.5-rc1 with error 2104:
+                  "Invalid duplicated decoder". The multi-block
+                  same-name pattern is not supported on this build.
+                - v2 (this revision) consolidates all field extraction
+                  into a single decoder block with one PCRE2 regex
+                  covering 20 capture groups in document order.
+
+  Purpose
+  -------
+  Promotes nested JSON values from the Pulse heartbeat into addressable
+  data.* fields, so they appear as first-class members of the alert
+  payload (and therefore in the Wazuh dashboard, alerts.json, and the
+  downstream Graylog pipeline) rather than only being readable via
+  full_log.
+
+  Schema-evolution handling
+  -------------------------
+  The regex tolerates the three observed schema revisions:
+      927a9ea     no client, no last_update_*, no pulse_source
+      deb2937     adds fields.client
+      0.1.1-dev   adds fields.last_update_at, fields.last_update_id,
+                  pulse_source at top level
+  Optional groups and .*? skip-ahead patterns absorb the differences;
+  pulse_client comes through as empty string on legacy builds.
+
+  Schema fragility note
+  ---------------------
+  This is one regex against a known field order. If the Pulse agent's
+  Heartbeat struct in Go is ever reordered, the extraction will silently
+  fall through and decoded_as will revert to plain 'json'. Any change
+  to the agent's heartbeat schema must be matched here.
+
+  Fields produced (20 total)
+  --------------------------
+    data.heartbeat_timestamp        data.process_count
+    data.pulse_version              data.top_process_cpu_percent
+    data.pulse_client               data.top_process_name
+    data.cpu_cores                  data.top_process_pid
+    data.cpu_percent                data.top_process_rss_bytes
+    data.first_disk_mount           data.swap_percent
+    data.first_disk_percent         data.swap_total_bytes
+    data.memory_available_bytes     data.swap_used_bytes
+    data.memory_percent             data.uptime_seconds
+    data.memory_total_bytes
+    data.memory_used_bytes
+  =============================================================================
+-->
+
+<decoder name="pulse-heartbeat">
+  <parent>json</parent>
+  <prematch type="pcre2">(?=.*"agent":"pulse")(?=.*"type":"heartbeat")</prematch>
+  <regex type="pcre2">"timestamp":"([^"]+)","type":"heartbeat","agent":"pulse","version":"([^"]+)","fields":\{(?:"client":"([^"]*)",)?"cpu_cores":(\d+),"cpu_percent":(\d+(?:\.\d+)?),"disks":\[\{"fstype":"[^"]*","mount":"([^"]+)","percent":(\d+(?:\.\d+)?),.*?"memory":\{"available_bytes":(\d+),"percent":(\d+(?:\.\d+)?),"total_bytes":(\d+),"used_bytes":(\d+)\},"processes":\{"count":(\d+),"top_by_cpu":\[\{"cpu_percent":(\d+(?:\.\d+)?),"name":"([^"]+)","pid":(\d+),"rss_bytes":(\d+).*?"swap":\{"percent":(\d+(?:\.\d+)?),"total_bytes":(\d+),"used_bytes":(\d+)\},"uptime_seconds":(\d+)</regex>
+  <order>heartbeat_timestamp, pulse_version, pulse_client, cpu_cores, cpu_percent, first_disk_mount, first_disk_percent, memory_available_bytes, memory_percent, memory_total_bytes, memory_used_bytes, process_count, top_process_cpu_percent, top_process_name, top_process_pid, top_process_rss_bytes, swap_percent, swap_total_bytes, swap_used_bytes, uptime_seconds</order>
+</decoder>

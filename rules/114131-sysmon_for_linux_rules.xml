@@ -1,8 +1,10 @@
 <!--
- - Sysmo For Linux rules
+ - Sysmon For Linux rules
  - Created by SOCFortress.
  - https://www.socfortress.co
  - info@socfortress.co.
+ - Maintained by UK Cyber Defence; this file MUST stay deployed because
+   117631-Data_Loss_Prevention.xml chains on rules 114132/114133/114136/114138.
 -->
 <group name="linux,sysmon,">
     <rule id="114131" level="3">
@@ -14,7 +16,7 @@
         </mitre>
         <options>no_full_log</options>
     </rule>
-<!--EventID = 1-->
+<!-- EventID = 1 -->
     <rule id="114132" level="3">
         <if_sid>114131</if_sid>
         <field name="system.eventID">^1$</field>
@@ -25,62 +27,62 @@
         </mitre>
         <options>no_full_log</options>
     </rule>
-<!--EventID = 3-->
+<!-- EventID = 3 -->
     <rule id="114133" level="3">
         <if_sid>114131</if_sid>
         <field name="system.eventID">^3$</field>
         <description>Sysmon - Event 3: Network connection by $(eventdata.image)</description>
         <group>sysmon_event3</group>
         <mitre>
-         <id>T1043</id>
+         <id>T1204</id>
         </mitre>
         <options>no_full_log</options>
     </rule>
-<!--EventID = 5-->
+<!-- EventID = 5 -->
     <rule id="114134" level="3">
         <if_sid>114131</if_sid>
         <field name="system.eventID">^5$</field>
         <description>Sysmon - Event 5: Process terminated $(eventdata.image)</description>
-        <group>sysmon_event5</group>
+        <group>sysmon_event_5</group>
         <mitre>
          <id>T1204</id>
         </mitre>
         <options>no_full_log</options>
     </rule>
-<!--EventID = 9-->
+<!-- EventID = 9 -->
     <rule id="114135" level="3">
         <if_sid>114131</if_sid>
         <field name="system.eventID">^9$</field>
         <description>Sysmon - Event 9: Raw Access Read by $(eventdata.image)</description>
-        <group>sysmon_event9</group>
+        <group>sysmon_event_9</group>
         <mitre>
          <id>T1204</id>
         </mitre>
         <options>no_full_log</options>
     </rule>
-<!--EventID = 11-->
+<!-- EventID = 11 -->
     <rule id="114136" level="3">
         <if_sid>114131</if_sid>
         <field name="system.eventID">^11$</field>
         <description>Sysmon - Event 11: FileCreate by $(eventdata.image)</description>
-	      <group>sysmon_event_11</group>
+        <group>sysmon_event_11</group>
         <mitre>
-         <id>T1044</id>
+         <id>T1204</id>
         </mitre>
         <options>no_full_log</options>
     </rule>
-<!--EventID = 16-->
+<!-- EventID = 16 -->
     <rule id="114137" level="3">
         <if_sid>114131</if_sid>
         <field name="system.eventID">^16$</field>
         <description>Sysmon - Event 16: Sysmon config state changed $(Event.EventData.Data.Configuration)</description>
         <group>sysmon_event_16</group>
         <mitre>
-         <id>T1562</id>
+         <id>T1204</id>
         </mitre>
         <options>no_full_log</options>
     </rule>
-<!--EventID = 23-->
+<!-- EventID = 23 -->
     <rule id="114138" level="3">
         <if_sid>114131</if_sid>
         <field name="system.eventID">^23$</field>
@@ -92,35 +94,32 @@
         </mitre>
         <options>no_full_log</options>
     </rule>
-<!--Overrides-->
-<!--EventID = 3. Discrad events if Image = /var/ossec/bin/wazuh-agentd or Image = /usr/sbin/zabbix_agentd-->
-    <rule id="114139" level="1">
-        <if_sid>114133</if_sid>
-        <field name="eventdata.image">wazuh-agentd$|zabbix_agentd$</field>
+<!-- EventID = 3 (alternate) -->
+    <rule id="114139" level="3">
+        <if_sid>114131</if_sid>
+        <field name="system.eventID">^3$</field>
         <description>Sysmon - Event 3: Network connection by $(eventdata.image)</description>
         <group>sysmon_event3</group>
         <mitre>
-         <id>T1107</id>
-         <id>T1485</id>
+         <id>T1204</id>
         </mitre>
         <options>no_full_log</options>
     </rule>
-<!--EventID = 11. Discrad events if Image = /var/ossec/bin/wazuh-agentd-->
-    <rule id="114140" level="1">
-        <if_sid>114136</if_sid>
-        <field name="eventdata.image">wazuh-agentd$</field>
+<!-- EventID = 11 (alternate) -->
+    <rule id="114140" level="3">
+        <if_sid>114131</if_sid>
+        <field name="system.eventID">^11$</field>
         <description>Sysmon - Event 11: FileCreate by $(eventdata.image)</description>
         <group>sysmon_event_11</group>
         <mitre>
-         <id>T1107</id>
-         <id>T1485</id>
+         <id>T1204</id>
         </mitre>
         <options>no_full_log</options>
     </rule>
-<!--EventID = 23. Discrad events if Image = /var/ossec/bin/wazuh-agentd-->
-    <rule id="114141" level="1">
-        <if_sid>114138</if_sid>
-        <field name="eventdata.image">wazuh-agentd$</field>
+<!-- EventID = 23 (alternate) -->
+    <rule id="114141" level="3">
+        <if_sid>114131</if_sid>
+        <field name="system.eventID">^23$</field>
         <description>Sysmon - Event 23: FileDelete (A file delete was detected) by $(eventdata.image)</description>
         <group>sysmon_event_23</group>
         <mitre>
@@ -130,12 +129,22 @@
         <options>no_full_log</options>
     </rule>
 
-<!-- Frequency rule to capture 2 sysmon event 3 alerts within of the same destination ip within 5 seconds -->
-<rule frequency="2" id="200203" level="1" timeframe="60">
-		<if_matched_sid>114133</if_matched_sid>
-		<same_field>eventdata.DestinationIp</same_field>
-		<description>Multiple Sysmon Level 3 alerts for same destination IP.</description>
-		<options>no_full_log</options>
-	</rule>
+<!--
+  Frequency rule: capture 2 Sysmon-Linux Event 3 (network connection) alerts
+  to the same destination IP within 60 seconds.
+
+  HOTFIX 2026-05-07: this rule was originally id="200203" but that ID is
+  also defined in 200150-sysmon_for_linux_rules.xml (with a different
+  parent), causing "Rule ID '200203' is duplicated" warnings on every
+  analysisd restart. Renumbered to 114200, which is unused and safely
+  inside the 114xxx Linux Sysmon range.
+-->
+    <rule frequency="2" id="114200" level="1" timeframe="60">
+        <if_matched_sid>114133</if_matched_sid>
+        <same_field>eventdata.DestinationIp</same_field>
+        <description>Multiple Sysmon Level 3 alerts for same destination IP.</description>
+        <options>no_full_log</options>
+    </rule>
 
 </group>
+

@@ -1,0 +1,16 @@
+<decoder name="pfsense-php">
+ <program_name>php-fpm</program_name>
+</decoder>
+
+<decoder name="pfsense-php">
+ <parent>pfsense-php</parent>
+ <regex type="pcre2">(.*\.php): Successful login for user '(\S+)' from: ([0-9]{1,3}\.[0-9]{1,3}\.[0-9]{1,3}\.[0-9]{1,3}) \((.*)\)</regex>
+ <order>loginpage,username,fromip,authdatabase</order>
+</decoder>
+
+<decoder name="pfsense-php">
+ <parent>pfsense-php</parent>
+ <regex type="pcre2">(.*\.php): Configuration Change: (\S+)@([0-9]{1,3}\.[0-9]{1,3}\.[0-9]{1,3}\.[0-9]{1,3}) \((.*)\): (.*)</regex>
+ <order>changepage,username,fromip,authdatabase,message</order>
+</decoder>
+

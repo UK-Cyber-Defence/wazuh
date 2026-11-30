@@ -1,0 +1,5 @@
+# Files superseded by this repository. deploy.sh removes these from the
+# manager if present. One path per line, relative to /var/ossec.
+
+# 2026-11-30: both rules moved to client_rules.xml (UK-Cyber-Defence/wazuh-private)
+etc/rules/900500_Temp_Exclusions.xml

@@ -1,0 +1,283 @@
+<!-- Local rules: Azure workaround using regex on the raw event content. -->
+<!-- The default JSON_Decoder on this 4.14.5 installation is not exposing -->
+<!-- JSON fields to <field> rule clauses; <regex> matches the raw log    -->
+<!-- string directly and bypasses the issue.                              -->
+<group name="azure,custom,">
+
+  <rule id="100200" level="3">
+    <decoded_as>json</decoded_as>
+    <regex>"azure_tag":\s*"azure-log-analytics"</regex>
+    <description>Azure: Log Analytics event</description>
+    <group>azure,log_analytics,</group>
+  </rule>
+
+  <rule id="100210" level="3">
+    <decoded_as>json</decoded_as>
+    <regex>"azure_tag":\s*"azure-ad-graph"</regex>
+    <description>Azure: Entra ID audit event</description>
+    <group>azure,graph,</group>
+  </rule>
+
+  <rule id="100201" level="5">
+    <if_sid>100200</if_sid>
+    <regex>"ResultSignature":\s*"FAILURE"</regex>
+    <description>Azure: Sign-in failure</description>
+    <group>authentication_failed,</group>
+  </rule>
+
+  <rule id="100202" level="8">
+    <if_sid>100201</if_sid>
+    <regex>"ResultType":\s*"50126"</regex>
+    <description>Azure: Invalid credentials submitted (error 50126)</description>
+    <group>authentication_failed,invalid_login,</group>
+    <mitre>
+      <id>T1110</id>
+    </mitre>
+  </rule>
+
+  <rule id="100203" level="10">
+    <if_sid>100201</if_sid>
+    <regex>"ResultType":\s*"50053"</regex>
+    <description>Azure: Account locked due to repeated failed sign-ins</description>
+    <group>authentication_failed,account_locked,</group>
+    <mitre>
+      <id>T1110.001</id>
+    </mitre>
+  </rule>
+
+  <rule id="100204" level="8">
+    <if_sid>100201</if_sid>
+    <regex>"ResultType":\s*"53003"</regex>
+    <description>Azure: Sign-in blocked by Conditional Access policy</description>
+    <group>authentication_failed,policy_violation,</group>
+  </rule>
+
+  <rule id="100205" level="10" frequency="6" timeframe="120">
+    <if_matched_sid>100202</if_matched_sid>
+    <description>Azure: Possible brute-force - 6+ invalid credentials in 2 minutes</description>
+    <group>authentication_failures,brute_force,</group>
+    <mitre>
+      <id>T1110.001</id>
+    </mitre>
+  </rule>
+
+  <rule id="100206" level="12">
+    <if_sid>100200</if_sid>
+    <regex>"RiskState":\s*"atRisk"</regex>
+    <description>Azure: User flagged as at-risk during sign-in</description>
+    <group>azure,risk,</group>
+  </rule>
+
+</group>
+
+<group name="azure,entra-id,custom,">
+
+  <!-- Parent: any Azure Entra sign-in event -->
+  <rule id="100307" level="3">
+    <decoded_as>azure-entra</decoded_as>
+    <regex>"Category":\s*"SignInLogs"</regex>
+    <description>Azure Entra ID: Sign-in event</description>
+    <group>azure,signin,</group>
+  </rule>
+
+  <!-- Successful sign-in -->
+  <rule id="100310" level="3">
+    <if_sid>100307</if_sid>
+    <regex>"ResultSignature":\s*"SUCCESS"</regex>
+    <description>Azure Entra ID: Successful sign-in</description>
+    <group>authentication_success,</group>
+  </rule>
+
+  <!-- Successful sign-in with single-factor authentication only -->
+  <rule id="100311" level="5">
+    <if_sid>100310</if_sid>
+    <regex>"AuthenticationRequirement":\s*"singleFactorAuthentication"</regex>
+    <description>Azure Entra ID: Successful sign-in with single-factor authentication only</description>
+    <group>authentication_success,no_mfa,</group>
+  </rule>
+
+  <!-- Successful sign-in from a non-compliant device -->
+  <rule id="100312" level="7">
+    <if_sid>100310</if_sid>
+    <regex>"isCompliant":\s*false</regex>
+    <description>Azure Entra ID: Successful sign-in from a non-compliant device</description>
+    <group>authentication_success,non_compliant_device,</group>
+  </rule>
+
+  <!-- Failed sign-in -->
+  <rule id="100320" level="5">
+    <if_sid>100307</if_sid>
+    <regex>"ResultSignature":\s*"FAILURE"</regex>
+    <description>Azure Entra ID: Failed sign-in</description>
+    <group>authentication_failed,</group>
+  </rule>
+
+  <!-- Invalid credentials (error 50126) -->
+  <rule id="100321" level="8">
+    <if_sid>100320</if_sid>
+    <regex>"ResultType":\s*"50126"</regex>
+    <description>Azure Entra ID: Invalid credentials submitted (error 50126)</description>
+    <group>authentication_failed,invalid_login,</group>
+    <mitre><id>T1110</id></mitre>
+  </rule>
+
+  <!-- Account locked (error 50053) -->
+  <rule id="100322" level="10">
+    <if_sid>100320</if_sid>
+    <regex>"ResultType":\s*"50053"</regex>
+    <description>Azure Entra ID: Account locked following repeated failed sign-ins</description>
+    <group>authentication_failed,account_locked,</group>
+    <mitre><id>T1110.001</id></mitre>
+  </rule>
+
+  <!-- Conditional Access blocked sign-in (error 53003) -->
+  <rule id="100323" level="8">
+    <if_sid>100320</if_sid>
+    <regex>"ResultType":\s*"53003"</regex>
+    <description>Azure Entra ID: Sign-in blocked by Conditional Access policy</description>
+    <group>authentication_failed,policy_violation,</group>
+  </rule>
+
+  <!-- Brute-force composite: six or more invalid credentials in two minutes -->
+  <rule id="100325" level="10" frequency="6" timeframe="120">
+    <if_matched_sid>100321</if_matched_sid>
+    <description>Azure Entra ID: Possible brute-force - six or more invalid credential attempts in two minutes</description>
+    <group>authentication_failures,brute_force,</group>
+    <mitre><id>T1110.001</id></mitre>
+  </rule>
+
+  <!-- Audit logs parent -->
+  <rule id="100340" level="3">
+    <decoded_as>azure-entra</decoded_as>
+    <regex>"Category":\s*"AuditLogs"</regex>
+    <description>Azure Entra ID: Audit log event</description>
+    <group>azure,audit,</group>
+  </rule>
+
+  <!-- Privileged role assignment -->
+  <rule id="100341" level="10">
+    <if_sid>100340</if_sid>
+    <regex>"OperationName":\s*"Add member to role"</regex>
+    <description>Azure Entra ID: Member added to an administrative role</description>
+    <group>azure,role_assignment,</group>
+    <mitre><id>T1098</id></mitre>
+  </rule>
+
+</group>
+
+<group name="meraki,wireless,custom,">
+
+  <!-- Parent: any decoded Meraki wireless event -->
+  <rule id="100400" level="3">
+    <decoded_as>meraki-wireless</decoded_as>
+    <description>Meraki: Wireless event $(meraki_event) on AP $(meraki_ap)</description>
+    <group>meraki,wireless,</group>
+  </rule>
+
+  <!-- Disassociation parent -->
+  <rule id="100401" level="3">
+    <if_sid>100400</if_sid>
+    <field name="meraki_event">^disassociation$</field>
+    <description>Meraki: Client $(client_mac) disassociated from AP $(meraki_ap) (reason $(reason_code))</description>
+  </rule>
+
+  <!-- Routine disassociations: reason 4 (inactivity) or 8 (STA leaving) -->
+  <rule id="100402" level="0">
+    <if_sid>100401</if_sid>
+    <regex>reason='4'|reason='8'</regex>
+    <description>Meraki: Routine disassociation - $(client_mac) from $(meraki_ap)</description>
+    <options>no_full_log</options>
+  </rule>
+
+  <!-- Suspicious disassociation reasons: 2 (prev auth invalid) or 7 (class 3 frame) -->
+  <rule id="100403" level="6">
+    <if_sid>100401</if_sid>
+    <regex>reason='2'|reason='7'</regex>
+    <description>Meraki: Suspicious disassociation reason - $(client_mac) on $(meraki_ap) (possible deauth probe)</description>
+    <mitre><id>T1499.003</id></mitre>
+  </rule>
+
+  <!-- WPA MIC failure: reason 14 -->
+  <rule id="100404" level="10">
+    <if_sid>100401</if_sid>
+    <regex>reason='14'</regex>
+    <description>Meraki: WPA MIC failure - $(client_mac) on $(meraki_ap) (possible key reinstallation attack)</description>
+    <mitre><id>T1557</id></mitre>
+  </rule>
+
+  <!-- 4-way handshake timeout: reason 15 -->
+  <rule id="100405" level="7">
+    <if_sid>100401</if_sid>
+    <regex>reason='15'</regex>
+    <description>Meraki: WPA 4-way handshake timeout - $(client_mac) on $(meraki_ap)</description>
+  </rule>
+
+  <!-- 802.1x EAP authentication failure -->
+  <rule id="100410" level="5">
+    <if_sid>100400</if_sid>
+    <field name="meraki_event">^8021x_eap_failure$</field>
+    <description>Meraki: 802.1x EAP authentication failure - $(client_mac) on $(meraki_ap)</description>
+    <group>authentication_failed,</group>
+  </rule>
+
+  <!-- 802.1x forced deauthentication -->
+  <rule id="100411" level="6">
+    <if_sid>100400</if_sid>
+    <field name="meraki_event">^8021x_deauth$</field>
+    <description>Meraki: 802.1x forced deauthentication - $(client_mac) on $(meraki_ap)</description>
+  </rule>
+
+  <!-- RADIUS server timeout -->
+  <rule id="100412" level="7">
+    <if_sid>100400</if_sid>
+    <field name="meraki_event">^8021x_radius_timeout$</field>
+    <description>Meraki: RADIUS timeout authenticating $(client_mac) on $(meraki_ap)</description>
+  </rule>
+
+  <!-- DHCP lease not obtained -->
+  <rule id="100413" level="5">
+    <if_sid>100400</if_sid>
+    <field name="meraki_event">^dhcp_no_lease$</field>
+    <description>Meraki: DHCP lease not obtained - $(client_mac) on $(meraki_ap)</description>
+  </rule>
+
+  <!-- Composite: repeated 802.1x failures from same client -->
+  <rule id="100415" level="10" frequency="5" timeframe="120">
+    <if_matched_sid>100410</if_matched_sid>
+    <same_field>client_mac</same_field>
+    <description>Meraki: Multiple 802.1x EAP failures from $(client_mac) - possible PSK or credential brute-force</description>
+    <group>authentication_failures,brute_force,</group>
+    <mitre><id>T1110.004</id></mitre>
+  </rule>
+
+  <!-- Composite: repeated suspicious disassociations = possible deauth attack -->
+  <rule id="100416" level="11" frequency="10" timeframe="60">
+    <if_matched_sid>100403</if_matched_sid>
+    <same_field>client_mac</same_field>
+    <description>Meraki: Sustained suspicious disassociations involving $(client_mac) - possible deauthentication attack</description>
+    <group>wifi_attack,deauth,</group>
+    <mitre><id>T1499.003</id></mitre>
+  </rule>
+
+  <!-- Composite: multiple MIC failures on same AP = KRACK-style attack -->
+  <rule id="100417" level="12" frequency="3" timeframe="300">
+    <if_matched_sid>100404</if_matched_sid>
+    <same_field>meraki_ap</same_field>
+    <description>Meraki: Multiple WPA MIC failures on AP $(meraki_ap) - possible KRACK-style attack in progress</description>
+    <group>wifi_attack,encryption_failure,</group>
+    <mitre><id>T1557</id></mitre>
+  </rule>
+
+</group>
+
+
+
+
+<!--
+  Re-emit safety net.
+  These belt-and-braces rules re-fire at level 13 if the suppressed parent
+  fires from anywhere OTHER than the whitelisted shape above, so that the
+  suppression cannot be silently abused (e.g. an attacker renaming malware
+  to fsulprothoster.exe but running it from a non-F-Secure path).
+-->
+

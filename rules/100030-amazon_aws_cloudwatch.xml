@@ -1,6 +1,6 @@
 <group name="amazon,aws,cloudwatch,awswaf,">
 
-  <rule id="100030" level="1">
+  <rule id="100030" level="3">
     <decoded_as>json</decoded_as>
     <location>Wazuh-AWS$</location>
     <options>no_full_log</options>
@@ -24,7 +24,7 @@
   </rule>
 
   <!-- Action classifiers (quiet) -->
-  <rule id="100033" level="0">
+  <rule id="100033" level="9">
     <if_sid>100031</if_sid>
     <match type="pcre2">"action"\s*:\s*"BLOCK"</match>
     <options>no_full_log</options>
@@ -40,7 +40,7 @@
     <group>awswaf,awswaf_allow,</group>
   </rule>
 
-  <rule id="100035" level="0">
+  <rule id="100035" level="6">
     <if_sid>100031</if_sid>
     <match type="pcre2">"action"\s*:\s*"(CAPTCHA|CHALLENGE)"</match>
     <options>no_full_log</options>
