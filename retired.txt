@@ -3,3 +3,41 @@
 
 # 2026-11-30: both rules moved to client_rules.xml (UK-Cyber-Defence/wazuh-private)
 etc/rules/900500_Temp_Exclusions.xml
+
+# 2026-11-30: duplicate clean-up (see RULE_ID_COLLISIONS.md)
+etc/rules/100500-InvisibleFerret.xml
+etc/rules/100535-win_powershell_rules.xml
+etc/rules/100610-domain_stats_rules.xml
+etc/rules/100620-misp.xml
+etc/rules/100623-opencti.xml
+etc/rules/100630-maltrail.xml
+etc/rules/100651-abuseipdb.xml
+etc/rules/100660-beelzebub.xml
+etc/rules/100700-Synology.xml
+etc/rules/100725-Forcepoint.xml
+etc/rules/100750-CiscoMeraki.xml
+etc/rules/101101-MITRE_TECHNIQUES_FROM_SYSMON_EVENT2.xml
+etc/rules/101111-Sosaso_malware.xml
+etc/rules/101330-misp.xml
+etc/rules/104169-MITRE_TECHNIQUES_FROM_SYSMON_EVENT22.xml
+etc/rules/104177-socfortress_added.xml
+etc/rules/114177-MITRE_TECHNIQUES_FROM_SYSMON_EVENT6.xml
+etc/rules/200150-sysmon_for_linux_rules.xml
+etc/rules/800100-socfortress_added.xml
+etc/rules/900000-exclusion_rules.xml
+etc/rules/910000-malware_detection_rules.xml
+etc/rules/920000-soc365.xml
+etc/rules/96600-snyk_rules.xml
+etc/rules/razr_rules.xml
+etc/rules/snake_keylogger.xml
+etc/decoders/Synology.xml
+etc/lists/malicious-ioc/malware-hashes
+etc/lists/malicious-ioc/malware-hashes.cdb
+
+# 2026-11-30: stray copies found in the live rules directory (not rule files;
+# "1" is an earlier draft of 900000-cyber_defence_rules.xml). deploy.sh backs
+# up etc/rules before removing them.
+etc/rules/1
+etc/rules/100015_detection_rules.cml
+etc/rules/100030-amazon_aws_cloudwatch.xml.bak
+etc/rules/deerstealer_rules.xml.bak

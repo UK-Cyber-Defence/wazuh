@@ -528,16 +528,6 @@
 		<options>no_full_log</options>
 		<group>sysmon_event1,windows_sysmon_event1,</group>
 	</rule>
-	<rule id="100153" level="3">
-		<if_sid>100100</if_sid>
-		<field name="win.eventdata.ruleName">^technique_id=T1218,technique_name=Signed Binary Proxy Execution$</field>
-		<description>Signed Binary Proxy Execution</description>
-		<mitre>
-			<id>T1218</id>
-		</mitre>
-		<options>no_full_log</options>
-		<group>sysmon_event1,windows_sysmon_event1,</group>
-	</rule>
 	<rule id="100154" level="3">
 		<if_sid>100100</if_sid>
 		<field name="win.eventdata.ruleName">^technique_id=T1217,technique_name=Trusted Script Proxy Execution$</field>
@@ -2188,16 +2178,6 @@
 		<group>sysmon_event1,</group>
 	</rule>
 	
-	<rule id="100624" level="13">
-		<if_sid>61603</if_sid>
-		<field name="win.eventdata.ruleName">^technique_id=T1114.001,technique_name=PowerShell Email Collection Get-Inbox.ps1$</field>
-		<description>PowerShell Email Collection Get-Inbox.ps1</description>
-		<mitre>
-			<id>T1114</id>
-		</mitre>
-		<options>no_full_log</options>
-		<group>sysmon_event1,</group>
-	</rule>
 	
 	<rule id="100625" level="13">
 		<if_sid>61603</if_sid>
@@ -9184,16 +9164,6 @@
 		<group>sysmon_event1,</group>
 	</rule>
 	
-	<rule id="101261" level="13">
-		<if_sid>61603</if_sid>
-		<field name="win.eventdata.ruleName">^technique_id=T1176,technique_name=Chromium-Based Extension Loaded via Command Line$</field>
-		<description>Chromium-Based Extension Loaded via Command Line</description>
-		<mitre>
-			<id>T1176</id>
-		</mitre>
-		<options>no_full_log</options>
-		<group>sysmon_event1,</group>
-	</rule>
 	
 	<rule id="101262" level="13">
 		<if_sid>61603</if_sid>
@@ -9239,16 +9209,6 @@
 		<group>sysmon_event1,</group>
 	</rule>
 	
-	<rule id="101266" level="13">
-		<if_sid>61603</if_sid>
-		<field name="win.eventdata.ruleName">^technique_id=T1112,technique_name=Registry write to HKLM/HKCU$</field>
-		<description>Registry write to HKLM/HKCU</description>
-		<mitre>
-			<id>T1112</id>
-		</mitre>
-		<options>no_full_log</options>
-		<group>sysmon_event1,</group>
-	</rule>
 	
 	<rule id="101267" level="13">
 		<if_sid>61603</if_sid>

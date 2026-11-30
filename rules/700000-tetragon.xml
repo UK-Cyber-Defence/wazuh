@@ -287,24 +287,7 @@
 </rule>
 
 
-  <rule id="700032" level="8">
-    <decoded_as>json</decoded_as>
-    <field name="process_exec.process.binary">/usr/sbin/insmod</field>
-    <description>Potential rootkit activity: insmod command executed</description>
-    <mitre>
-      <id>T1543</id>
-      <id>T1205</id>
-    </mitre>
-  </rule>
 
-<rule id="700033" level="10">
-  <decoded_as>json</decoded_as>
-  <field name="process_exit.process.binary" type="pcre2">(?i)^/usr/bin/systemd-detect-virt$</field>
-  <description>Virtualization detection command executed: systemd-detect-virt</description>
-  <mitre>
-    <id>T1497.001</id>
-  </mitre>
-</rule>
 <rule id="700034" level="10">
   <decoded_as>json</decoded_as>
   <field name="process_exit.process.binary" type="pcre2">(?i)^/usr/bin/rm$</field>

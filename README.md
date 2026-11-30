@@ -6,7 +6,7 @@ Community-driven collection of custom [Wazuh](https://wazuh.com/) SIEM detection
 
 This repository provides production-ready Wazuh rule files that extend the default Wazuh ruleset with focused detection capabilities. Each rule file targets a specific threat domain and is mapped to the [MITRE ATT&CK](https://attack.mitre.org/) framework.
 
-The `rules/`, `decoders/` and `lists/` folders mirror the production UK Cyber Defence Wazuh cluster. They were last synchronised from the live manager on **2026-11-30**. Rules scoped to individual customers (agent labels, host names, user accounts or addresses) are kept in a separate private repository and deployed alongside this one. In public comments, customer and host names appear as `[customer]`, `[host]`, `[account]` and `[address]`. A full inventory is in [Repository Contents](#repository-contents) below, and known rule ID collisions are tracked in [`RULE_ID_COLLISIONS.md`](RULE_ID_COLLISIONS.md).
+The `rules/`, `decoders/` and `lists/` folders hold the production UK Cyber Defence ruleset. They were last synchronised from the live manager on **2026-11-30** and then cleaned, so deploying them brings the manager up to this clean state. Rules scoped to individual customers (agent labels, host names, user accounts or addresses) are kept in a separate private repository and deployed alongside this one. In public comments, customer and host names appear as `[customer]`, `[host]`, `[account]` and `[address]`. The ruleset contains no duplicate rule IDs, repeated rules, superseded files, or duplicated decoders and list entries. [`RULE_ID_COLLISIONS.md`](RULE_ID_COLLISIONS.md) records what was removed and why, and `tools/check-duplicates.py` checks that it stays that way. A full inventory is in [Repository Contents](#repository-contents) below.
 
 ### Forcepoint Rules
 
@@ -169,7 +169,7 @@ The script:
 2. Rejects symlinks, special files, unsafe file names and non-XML files in `rules/` or `decoders/`.
 3. Backs up `etc/rules`, `etc/decoders` and `etc/lists` to `/var/ossec/backup/ruleset-deploy/` (root only, last 20 kept).
 4. Installs only the files that have changed, atomically, as `wazuh:wazuh` mode `0660` (the Wazuh default, which keeps API and dashboard rule editing working).
-5. Removes files it installed on a previous run that are no longer in the repository, and any file listed in `retired.txt`. It never removes files it did not install.
+5. Removes files it installed on a previous run that are no longer in the repository, and any file listed in `retired.txt` (the superseded and duplicate files removed from this repository). It never removes any other file.
 6. Runs `wazuh-analysisd -t`. On any error it rolls back to the backup and stops.
 7. Restarts `wazuh-manager` and checks it is active, rolling back if it does not come back. Use `--no-restart` to skip this step.
 
@@ -200,23 +200,23 @@ Rule levels across all files in `rules/`, using the standard Wazuh level meaning
 
 | Level | Meaning | Count |
 |-------|---------|-------|
-| 0 | Ignored / base rule | 53 |
-| 1 | None | 574 |
-| 2 | System low priority notification | 8 |
-| 3 | Successful or authorised event | 665 |
-| 4 | System low priority error | 17 |
-| 5 | User-generated error | 175 |
-| 6 | Low-relevance attack | 43 |
-| 7 | "Bad word" match | 40 |
-| 8 | First-time seen event | 171 |
-| 9 | Error from invalid source | 9 |
-| 10 | Multiple user-generated errors | 469 |
+| 0 | Ignored / base rule | 42 |
+| 1 | None | 232 |
+| 2 | System low priority notification | 4 |
+| 3 | Successful or authorised event | 619 |
+| 4 | System low priority error | 12 |
+| 5 | User-generated error | 148 |
+| 6 | Low-relevance attack | 32 |
+| 7 | "Bad word" match | 24 |
+| 8 | First-time seen event | 151 |
+| 9 | Error from invalid source | 8 |
+| 10 | Multiple user-generated errors | 430 |
 | 11 | Integrity checking warning | 11 |
-| 12 | High-importance event | 325 |
-| 13 | Unusual error (high importance) | 731 |
-| 14 | High-importance security event | 73 |
-| 15 | Severe attack | 42 |
-| 16 | — | 20 |
+| 12 | High-importance event | 280 |
+| 13 | Unusual error (high importance) | 720 |
+| 14 | High-importance security event | 61 |
+| 15 | Severe attack | 34 |
+| 16 | — | 12 |
 
 ## Contributing
 
@@ -231,7 +231,15 @@ Contributions are welcome. To add or improve rules:
 
 ### Rule ID Ranges
 
-Each rule file should use its own ID range. Before adding a file, check the inventory below and [`RULE_ID_COLLISIONS.md`](RULE_ID_COLLISIONS.md), choose an unused range, and update both. Rules that apply to a single customer belong in the private repository, not here.
+Each rule file should use its own ID range. Before adding a file, check the inventory below, choose an unused range and add the file to the inventory. Rules that apply to a single customer belong in the private repository, not here.
+
+Before committing, run the duplicate check against both repositories. It must report no duplicates:
+
+```bash
+python3 tools/check-duplicates.py . ../wazuh-private
+```
+
+When a file replaces an older one, delete the older file in the same commit and add its manager path to `retired.txt`, so `deploy.sh` removes it from the manager. Leaving superseded copies deployed is how the duplicates removed on 2026-11-30 built up.
 
 ## Repository Contents
 
@@ -252,23 +260,9 @@ Rule counts exclude `overwrite="yes"` rules, which redefine built-in Wazuh rules
 | `rules/100070-win_logonsessions_rules.xml` | 100070 | 100070 | 1 | 0 |
 | `rules/100080-alienvault.xml` | 100080 | 100080 | 1 | 0 |
 | `rules/100099-Modsecurity.xml` | 100099 | 100099 | 1 | 0 |
-| `rules/100100-MITRE_TECHNIQUES_FROM_SYSMON_EVENT1.xml` | 100100 | 101282 | 864 | 0 |
-| `rules/100500-InvisibleFerret.xml` | 100501 | 100505 | 5 | 0 |
-| `rules/100535-win_powershell_rules.xml` | 100535 | 100550 | 12 | 0 |
-| `rules/100610-domain_stats_rules.xml` | 100610 | 100615 | 6 | 0 |
-| `rules/100620-misp.xml` | 100620 | 100622 | 3 | 0 |
-| `rules/100623-opencti.xml` | 100623 | 100625 | 3 | 0 |
-| `rules/100630-maltrail.xml` | 100630 | 100634 | 5 | 0 |
-| `rules/100651-abuseipdb.xml` | 100651 | 100651 | 1 | 0 |
-| `rules/100660-beelzebub.xml` | 100660 | 100660 | 1 | 0 |
-| `rules/100700-Synology.xml` | 100700 | 100707 | 8 | 0 |
-| `rules/100725-Forcepoint.xml` | 100100 | 100140 | 5 | 0 |
-| `rules/100750-CiscoMeraki.xml` | 100000 | 100061 | 13 | 0 |
-| `rules/101101-MITRE_TECHNIQUES_FROM_SYSMON_EVENT2.xml` | 101101 | 101101 | 1 | 0 |
-| `rules/101111-Sosaso_malware.xml` | 101111 | 101117 | 7 | 0 |
+| `rules/100100-MITRE_TECHNIQUES_FROM_SYSMON_EVENT1.xml` | 100100 | 101282 | 860 | 0 |
 | `rules/101300-win_powershell_rules.xml` | 101300 | 101311 | 12 | 0 |
 | `rules/101320-domain_stats_rules.xml` | 101320 | 101325 | 6 | 0 |
-| `rules/101330-misp.xml` | 101330 | 101332 | 3 | 0 |
 | `rules/101335-opencti.xml` | 101335 | 101337 | 3 | 0 |
 | `rules/101340-maltrail.xml` | 101340 | 101344 | 5 | 0 |
 | `rules/101350-abuseipdb.xml` | 101350 | 101350 | 1 | 0 |
@@ -276,13 +270,11 @@ Rule counts exclude `overwrite="yes"` rules, which redefine built-in Wazuh rules
 | `rules/101360-Synology.xml` | 101360 | 101366 | 7 | 0 |
 | `rules/101370-MITRE_TECHNIQUES_FROM_SYSMON_EVENT2.xml` | 101370 | 101370 | 1 | 0 |
 | `rules/101375-Sosaso_malware.xml` | 101375 | 101381 | 7 | 0 |
-| `rules/102101-MITRE_TECHNIQUES_FROM_SYSMON_EVENT3.xml` | 102101 | 102503 | 41 | 0 |
+| `rules/102101-MITRE_TECHNIQUES_FROM_SYSMON_EVENT3.xml` | 102101 | 102503 | 40 | 0 |
 | `rules/102600-CiscoMeraki.xml` | 102600 | 102612 | 13 | 0 |
 | `rules/103000-azure_waf.xml` | 103000 | 103999 | 30 | 0 |
 | `rules/104000-azure_expanded_rules.xml` | 104001 | 104003 | 3 | 0 |
-| `rules/104169-MITRE_TECHNIQUES_FROM_SYSMON_EVENT22.xml` | 104169 | 104171 | 3 | 0 |
-| `rules/104177-socfortress_added.xml` | 104177 | 104178 | 2 | 0 |
-| `rules/106101-MITRE_TECHNIQUES_FROM_SYSMON_EVENT7.xml` | 106101 | 106131 | 31 | 0 |
+| `rules/106101-MITRE_TECHNIQUES_FROM_SYSMON_EVENT7.xml` | 106101 | 106131 | 29 | 0 |
 | `rules/107250-Forcepoint.xml` | 107250 | 107254 | 5 | 0 |
 | `rules/108000-office365.xml` | 108000 | 108152 | 153 | 0 |
 | `rules/108500-Google_Workspace.xml` | 108500 | 108580 | 10 | 0 |
@@ -297,8 +289,7 @@ Rule counts exclude `overwrite="yes"` rules, which redefine built-in Wazuh rules
 | `rules/112101-MITRE_TECHNIQUES_FROM_SYSMON_EVENT13.xml` | 112101 | 112168 | 68 | 0 |
 | `rules/113101-MITRE_TECHNIQUES_FROM_SYSMON_EVENT14.xml` | 113101 | 113141 | 41 | 0 |
 | `rules/114101-MITRE_TECHNIQUES_FROM_SYSMON_EVENT15.xml` | 114101 | 114102 | 2 | 0 |
-| `rules/114131-sysmon_for_linux_rules.xml` | 114131 | 114200 | 12 | 0 |
-| `rules/114177-MITRE_TECHNIQUES_FROM_SYSMON_EVENT6.xml` | 114177 | 114177 | 1 | 0 |
+| `rules/114131-sysmon_for_linux_rules.xml` | 114131 | 114200 | 9 | 0 |
 | `rules/116101-MITRE_TECHNIQUES_FROM_SYSMON_EVENT17.xml` | 116101 | 116106 | 6 | 0 |
 | `rules/117101-MITRE_TECHNIQUES_FROM_SYSMON_EVENT18.xml` | 117101 | 117106 | 6 | 0 |
 | `rules/117631-Data_Loss_Prevention.xml` | 107150 | 117821 | 200 | 0 |
@@ -309,7 +300,6 @@ Rule counts exclude `overwrite="yes"` rules, which redefine built-in Wazuh rules
 | `rules/200070-sysmon_reload.xml` | 200070 | 200070 | 1 | 0 |
 | `rules/200100-yara_rules.xml` | 200100 | 200103 | 4 | 0 |
 | `rules/200110-auditd.xml` | 200110 | 200186 | 64 | 0 |
-| `rules/200150-sysmon_for_linux_rules.xml` | 200150 | 200203 | 12 | 0 |
 | `rules/200200-osquery.xml` | 200221 | 200288 | 52 | 0 |
 | `rules/200300-packetbeat_rules.xml` | 200300 | 200312 | 7 | 0 |
 | `rules/200360-docker_falco_rules.xml` | 200360 | 200360 | 1 | 0 |
@@ -334,25 +324,18 @@ Rule counts exclude `overwrite="yes"` rules, which redefine built-in Wazuh rules
 | `rules/201015-software.xml` | 201015 | 201015 | 1 | 0 |
 | `rules/300001-win_sigma_rules_builtin.xml` | 300001 | 300007 | 7 | 0 |
 | `rules/300100-cisco_secure_endpoint.xml` | 300100 | 300102 | 3 | 0 |
-| `rules/400200-open-audit.xml` | 400201 | 400225 | 25 | 0 |
+| `rules/400200-open-audit.xml` | 400201 | 400225 | 24 | 0 |
 | `rules/500010-manager_logs.xml` | 500010 | 500010 | 1 | 0 |
 | `rules/600000-active_response.xml` | 600000 | 600002 | 3 | 0 |
-| `rules/700000-tetragon.xml` | 700001 | 700341 | 297 | 0 |
+| `rules/700000-tetragon.xml` | 700001 | 700341 | 295 | 0 |
 | `rules/701001-mongobleed.xml` | 701001 | 701011 | 4 | 0 |
 | `rules/800000-malware.xml` | 800001 | 800210 | 39 | 0 |
-| `rules/800100-socfortress_added.xml` | 800100 | 800101 | 2 | 0 |
 | `rules/800114-socfortress_added.xml` | 800114 | 800115 | 2 | 0 |
 | `rules/800750-pulse_agent_rules.xml` | 800750 | 800760 | 11 | 0 |
-| `rules/900000-cyber_defence_rules.xml` | 96600 | 999956 | 518 | 8 |
-| `rules/900000-exclusion_rules.xml` | 900001 | 900228 | 227 | 0 |
-| `rules/910000-malware_detection_rules.xml` | 910101 | 910130 | 28 | 0 |
-| `rules/920000-soc365.xml` | 890000 | 999956 | 161 | 2 |
-| `rules/96600-snyk_rules.xml` | 96600 | 96601 | 2 | 0 |
+| `rules/900000-cyber_defence_rules.xml` | 96600 | 999956 | 447 | 8 |
 | `rules/local_rules.xml` | 100200 | 100417 | 32 | 0 |
-| `rules/razr_rules.xml` | 111900 | 111903 | 4 | 0 |
-| `rules/snake_keylogger.xml` | 100300 | 100304 | 5 | 0 |
 
-**Totals:** 110 rule files, 3413 rules, 13 overrides of built-in rules.
+**Totals:** 85 rule files, 2809 rules, 11 overrides of built-in rules.
 
 ### Decoder Files
 
@@ -361,7 +344,6 @@ Rule counts exclude `overwrite="yes"` rules, which redefine built-in Wazuh rules
 - `decoders/Forcepoint.xml`
 - `decoders/Microsoft_Purview.xml`
 - `decoders/Proofpoint.xml`
-- `decoders/Synology.xml`
 - `decoders/auditd_decoders.xml`
 - `decoders/cisco-ise-decoders.xml`
 - `decoders/custom_azure.xml`
@@ -391,14 +373,22 @@ Rule counts exclude `overwrite="yes"` rules, which redefine built-in Wazuh rules
 - `lists/cloudflare` (15 entries)
 - `lists/common-ports` (32 entries)
 - `lists/doge-big-balls-ransomware` (2 entries)
-- `lists/hashes` (200 entries)
+- `lists/hashes` (199 entries)
 - `lists/known-scanners` (12 entries)
 - `lists/lynx-malware-hashes` (1 entries)
 - `lists/malicious-ioc/malicious-domains` (200 entries)
 - `lists/malicious-ioc/malicious-ip` (199 entries)
-- `lists/malicious-ioc/malware-hashes` (200 entries)
 - `lists/malicious-powershell` (20 entries)
 - `lists/security-eventchannel` (160 entries)
+
+### Other Files
+
+| File | Purpose |
+|---|---|
+| `deploy.sh` | Installs the ruleset on the Wazuh manager, tests it and rolls back on failure |
+| `retired.txt` | Manager paths of superseded files that `deploy.sh` removes |
+| `tools/check-duplicates.py` | Duplicate and load-order check to run before committing |
+| `RULE_ID_COLLISIONS.md` | Result of the last duplicate check and the record of the 2026-11-30 clean-up |
 
 ## Licence
 
