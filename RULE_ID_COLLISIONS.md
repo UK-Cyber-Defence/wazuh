@@ -1,60 +1,84 @@
-# Rule ID Collision Report
+# Duplicate Check and Clean-up Record
 
-**Generated:** 2026-11-30 (UTC)
-**Source:** rule files synchronised from the production Wazuh manager on 2026-11-30
+**Last checked:** 2026-11-30 (UTC)
+**Result:** no duplicate rule IDs, no duplicate rules, decoders or list entries, and no rule that chains to a rule loaded after it.
 
----
+Run the check before every commit and after every synchronisation from the live manager. Include the private repository when you have it, because Wazuh loads both together:
 
-## Summary
+```bash
+python3 tools/check-duplicates.py . ../wazuh-private
+```
 
-The public rule set contains **489 duplicated rule IDs** in **23 collision groups**. The private client rules (`client_rules.xml`) add no further collisions.
+The script exits non-zero if it finds a rule ID defined more than once, a rule identical to an earlier rule with the same parent (Wazuh stops at the first child rule that matches, so the later copy can never fire), a rule chaining to a rule that loads after it, a decoder defined more than once, or a repeated CDB list key or list file.
 
-A collision here means the same rule ID is defined, without `overwrite="yes"`, in more than one file. When that happens `wazuh-analysisd` loads only the first definition it reads (files load in name order) and logs a duplicate-ID warning, so later definitions do not fire.
+## What the Clean-up on 2026-11-30 Changed
 
-The collisions fall into two groups.
+The rule set synchronised from the live cluster contained 489 duplicated rule IDs, 87 rules that repeated an earlier rule, 25 superseded files, and duplicated decoders and list entries. They came from two sources. The first was the May 2026 consolidation into `900000-cyber_defence_rules.xml`, whose source files were left deployed. The second was the March 2026 renumbering, whose renumbered copies were deployed alongside the originals rather than replacing them.
 
-**1. Source files left in place after the May 2026 consolidation (423 IDs).** `900000-cyber_defence_rules.xml` was built on 2026-05-07 by merging nine rule files, and its header lists those files to delete from `/var/ossec/etc/rules/`. Six of them are still deployed: `900000-exclusion_rules.xml`, `910000-malware_detection_rules.xml`, `920000-soc365.xml`, `96600-snyk_rules.xml`, `razr_rules.xml` and `snake_keylogger.xml`. Because `900000-cyber_defence_rules.xml` sorts ahead of all six, its definitions win, but the older files still load and produce warnings. Deleting them, as the consolidated file's header says, clears this group.
+### Rule Files Removed
 
-**2. Overlaps with the Sysmon Event 1 file and Cisco Meraki (66 IDs).** `100100-MITRE_TECHNIQUES_FROM_SYSMON_EVENT1.xml` holds IDs 100100 to 101282, and several smaller files sit inside that range. `100750-CiscoMeraki.xml` uses IDs 100000 to 100061, which overlap four other files. This group was identified in the March 2026 report. The renumbering prepared for it then was never deployed, so it is still present on the live cluster.
+| File | Reason |
+|---|---|
+| `100500-InvisibleFerret.xml` | Superseded by section 6 of 900000-cyber_defence_rules.xml; 4 rule IDs collided and the fifth chained to a rule loaded after it. |
+| `100535-win_powershell_rules.xml` | Older copy of 101300-win_powershell_rules.xml; every rule ID collided with 100100-MITRE_TECHNIQUES_FROM_SYSMON_EVENT1.xml. |
+| `100610-domain_stats_rules.xml` | Older copy of 101320-domain_stats_rules.xml; every rule ID collided with the Sysmon Event 1 file. |
+| `100620-misp.xml` | Older copy of the MISP rules in 900000-cyber_defence_rules.xml; every rule ID collided with the Sysmon Event 1 file. |
+| `100623-opencti.xml` | Older copy of 101335-opencti.xml; every rule ID collided with the Sysmon Event 1 file. |
+| `100630-maltrail.xml` | Older copy of 101340-maltrail.xml; every rule ID collided with the Sysmon Event 1 file. |
+| `100651-abuseipdb.xml` | Older copy of 101350-abuseipdb.xml; rule ID collided with the Sysmon Event 1 file. |
+| `100660-beelzebub.xml` | Older copy of 101355-beelzebub.xml; rule ID collided with the Sysmon Event 1 file. |
+| `100700-Synology.xml` | Older copy of 101360-Synology.xml; every rule ID collided with the Sysmon Event 1 file. |
+| `100725-Forcepoint.xml` | Older copy of 107250-Forcepoint.xml; every rule ID collided with the Sysmon Event 1 file. |
+| `100750-CiscoMeraki.xml` | Older copy of 102600-CiscoMeraki.xml; 9 of its 13 rule IDs collided with other files. |
+| `101101-MITRE_TECHNIQUES_FROM_SYSMON_EVENT2.xml` | Older copy of 101370-MITRE_TECHNIQUES_FROM_SYSMON_EVENT2.xml; rule ID collided with the Sysmon Event 1 file. |
+| `101111-Sosaso_malware.xml` | Older copy of 101375-Sosaso_malware.xml; every rule ID collided with the Sysmon Event 1 file. |
+| `101330-misp.xml` | Older copy of the MISP rules in 900000-cyber_defence_rules.xml (section 15). |
+| `104169-MITRE_TECHNIQUES_FROM_SYSMON_EVENT22.xml` | Older copy of 121101-MITRE_TECHNIQUES_FROM_SYSMON_EVENT22.xml, which 900000-cyber_defence_rules.xml chains to. |
+| `104177-socfortress_added.xml` | Older copy of 800114-socfortress_added.xml. |
+| `114177-MITRE_TECHNIQUES_FROM_SYSMON_EVENT6.xml` | Older copy of 121201-MITRE_TECHNIQUES_FROM_SYSMON_EVENT6.xml. |
+| `200150-sysmon_for_linux_rules.xml` | Older copy of 114131-sysmon_for_linux_rules.xml, the maintained copy that 117631-Data_Loss_Prevention.xml chains to (references in 900000-cyber_defence_rules.xml re-pointed). |
+| `800100-socfortress_added.xml` | Older copy of 800114-socfortress_added.xml; one rule ID collided with 800000-malware.xml. |
+| `900000-exclusion_rules.xml` | Merged into 900000-cyber_defence_rules.xml (May 2026); every rule ID collided with it. |
+| `910000-malware_detection_rules.xml` | Merged into 900000-cyber_defence_rules.xml (May 2026); the two rules not yet merged (910125, 910126) were moved there. |
+| `920000-soc365.xml` | Merged into 900000-cyber_defence_rules.xml (May 2026); every rule collided with or duplicated it. |
+| `96600-snyk_rules.xml` | Merged into 900000-cyber_defence_rules.xml (May 2026). |
+| `razr_rules.xml` | Merged into 900000-cyber_defence_rules.xml (May 2026). |
+| `snake_keylogger.xml` | Merged into 900000-cyber_defence_rules.xml (May 2026). |
 
-When the client rules were moved to the private repository on 2026-11-30, 20 rules in `920000-soc365.xml` that duplicated client rules in `900000-cyber_defence_rules.xml` were removed. They were never loaded on the live cluster, so removing them changes nothing at run time.
+`deploy.sh` removes all of these from the manager through `retired.txt`, together with four stray files found in the live rules directory: `1` (an earlier draft of `900000-cyber_defence_rules.xml`), `100015_detection_rules.cml`, `100030-amazon_aws_cloudwatch.xml.bak` and `deerstealer_rules.xml.bak`. It backs up the rules directory before removing anything.
 
-## Collision Detail
+### Repeated Rules Removed
 
-| Files | Duplicated IDs | Count |
-|---|---|---:|
-| `900000-cyber_defence_rules.xml` / `900000-exclusion_rules.xml` | 900001–900054, 900056–900228 | 227 |
-| `900000-cyber_defence_rules.xml` / `920000-soc365.xml` | 890000–890054, 890056–890072, 890077–890088, 890091–890096, 890099–890113, 890119–890120, 890124–890126, 890500 … (+17 more ranges) | 161 |
-| `900000-cyber_defence_rules.xml` / `910000-malware_detection_rules.xml` | 910101–910110, 910115–910124, 910127–910130 | 24 |
-| `100100-MITRE_TECHNIQUES_FROM_SYSMON_EVENT1.xml` / `100535-win_powershell_rules.xml` | 100535–100545, 100550 | 12 |
-| `100100-MITRE_TECHNIQUES_FROM_SYSMON_EVENT1.xml` / `100700-Synology.xml` | 100700–100707 | 8 |
-| `100100-MITRE_TECHNIQUES_FROM_SYSMON_EVENT1.xml` / `101111-Sosaso_malware.xml` | 101111–101117 | 7 |
-| `100100-MITRE_TECHNIQUES_FROM_SYSMON_EVENT1.xml` / `100610-domain_stats_rules.xml` | 100610–100615 | 6 |
-| `100100-MITRE_TECHNIQUES_FROM_SYSMON_EVENT1.xml` / `100725-Forcepoint.xml` | 100100, 100110, 100120, 100130, 100140 | 5 |
-| `100100-MITRE_TECHNIQUES_FROM_SYSMON_EVENT1.xml` / `100630-maltrail.xml` | 100630–100634 | 5 |
-| `900000-cyber_defence_rules.xml` / `snake_keylogger.xml` | 100300–100304 | 5 |
-| `100030-amazon_aws_cloudwatch.xml` / `100750-CiscoMeraki.xml` | 100030–100031, 100040–100041 | 4 |
-| `100100-MITRE_TECHNIQUES_FROM_SYSMON_EVENT1.xml` / `100500-InvisibleFerret.xml` | 100502–100505 | 4 |
-| `900000-cyber_defence_rules.xml` / `razr_rules.xml` | 111900–111903 | 4 |
-| `100100-MITRE_TECHNIQUES_FROM_SYSMON_EVENT1.xml` / `100620-misp.xml` | 100620–100622 | 3 |
-| `100100-MITRE_TECHNIQUES_FROM_SYSMON_EVENT1.xml` / `100623-opencti.xml` | 100623–100625 | 3 |
-| `100020-doge_big_balls_ransomware_rules.xml` / `100750-CiscoMeraki.xml` | 100020–100021 | 2 |
-| `100060-win_sigcheck_rules.xml` / `100750-CiscoMeraki.xml` | 100060–100061 | 2 |
-| `900000-cyber_defence_rules.xml` / `96600-snyk_rules.xml` | 96600–96601 | 2 |
-| `100050-win_autoruns_rules.xml` / `100750-CiscoMeraki.xml` | 100050 | 1 |
-| `100100-MITRE_TECHNIQUES_FROM_SYSMON_EVENT1.xml` / `100651-abuseipdb.xml` | 100651 | 1 |
-| `100100-MITRE_TECHNIQUES_FROM_SYSMON_EVENT1.xml` / `100660-beelzebub.xml` | 100660 | 1 |
-| `100100-MITRE_TECHNIQUES_FROM_SYSMON_EVENT1.xml` / `101101-MITRE_TECHNIQUES_FROM_SYSMON_EVENT2.xml` | 101101 | 1 |
-| `800000-malware.xml` / `800100-socfortress_added.xml` | 800101 | 1 |
+These rules were identical to an earlier rule with the same parent, so they could never fire.
 
-**Total:** 489 duplicated rule IDs in 23 collision groups.
+| File | Rules removed |
+|---|---:|
+| `100100-MITRE_TECHNIQUES_FROM_SYSMON_EVENT1.xml` | 4 |
+| `102101-MITRE_TECHNIQUES_FROM_SYSMON_EVENT3.xml` | 1 |
+| `106101-MITRE_TECHNIQUES_FROM_SYSMON_EVENT7.xml` | 2 |
+| `114131-sysmon_for_linux_rules.xml` | 3 |
+| `400200-open-audit.xml` | 1 |
+| `700000-tetragon.xml` | 2 |
+| `900000-cyber_defence_rules.xml` | 73 |
 
-## Other Observations
+One repeated rule was removed from the private `client_rules.xml` for the same reason.
 
-- `100725-Forcepoint.xml` and `107250-Forcepoint.xml` are both deployed. They contain the same five rules under different IDs, so Forcepoint events can alert twice. The 107250 copy does not collide with anything, which makes `100725-Forcepoint.xml` the one to retire.
-- Rules 100501 to 100505 in `100500-InvisibleFerret.xml` chain to rules in `200150-sysmon_for_linux_rules.xml`, which loads later. IDs 100502 to 100505 also collide with the Sysmon Event 1 file.
-- The live `rules/` directory also held `1` (an earlier draft of `900000-cyber_defence_rules.xml`), `100015_detection_rules.cml`, `100030-amazon_aws_cloudwatch.xml.bak` and `deerstealer_rules.xml.bak`. None of them is a rule file, so they are not in this repository and can be removed from the manager.
+### Rules Moved or Re-pointed
 
-## How This Report Was Produced
+Rules 910125 and 910126 (RealBlindingEDR service-stop detection) were the only rules in `910000-malware_detection_rules.xml` not yet merged into `900000-cyber_defence_rules.xml`. They have been moved there, next to rule 910124.
 
-Every `<rule>` element in `rules/*.xml` was read after removing XML comments, and each rule ID declared without `overwrite="yes"` was recorded against its file. Any ID recorded against more than one file appears above. Re-run the check after each synchronisation from the live manager.
+Five InvisibleFerret rules in `900000-cyber_defence_rules.xml` (999506 to 999510) chained to Linux Sysmon rules in `200150-sysmon_for_linux_rules.xml`. That file was an older copy of `114131-sysmon_for_linux_rules.xml`, which loaded first and took every Linux Sysmon event, so the five rules never fired. They now chain to the matching rules in `114131-sysmon_for_linux_rules.xml` (114133, 114136 and 114138). `114131-sysmon_for_linux_rules.xml` was kept because `117631-Data_Loss_Prevention.xml` depends on it.
+
+### Decoders and Lists
+
+`decoders/Synology.xml` was identical to `decoders/decoder-synology.xml` and has been removed. Four FortiGate decoders repeated within `decoders/fortigate-descoders.xml` have been removed. `lists/malicious-ioc/malware-hashes` was identical to `lists/hashes`, which is the list the rules use, and has been removed. In `lists/hashes`, one SHA-256 key appeared twice, labelled SmokeLoader and Gh0stRAT. The second entry has been removed, because a CDB lookup returns the first.
+
+## Effect on Alerting
+
+Apart from the changes below, every rule that could fire on the live cluster still fires with the same logic, level and description. Some alerts will now carry a different rule ID, because the copy that was loading first has been removed in favour of the maintained copy. This affects Sysmon Event 22 (now 121101 to 121103, previously 104169 to 104171), Sysmon Event 6 (now 121201, previously 114177), the MISP rules (now 942004 to 942006, previously 101330 to 101332), the SOCFortress additions (now 800114 and 800115, previously 104177 and 104178) and Cisco Meraki (now 102601 to 102603, previously 100001, 100010 and 100011). Dashboards, reports or Pulse queries that filter on the old IDs need the new ones.
+
+Three changes alter alerting. The six InvisibleFerret and Defender rules (999506 to 999510 and 900074) that could not fire before can now fire. The old Meraki catch-all, rule 100000, has gone. It matched every JSON-decoded event on the manager and labelled it "Generic Meraki event". Its replacement, 102600, requires a Meraki field, so JSON events from other sources may now reach their own rules and raise alerts that were previously absorbed. Rule 800100 (ETW tampering) has gone. It was attached to the wrong parent, and 800114 covers the same detection under the correct one.
+
+## Remaining Overlap to Review
+
+`decoders/CEF_decoders.xml` and `decoders/maltrail_decoders.xml` both define a parent decoder named `CEF` with different matching and different child decoders. This is not an identical duplicate, so it has been left in place. Consolidate it once the Maltrail rules have been tested against both decoders.

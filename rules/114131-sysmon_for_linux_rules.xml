@@ -94,40 +94,6 @@
         </mitre>
         <options>no_full_log</options>
     </rule>
-<!-- EventID = 3 (alternate) -->
-    <rule id="114139" level="3">
-        <if_sid>114131</if_sid>
-        <field name="system.eventID">^3$</field>
-        <description>Sysmon - Event 3: Network connection by $(eventdata.image)</description>
-        <group>sysmon_event3</group>
-        <mitre>
-         <id>T1204</id>
-        </mitre>
-        <options>no_full_log</options>
-    </rule>
-<!-- EventID = 11 (alternate) -->
-    <rule id="114140" level="3">
-        <if_sid>114131</if_sid>
-        <field name="system.eventID">^11$</field>
-        <description>Sysmon - Event 11: FileCreate by $(eventdata.image)</description>
-        <group>sysmon_event_11</group>
-        <mitre>
-         <id>T1204</id>
-        </mitre>
-        <options>no_full_log</options>
-    </rule>
-<!-- EventID = 23 (alternate) -->
-    <rule id="114141" level="3">
-        <if_sid>114131</if_sid>
-        <field name="system.eventID">^23$</field>
-        <description>Sysmon - Event 23: FileDelete (A file delete was detected) by $(eventdata.image)</description>
-        <group>sysmon_event_23</group>
-        <mitre>
-         <id>T1107</id>
-         <id>T1485</id>
-        </mitre>
-        <options>no_full_log</options>
-    </rule>
 
 <!--
   Frequency rule: capture 2 Sysmon-Linux Event 3 (network connection) alerts

@@ -34,17 +34,6 @@
 <group>sysmon_event3,</group>
 </rule>
 <!-- Sysmon - Event 3: Network connection by $(win.eventdata.image) -->
-<rule id="102104" level="3">
-<if_sid>61605</if_sid>
-<field name="win.eventdata.RuleName">^technique_id=T1021,technique_name=Remote Services$</field>
-<description>Sysmon - Event 3: Network connection by $(win.eventdata.image)</description>
-<mitre>
-<id>T1021</id>
-</mitre>
-<options>no_full_log</options>
-<group>sysmon_event3,</group>
-</rule>
-<!-- Sysmon - Event 3: Network connection by $(win.eventdata.image) -->
 <rule id="102105" level="3">
 <if_sid>61605</if_sid>
 <field name="win.eventdata.RuleName">^technique_id=T1102,technique_name=Web Service$</field>

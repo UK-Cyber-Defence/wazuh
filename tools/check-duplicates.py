@@ -1,0 +1,96 @@
+#!/usr/bin/env python3
+"""
+UK Cyber Defence - Wazuh ruleset duplicate check.
+
+Usage:  python3 tools/check-duplicates.py [REPO_DIR ...]
+
+Pass the public repository and, if you have it, the private repository, so
+rules are checked together in the order Wazuh loads them (by file name):
+
+    python3 tools/check-duplicates.py . ../wazuh-private
+
+It reports, and exits non-zero on:
+  * a rule ID defined (without overwrite="yes") more than once
+  * a rule identical to an earlier rule with the same parent, which can never fire
+  * an if_sid / if_matched_sid naming a custom rule that loads later
+  * a decoder block defined more than once
+  * a CDB list key defined more than once, or two identical list files
+Standard library only; nothing is executed from the files it reads.
+"""
+import collections
+import glob
+import hashlib
+import os
+import re
+import sys
+
+COMMENT = re.compile(r'<!--.*?-->', re.S)
+RULE = re.compile(r'<rule\b([^>]*)>(.*?)</rule>', re.S)
+PARENTS = re.compile(r'<(if_sid|if_matched_sid)>([^<]*)</\1>')
+
+
+def strip(text):
+    return COMMENT.sub(lambda m: ' ' * len(m.group(0)), text)
+
+
+def main(dirs):
+    problems = []
+    files = sorted((os.path.basename(p), p) for d in dirs for p in glob.glob(os.path.join(d, 'rules', '*.xml')))
+    rules = []
+    for name, path in files:
+        text = strip(open(path, encoding='utf-8', errors='replace').read())
+        for m in RULE.finditer(text):
+            attrs, body = m.group(1), m.group(2)
+            rid = re.search(r'\bid="(\d+)"', attrs)
+            parents = [int(x) for _, v in PARENTS.findall(body) for x in re.split(r'[,\s]+', v) if x.isdigit()]
+            logic = re.sub(r'\s+', ' ', re.sub(r'\bid="\d+"', '', attrs, count=1) + PARENTS.sub('', body)).strip()
+            rules.append(dict(file=name, id=int(rid.group(1)) if rid else None,
+                              overwrite='overwrite="yes"' in attrs, parents=parents, logic=logic))
+    first = {}
+    for pos, r in enumerate(rules):
+        if r['id'] is None or r['overwrite']:
+            continue
+        if r['id'] in first:
+            problems.append(f"duplicate rule ID {r['id']}: {rules[first[r['id']]]['file']} and {r['file']}")
+        else:
+            first[r['id']] = pos
+    seen = {}
+    for pos, r in enumerate(rules):
+        for p in r['parents']:
+            if p in first and first[p] > pos:
+                problems.append(f"rule {r['id']} in {r['file']} chains to {p}, which loads later ({rules[first[p]]['file']})")
+        if r['overwrite']:
+            continue
+        key = (r['logic'], tuple(sorted(r['parents'])))
+        if key in seen:
+            problems.append(f"rule {r['id']} in {r['file']} is identical to {seen[key]['id']} in {seen[key]['file']} and can never fire")
+        else:
+            seen[key] = r
+    decoders = collections.defaultdict(list)
+    for d in dirs:
+        for path in sorted(glob.glob(os.path.join(d, 'decoders', '*.xml'))):
+            text = strip(open(path, encoding='utf-8', errors='replace').read())
+            for m in re.finditer(r'<decoder\b.*?</decoder>', text, re.S):
+                decoders[re.sub(r'\s+', ' ', m.group(0))].append(os.path.basename(path))
+    for block, where in decoders.items():
+        if len(where) > 1:
+            problems.append(f"decoder defined {len(where)} times in {', '.join(sorted(set(where)))}: {block[:80]}")
+    digests = collections.defaultdict(list)
+    for d in dirs:
+        for path in sorted(glob.glob(os.path.join(d, 'lists', '**', '*'), recursive=True)):
+            if not os.path.isfile(path) or path.endswith('.cdb'):
+                continue
+            data = open(path, 'rb').read()
+            digests[hashlib.sha256(data).hexdigest()].append(os.path.relpath(path, d))
+            keys = collections.Counter(line.split(':', 1)[0] for line in data.decode('utf-8', 'replace').splitlines() if line.strip())
+            problems += [f"list {os.path.relpath(path, d)}: key {k} defined {n} times" for k, n in keys.items() if n > 1]
+    problems += [f"identical lists: {', '.join(p)}" for p in digests.values() if len(p) > 1]
+    print(f"checked {len(files)} rule files, {len(rules)} rules, {len(decoders)} distinct decoders")
+    for p in problems:
+        print('  ' + p)
+    print('no duplicates found' if not problems else f'{len(problems)} problem(s) found')
+    return 1 if problems else 0
+
+
+if __name__ == '__main__':
+    sys.exit(main(sys.argv[1:] or ['.']))

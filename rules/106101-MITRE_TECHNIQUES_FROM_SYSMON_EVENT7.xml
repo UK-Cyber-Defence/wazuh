@@ -110,17 +110,6 @@
 <group>sysmon_event7,</group>
 </rule>
 <!-- Sysmon - Event 7: Image loaded by $(win.eventdata.image) -->
-<rule id="106111" level="3">
-<if_sid>61609</if_sid>
-<field name="win.eventdata.RuleName">^technique_id=T1059.001,technique_name=PowerShell$</field>
-<description>Sysmon - Event 7: Image loaded by $(win.eventdata.image)</description>
-<mitre>
-<id>T1059</id>
-</mitre>
-<options>no_full_log</options>
-<group>sysmon_event7,</group>
-</rule>
-<!-- Sysmon - Event 7: Image loaded by $(win.eventdata.image) -->
 <rule id="106112" level="3">
 <if_sid>61609</if_sid>
 <field name="win.eventdata.RuleName">^technique_id=1210,technique_name=Exploitation of Remote Services$</field>
@@ -282,17 +271,6 @@
 <description>Sysmon - Event 7: Image loaded by $(win.eventdata.image)</description>
 <mitre>
 <id>T1505.004</id>
-</mitre>
-<options>no_full_log</options>
-<group>sysmon_event7,</group>
-</rule>
-<!--  -->
-<rule id="106127" level="10">
-<if_sid>61609</if_sid>
-<field name="win.eventdata.RuleName">^technique_id=T1574.001,technique_name=Loaded amsi.dll from non-standard path$</field>
-<description>Sysmon - Event 7: Image loaded by $(win.eventdata.image)</description>
-<mitre>
-<id>T1574.001</id>
 </mitre>
 <options>no_full_log</options>
 <group>sysmon_event7,</group>

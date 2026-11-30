@@ -51,6 +51,11 @@
   repository. Customer and host names in comments are shown as [customer],
   [host], [account] and [address]. Deploy both repositories together.
 
+  CLEAN-UP (2026-11-30): the source files listed below, and the older
+  clone files, have been removed from the repository. Rules 910125 and
+  910126 were moved here from 910000-malware_detection_rules.xml, and
+  rules that duplicated an earlier rule in this file were removed.
+
   Source files merged into THIS file (delete from /var/ossec/etc/rules/):
     o 900000-exclusion_rules.xml
     o 910000-malware_detection_rules.xml
@@ -500,6 +505,22 @@
       <description>EDR service stop attempt detected - possible RealBlindingEDR/Crypto24 behaviour ($(win.eventdata.commandLine))</description>
       <group>crypto24,edr_bypass,service_stop,mitre_T1562.001,mitre_T1036,</group>
     </rule>
+       <!-- EDR service stopped via sc -->
+  <rule id="910125" level="12">
+    <if_sid>61603</if_sid> <!-- Sysmon Process Create -->
+    <match>sc stop</match>
+    <match>xdr</match>
+    <description>EDR service stop attempt detected — possible RealBlindingEDR behavior</description>
+    <group>crypto24, edr_bypass, service_stop, mitre_T1562.001, mitre_T1036,</group>
+  </rule>
+         <!-- EDR service stopped via sc -->
+  <rule id="910126" level="12">
+    <if_sid>61603</if_sid> <!-- Sysmon Process Create -->
+    <match>sc stop</match>
+    <match>ossec</match>
+    <description>EDR service stop attempt detected — possible RealBlindingEDR behavior</description>
+    <group>crypto24, edr_bypass, service_stop, mitre_T1562.001, mitre_T1036,</group>
+  </rule>
 
   <rule id="910127" level="12">
       <if_sid>61606</if_sid>
@@ -558,7 +579,7 @@
 <group name="invisibleferret,malware,">
 
   <rule id="999506" level="7">
-      <if_sid>200155</if_sid>
+      <if_sid>114136</if_sid>
       <field name="eventdata.image" type="pcre2">^\/usr\/bin\/python(\d+\.\d+)?$</field>
       <field name="eventdata.targetFilename" type="pcre2">^\/tmp\/[a-zA-Z0-9]{8}</field>
       <description>Suspicious file created: "$(eventdata.targetFilename)" - possible InvisibleFerret malware activity detected.</description>
@@ -568,7 +589,7 @@
     </rule>
 
   <rule id="999507" level="7">
-      <if_sid>200157</if_sid>
+      <if_sid>114138</if_sid>
       <field name="eventdata.image" type="pcre2">^\/usr\/bin\/python(\d+\.\d+)?$</field>
       <field name="eventdata.targetFilename" type="pcre2">^\/tmp\/[a-zA-Z0-9]{8}</field>
       <description>Suspicious file deleted: "$(eventdata.targetFilename)" - possible InvisibleFerret malware activity detected.</description>
@@ -578,7 +599,7 @@
     </rule>
 
   <rule id="999508" level="7">
-      <if_sid>200152</if_sid>
+      <if_sid>114133</if_sid>
       <field name="eventdata.image" type="pcre2">^\/usr\/bin\/python(\d+\.\d+)?$</field>
       <field name="eventdata.destinationIp" type="pcre2">^127\.0\.0\.1$</field>
       <field name="eventdata.sourceIp" type="pcre2">^127\.0\.0\.53$</field>
@@ -590,7 +611,7 @@
     </rule>
 
   <rule id="999509" level="12">
-      <if_sid>200152</if_sid>
+      <if_sid>114133</if_sid>
       <field name="eventdata.image" type="pcre2">^\/usr\/bin\/python(\d+\.\d+)?$</field>
       <field name="eventdata.destinationIp" type="pcre2">^151\.101\.\d+\.\d+$</field>
       <field name="eventdata.destinationPort" type="pcre2">^443$</field>
@@ -601,7 +622,7 @@
     </rule>
 
   <rule id="999510" level="12">
-      <if_sid>200152</if_sid>
+      <if_sid>114133</if_sid>
       <field name="eventdata.image" type="pcre2">^\/usr\/bin\/python(\d+\.\d+)?$</field>
       <field name="eventdata.destinationIp" type="pcre2">^208\.95\.\d+\.\d+$</field>
       <field name="eventdata.destinationPort" type="pcre2">^80$</field>
@@ -1819,53 +1840,11 @@
     <options>no_full_log</options>
   </rule>
 
-  <rule id="900157" level="1">
-    <if_group>sysmon_event7</if_group>
-    <field name="win.eventdata.image" type="pcre2">(?i)^C:\\\\Windows\\\\System32\\\\dllhost\.exe$</field>
-    <field name="win.eventdata.imageLoaded" type="pcre2">(?i)^C:\\\\ProgramData\\\\Symantec\\\\Symantec Endpoint Protection\\\\[\d\.]+\\\\Data\\\\Sysfer\\\\x64\\\\sysfer\.dll$</field>
-    <description>Exclude EventID 7 when dllhost.exe loads SEP sysfer.dll.</description>
-    <options>no_full_log</options>
-  </rule>
 
-  <rule id="900158" level="1">
-    <if_group>sysmon_event7</if_group>
-    <field name="win.eventdata.image" type="pcre2">(?i)^C:\\\\Windows\\\\System32\\\\conhost\.exe$</field>
-    <field name="win.eventdata.imageLoaded" type="pcre2">(?i)^C:\\\\ProgramData\\\\Symantec\\\\Symantec Endpoint Protection\\\\[\d\.]+\\\\Data\\\\Sysfer\\\\x64\\\\sysfer\.dll$</field>
-    <description>Exclude EventID 7 when conhost.exe loads SEP sysfer.dll.</description>
-    <options>no_full_log</options>
-  </rule>
 
-  <rule id="900159" level="1">
-    <if_group>sysmon_event7</if_group>
-    <field name="win.eventdata.image" type="pcre2">(?i)^C:\\\\Windows\\\\System32\\\\backgroundTaskHost\.exe$</field>
-    <field name="win.eventdata.imageLoaded" type="pcre2">(?i)^C:\\\\ProgramData\\\\Symantec\\\\Symantec Endpoint Protection\\\\[\d\.]+\\\\Data\\\\Sysfer\\\\x64\\\\sysfer\.dll$</field>
-    <description>Exclude EventID 7 when backgroundTaskHost.exe loads SEP sysfer.dll.</description>
-    <options>no_full_log</options>
-  </rule>
 
-  <rule id="900160" level="1">
-    <if_group>sysmon_event7</if_group>
-    <field name="win.eventdata.image" type="pcre2">(?i)^C:\\\\Windows\\\\System32\\\\svchost\.exe$</field>
-    <field name="win.eventdata.imageLoaded" type="pcre2">(?i)^C:\\\\ProgramData\\\\Symantec\\\\Symantec Endpoint Protection\\\\[\d\.]+\\\\Data\\\\Sysfer\\\\x64\\\\sysfer\.dll$</field>
-    <description>Exclude EventID 7 when svchost.exe loads SEP sysfer.dll.</description>
-    <options>no_full_log</options>
-  </rule>
 
-  <rule id="900161" level="1">
-    <if_group>sysmon_event7</if_group>
-    <field name="win.eventdata.image" type="pcre2">(?i)^C:\\\\Windows\\\\System32\\\\pacjsworker\.exe$</field>
-    <field name="win.eventdata.imageLoaded" type="pcre2">(?i)^C:\\\\ProgramData\\\\Symantec\\\\Symantec Endpoint Protection\\\\[\d\.]+\\\\Data\\\\Sysfer\\\\x64\\\\sysfer\.dll$</field>
-    <description>Exclude EventID 7 when pacjsworker.exe loads SEP sysfer.dll.</description>
-    <options>no_full_log</options>
-  </rule>
 
-  <rule id="900162" level="1">
-    <if_group>sysmon_event7</if_group>
-    <field name="win.eventdata.image" type="pcre2">(?i)^C:\\\\Windows\\\\System32\\\\RuntimeBroker\.exe$</field>
-    <field name="win.eventdata.imageLoaded" type="pcre2">(?i)^C:\\\\ProgramData\\\\Symantec\\\\Symantec Endpoint Protection\\\\[\d\.]+\\\\Data\\\\Sysfer\\\\x64\\\\sysfer\.dll$</field>
-    <description>Exclude EventID 7 when RuntimeBroker.exe loads SEP sysfer.dll.</description>
-    <options>no_full_log</options>
-  </rule>
 
   <rule id="900163" level="1">
     <if_group>sysmon_event7</if_group>
@@ -1875,21 +1854,7 @@
     <options>no_full_log</options>
   </rule>
 
-  <rule id="900164" level="1">
-    <if_group>sysmon_event7</if_group>
-    <field name="win.eventdata.image" type="pcre2">(?i)^C:\\\\Program Files\\\\ExpressConnect\\\\ExpressConnect\.exe$</field>
-    <field name="win.eventdata.imageLoaded" type="pcre2">(?i)^C:\\\\ProgramData\\\\Symantec\\\\Symantec Endpoint Protection\\\\[\d\.]+\\\\Data\\\\Sysfer\\\\x64\\\\sysfer\.dll$</field>
-    <description>Exclude EventID 7 when ExpressConnect.exe loads SEP sysfer.dll.</description>
-    <options>no_full_log</options>
-  </rule>
 
-  <rule id="900165" level="1">
-    <if_group>sysmon_event7</if_group>
-    <field name="win.eventdata.image" type="pcre2">(?i)^C:\\\\Program Files \(x86\)\\\\Microsoft\\\\Edge\\\\Application\\\\.*\\\\msedge\.exe$</field>
-    <field name="win.eventdata.imageLoaded" type="pcre2">(?i)^C:\\\\ProgramData\\\\Symantec\\\\Symantec Endpoint Protection\\\\[\d\.]+\\\\Data\\\\Sysfer\\\\x64\\\\sysfer\.dll$</field>
-    <description>Exclude EventID 7 when msedge.exe loads SEP sysfer.dll.</description>
-    <options>no_full_log</options>
-  </rule>
 
   <rule id="900166" level="1">
     <if_group>sysmon_event7</if_group>
@@ -1899,21 +1864,7 @@
     <options>no_full_log</options>
   </rule>
 
-  <rule id="900167" level="1">
-    <if_group>sysmon_event7</if_group>
-    <field name="win.eventdata.image" type="pcre2">(?i)^C:\\\\Windows\\\\System32\\\\taskhostw\.exe$</field>
-    <field name="win.eventdata.imageLoaded" type="pcre2">(?i)^C:\\\\ProgramData\\\\Symantec\\\\Symantec Endpoint Protection\\\\[\d\.]+\\\\Data\\\\Sysfer\\\\x64\\\\sysfer\.dll$</field>
-    <description>Exclude EventID 7 when taskhostw.exe loads SEP sysfer.dll.</description>
-    <options>no_full_log</options>
-  </rule>
 
-  <rule id="900168" level="1">
-    <if_group>sysmon_event7</if_group>
-    <field name="win.eventdata.image" type="pcre2">(?i)^C:\\\\Windows\\\\System32\\\\wbem\\\\WmiPrvSE\.exe$</field>
-    <field name="win.eventdata.imageLoaded" type="pcre2">(?i)^C:\\\\ProgramData\\\\Symantec\\\\Symantec Endpoint Protection\\\\[\d\.]+\\\\Data\\\\Sysfer\\\\x64\\\\sysfer\.dll$</field>
-    <description>Exclude EventID 7 when WmiPrvSE.exe loads SEP sysfer.dll.</description>
-    <options>no_full_log</options>
-  </rule>
 
   <rule id="900169" level="1">
     <if_group>sysmon_event7</if_group>
@@ -1923,13 +1874,6 @@
     <options>no_full_log</options>
   </rule>
 
-  <rule id="900170" level="1">
-    <if_group>sysmon_event7</if_group>
-    <field name="win.eventdata.image" type="pcre2">(?i)^C:\\\\Windows\\\\System32\\\\cmd\.exe$</field>
-    <field name="win.eventdata.imageLoaded" type="pcre2">(?i)^C:\\\\ProgramData\\\\Symantec\\\\Symantec Endpoint Protection\\\\[\d\.]+\\\\Data\\\\Sysfer\\\\x64\\\\sysfer\.dll$</field>
-    <description>Exclude EventID 7 when cmd.exe loads SEP sysfer.dll.</description>
-    <options>no_full_log</options>
-  </rule>
 
   <rule id="900171" level="1">
     <if_group>sysmon_event7</if_group>
@@ -2449,81 +2393,16 @@
       <options>no_full_log</options>
     </rule>
 
-  <rule id="890005" level="1">
-      <if_sid>60137</if_sid>
-      <field name="win.eventdata.targetUserName">\$$</field>
-      <description>Exclude Computer Account logouts</description>
-      <options>no_full_log</options>
-    </rule>
 
-  <rule id="890006" level="1" frequency="2" timeframe="5">
-     <if_matched_sid>60106</if_matched_sid>
-     <same_field>win.eventdata.targetUserName</same_field>
-     <description>Exclude same username login twice in 1 minute</description>
-    </rule>
 
-  <rule id="890007" level="1">
-      <if_sid>60107</if_sid>
-      <field name="win.eventdata.privilegeList">^SeTcbPrivilege$</field>
-      <description>Exclude Audit Failure Events SeTcbPrivilege</description>
-      <options>no_full_log</options>
-    </rule>
 
-  <rule id="890008" level="1">
-      <if_group>osquery</if_group>
-      <field name="columns.cwd">^/var/ossec$</field>
-      <description>Exclude ossec</description>
-      <options>no_full_log</options>
-    </rule>
 
-  <rule id="890009" level="1">
-      <if_sid>109103</if_sid>
-      <field name="win.eventdata.sourceImage">Git-2.39.2-64-bit.tmp$</field>
-      <description>Exclude Git</description>
-      <options>no_full_log</options>
-    </rule>
 
-  <rule id="890010" level="1">
-      <if_group>sysmon_event_17</if_group>
-      <field name="win.eventdata.image">^C:\\\\Program Files\\\\Git</field>
-      <description>Exclude Git</description>
-      <options>no_full_log</options>
-   </rule>
 
-  <rule id="890011" level="1">
-      <if_group>sysmon_event_10</if_group>
-      <field name="win.eventdata.sourceImage">^C:\\\\Program Files\\\\Git</field>
-      <description>Exclude Git</description>
-      <options>no_full_log</options>
-   </rule>
 
-  <rule id="890012" level="1">
-      <if_group>chainsaw</if_group>
-      <field name="name">^Sysmon Blocked Executable$|^Windows Defender Threat Detected$|^Win Defender Restored Quarantine File$|^Uninstall Sysinternals Sysmon$|^External Remote SMB Logon from Public IP$</field>
-      <description>Exclude Socfortress</description>
-      <options>no_full_log</options>
-   </rule>
 
-  <rule id="890013" level="1">
-      <if_group>windows</if_group>
-      <field name="win.eventdata.path">\\\\ossec-agent\\\\active-response\\\\bin\\\\chainsaw.ps1$</field>
-      <description>Exclude Socfortress</description>
-      <options>no_full_log</options>
-   </rule>
 
-  <rule id="890014" level="1">
-      <if_group>windows</if_group>
-      <field name="win.eventdata.originalFileName">^mscorlib.dll$</field>
-      <description>Exclude Socfortress</description>
-      <options>no_full_log</options>
-   </rule>
 
-  <rule id="890015" level="1">
-      <if_group>sysmon_event_12</if_group>
-      <field name="win.eventdata.targetObject">^HKLM\\SOFTWARE\\Microsoft\\EnterpriseCertificates\\Root\\Certificates$|^HKU\\\\.DEFAULT\\\\Software\\\\Microsoft\\\\SystemCertificates\\\\Root\\\\Certificates$|^HKLM\\\\SOFTWARE\\\\Microsoft\\\\SystemCertificates\\\\CA\\\\Certificates$|^HKLM\\\\SOFTWARE\\\\Policies\\\\Microsoft\\\\SystemCertificates\\\\CA\\\\Certificates$|^HKU\\\\.DEFAULT\\\\Software\\\\Policies\\\\Microsoft\\\\SystemCertificates\\\\CA\\\\Certificates$|^HKU\\\\.DEFAULT\\\\Software\\\\Microsoft\\\\SystemCertificates\\\\CA\\\\Certificates$|^HKLM\\\\SOFTWARE\\\\Microsoft\\\\EnterpriseCertificates\\\\Root\\\\Certificates$</field>
-      <description>Exclude Socfortress</description>
-      <options>no_full_log</options>
-   </rule>
 
   <rule id="890016" level="1">
       <if_group>sysmon_event1</if_group>
@@ -2532,12 +2411,6 @@
       <options>no_full_log</options>
    </rule>
 
-  <rule id="890017" level="1">
-      <if_group>chainsaw</if_group>
-      <field name="event.CommandLine">Windows\\system32\\silcollector.cmd configure$</field>
-      <description>Exclude Socfortress</description>
-      <options>no_full_log</options>
-   </rule>
 
   <rule id="890018" level="1">
       <if_group>sysmon_event1</if_group>
@@ -2546,29 +2419,8 @@
       <options>no_full_log</options>
    </rule>
 
-  <rule id="890019" level="1">
-      <if_group>sysmon_event7</if_group>
-      <field name="win.eventdata.signature">^Microsoft Windows$</field>
-      <field name="win.eventdata.signatureStatus">^Valid$</field>
-      <field name="win.eventdata.signed">^true$</field>
-      <description>Exclude Socfortress</description>
-      <options>no_full_log</options>
-   </rule>
 
-  <rule id="890020" level="1">
-      <if_group>sysmon_event_11</if_group>
-      <field name="win.eventdata.image">socfortress\\\\chainsaw\\\\chainsaw.exe$</field>
-      <description>Exclude Socfortress</description>
-      <options>no_full_log</options>
-   </rule>
 
-  <rule id="890021" level="1">
-      <if_group>sysmon_event_11</if_group>
-      <field name="win.eventdata.image">^C:\\\\Windows\\\\system32\\\\svchost.exe$</field>
-      <field name="win.eventdata.targetFilename">^C:\\\\Windows\\\\SoftwareDistribution\\\\Download</field>
-      <description>Exclude Socfortress</description>
-      <options>no_full_log</options>
-   </rule>
 
   <rule id="890022" level="1">
       <if_group>sysmon_event_11</if_group>
@@ -2578,280 +2430,41 @@
       <options>no_full_log</options>
    </rule>
 
-  <rule id="890023" level="1">
-      <if_sid>100541</if_sid>
-      <field name="win.eventdata.scriptBlockText">^\$global:?$</field>
-      <description>Exclude Socfortress</description>
-      <options>no_full_log</options>
-   </rule>
 
-  <rule id="890024" level="1">
-      <if_group>sysmon_event_11</if_group>
-      <field name="win.eventdata.image">^C:\\\\Program Files \(x86\)\\\\ossec-agent\\\\wazuh-agent.exe$</field>
-      <field name="win.eventdata.targetFilename">^C:\\\\Windows\\\\Temp</field>
-      <description>Exclude Socfortress</description>
-      <options>no_full_log</options>
-   </rule>
 
-  <rule id="890025" level="1">
-      <if_group>sysmon_event_11</if_group>
-      <field name="win.eventdata.image">^C:\\\\Windows\\\\SysWOW64\\\WindowsPowerShell\\\\v1.0\\\\Powershell.exe$</field>
-      <field name="win.eventdata.targetFilename">^C:\\\\Windows\\\\Temp\\\\__PSScriptPolicyTest</field>
-      <description>Exclude Socfortress</description>
-      <options>no_full_log</options>
-   </rule>
 
-  <rule id="890026" level="1">
-      <if_sid>100541</if_sid>
-      <field name="win.eventdata.scriptBlockText">^\$global:?$</field>
-      <description>Exclude Socfortress</description>
-      <options>no_full_log</options>
-    </rule>
 
-  <rule id="890027" level="1">
-      <if_group>sysmon_event_11</if_group>
-      <field name="win.eventdata.image">^C:\\\\Program Files \(x86\)\\\\ossec-agent\\\\wazuh-agent.exe$</field>
-      <field name="win.eventdata.targetFilename">^C:\\\\Windows\\\\Temp</field>
-      <description>Exclude Socfortress</description>
-      <options>no_full_log</options>
-   </rule>
 
-  <rule id="890028" level="1">
-      <if_sid>200281</if_sid>
-      <field name="columns.cmdline" type="pcre2">netstat\s+-an\s+\|\s+grep\s+"\^tcp"\s+\|\s+grep\s+"\[\^0-9\]</field>
-      <description>Exclude Wazuh Netstart for Listening Ports</description>
-      <options>no_full_log</options>
-    </rule>
 
-  <rule id="890029" level="1">
-      <if_group>sysmon_eid7_detections</if_group>
-      <field name="win.eventdata.image">mscorsvw.exe$</field>
-      <field name="win.eventdata.imageLoaded">System.Management.Automation.dll$|System.Management.Automation.ni.dll$</field>
-      <description>Exclude Common DLL Loading</description>
-      <options>no_full_log</options>
-    </rule>
 
-  <rule id="890030" level="8">
-      <if_sid>92204,92213,92207</if_sid>
-      <description>Executable file dropped in folder commonly used by malware.</description>
-      <options>no_full_log</options>
-    </rule>
 
-  <rule id="890031" level="1">
-      <if_sid>200259</if_sid>
-      <field name="columns.cmdline" type="pcre2">^\/bin\/sh -c 'chmod u\+x \/home\/socfortress\/.ansible\/tmp</field>
-      <description>Exclude Socfortress Ansible Automation</description>
-      <options>no_full_log</options>
-    </rule>
 
-  <rule id="890032" level="1">
-      <if_sid>92910</if_sid>
-      <field name="win.eventdata.sourceImage" type="pcre2">\\\\Git-2.39.2-64-bit.tmp$</field>
-      <description>Exclude Socfortress Git Process for SIGMA rule download</description>
-      <options>no_full_log</options>
-    </rule>
 
-  <rule id="890033" level="3">
-      <if_sid>92910</if_sid>
-      <field name="win.eventdata.sourceImage" type="pcre2">\\\\Microsoft\\\\OneDrive\\\\OneDriveStandaloneUpdater.exe$</field>
-      <description>Lower OneDrive Process Injection Severity</description>
-      <options>no_full_log</options>
-    </rule>
 
-  <rule id="890034" level="1">
-      <if_sid>200051</if_sid>
-      <field name="event.SourceImage" type="pcre2">\\Microsoft\\OneDrive\\OneDriveStandaloneUpdater.exe$</field>
-      <description>Lower OneDrive Process Injection Severity - SIGMA</description>
-      <options>no_full_log</options>
-    </rule>
 
-  <rule id="890035" level="3">
-      <if_sid>92910</if_sid>
-      <field name="win.eventdata.sourceImage" type="pcre2">(?i)\\\\AppData\\\\Local\\\\Programs\\\\Microsoft VS Code\\\\Code.exe$</field>
-      <description>Lower VsCode Process Injection alert </description>
-      <options>no_full_log</options>
-    </rule>
 
-  <rule id="890036" level="1">
-      <if_sid>92910</if_sid>
-      <field name="win.eventdata.sourceImage" type="pcre2">(?i)C:\\\\Users\\\\.*\\\\AppData\\\\Local\\\\Figma\\\\app-\d+\.\d+\.\d+\\\\Figma\.exe$</field>
-      <description>Exclude Figma Process </description>
-      <options>no_full_log</options>
-    </rule>
 
-  <rule id="890037" level="1">
-      <if_sid>92910</if_sid>
-      <field name="win.eventdata.sourceImage" type="pcre2">(?i)C:\\\\Users\\\\.*\\\\AppData\\\\Local\\\\Microsoft\\\\OneDrive\\\\OneDrive\.exe$</field>
-      <description>Exclude OneDrive Process </description>
-      <options>no_full_log</options>
-    </rule>
 
-  <rule id="890038" level="1">
-      <if_sid>92910</if_sid>
-      <field name="win.eventdata.sourceImage" type="pcre2">(?i)C:\\\\Users\\\\.*\\\\AppData\\\\Local\\\\Grammarly\\\\DesktopIntegrations\\\\Grammarly\.Desktop\.exe$</field>
-      <description>Exclude OneDrive Process </description>
-      <options>no_full_log</options>
-    </rule>
 
-  <rule id="890039" level="1">
-      <if_sid>200053</if_sid>
-      <field name="name" type="pcre2">^Malicious PowerShell Commandlets - PoshModule$</field>
-      <field name="event.ContextInfo" type="pcre2">Script Name = C:\\Program Files \(x86\)\\ossec-agent\\active-response\\bin\\chainsaw\.ps1</field>
-      <description>Exclude SOCFortress Chainsaw - SIGMA</description>
-      <options>no_full_log</options>
-    </rule>
 
-  <rule id="890040" level="1">
-      <if_sid>92910,106117</if_sid>
-      <field name="win.eventdata.sourceImage" type="pcre2">(?i)C:\\\\ProgramData\\\\.*\\\\Microsoft\\\\Teams\\\\current\\\\Teams.exe$</field>
-      <description>Exclude Microsoft Teams</description>
-      <options>no_full_log</options>
-    </rule>
 
-  <rule id="890041" level="1">
-      <if_sid>92910,106117</if_sid>
-      <field name="win.eventdata.sourceImage" type="pcre2">(?i)C:\\\\Users\\\\.*\\\\AppData\\\\Local\\\\Microsoft\\\\Teams\\\\current\\\\Teams.exe$</field>
-      <description>Exclude Microsoft Teams</description>
-      <options>no_full_log</options>
-    </rule>
 
-  <rule id="890042" level="1">
-      <if_sid>200051</if_sid>
-      <field name="event.ContextInfo" type="pcre2">(?i)Powershell\.exe -executionpolicy bypass -File C:\\Program Files \(x86\)\\ossec-agent\\active-response\\bin\\sigma_download\.ps1</field>
-      <description>Exclude SOCFortress SIGMA Rules Download Detection</description>
-      <options>no_full_log</options>
-    </rule>
 
-  <rule id="890043" level="8">
-      <if_sid>200051</if_sid>
-      <field name="logsource.category" type="pcre2">(?i)^create_remote_thread$</field>
-      <field name="event.SourceImage" type="pcre2">(?i)^C:\\Windows\\System32\\WindowsPowerShell\\V1.0\\powershell\.exe$</field>
-      <field name="event.TargetImage" type="pcre2">(?i)^C:\\Windows\\System32\\spoolsv\.exe$</field>
-      <description>Exclude Powershell create_remote_thread SIGMA Alert</description>
-      <options>no_full_log</options>
-    </rule>
 
-  <rule id="890044" level="1">
-      <if_sid>200051</if_sid>
-      <field name="logsource.category" type="pcre2">(?i)^ps_module$</field>
-      <field name="event.ContextInfo" type="pcre2">(?i)Powershell\.exe -executionpolicy bypass -File C:\\Program Files \(x86\)\\ossec-agent\\active-response\\bin\\chainsaw\.ps1</field>
-      <description>Exclude SOCFortress SIGMA Chainsaw Execution</description>
-      <options>no_full_log</options>
-    </rule>
 
-  <rule id="890045" level="1">
-      <if_sid>200051</if_sid>
-      <field name="logsource.category" type="pcre2">(?i)^create_remote_thread$</field>
-      <field name="event.SourceImage" type="pcre2">(?i)SOCFortress_EDR.exe$</field>
-      <field name="event.TargetImage" type="pcre2">(?i)^C:\\Windows\\Explorer\.EXE$</field>
-      <description>Exclude SOCFortress EDR create_remote_thread SIGMA Alert</description>
-      <options>no_full_log</options>
-    </rule>
 
-  <rule id="890046" level="1">
-      <if_sid>200051</if_sid>
-      <field name="logsource.service" type="pcre2">(?i)^codeintegrity-operational$</field>
-      <field name="event.ProcessName" type="pcre2">(?i)^C:\\Windows\\SystemApps\\ShellExperienceHost_cw5n1h2txyewy\\ShellExperienceHost\.exe$</field>
-      <description>Exclude ShellExperienceHost EXE codeintegrity-operational SIGMA Alert</description>
-      <options>no_full_log</options>
-    </rule>
 
-  <rule id="890047" level="1">
-      <if_sid>200051</if_sid>
-      <field name="logsource.service" type="pcre2">(?i)^codeintegrity-operational$</field>
-      <field name="system.Channel" type="pcre2">(?i)^Microsoft-Windows-PushNotification-Platform/Operational$</field>
-      <description>Exclude Microsoft-Windows-PushNotification-Platform/Operational channel from codeintegrity-operationa SIGMA Alert</description>
-      <options>no_full_log</options>
-    </rule>
 
-  <rule id="890048" level="1">
-      <if_sid>200051</if_sid>
-      <field name="event.ParentCommandLine" type="pcre2">(?i)^"C:\\Windows\\System32\\cscript\.exe" \/\/nologo "C:\\Program Files \(x86\)\\ossec-agent\\active-response\\bin\\open_audit\.vbs"$</field>
-      <field name="event.ParentImage" type="pcre2">(?i)^C:\\Windows\\System32\\cscript.exe$</field>
-      <field name="event.CommandLine" type="pcre2">(?i)^schtasks.exe \/query \/v \/fo csv$</field>
-      <description>Exclude OpenAudit Scanning SIGMA Alert</description>
-      <options>no_full_log</options>
-    </rule>
 
-  <rule id="890049" level="1">
-      <if_sid>200051</if_sid>
-      <field name="name" type="pcre2">(?i)^Sysmon Blocked File Shredding$</field>
-      <field name="path" type="pcre2">(?i)^C:\\Windows\\System32\\winevt\\Logs\\Microsoft-Windows-UniversalTelemetryClient%4Operational\.evtx$</field>
-      <description>Exclude Microsoft-Windows-UniversalTelemetryClient channel from Sysmon Blocked File Shredding SIGMA Alert</description>
-      <options>no_full_log</options>
-    </rule>
 
-  <rule id="890050" level="1">
-      <if_sid>200051</if_sid>
-      <field name="event.ParentImage" type="pcre2">(?i)^C:\\Windows\\SysWOW64\\cscript\.exe$</field>
-      <field name="event.ParentCommandLine" type="pcre2">(?i)^cscript\s+\/\/Nologo\s+"C:\\Program\sFiles\s\(x86\)\\ossec-agent\\active-response\\bin\\open_audit\.vbs"$</field>
-      <field name="event.CommandLine" type="pcre2">(?i)^schtasks.exe \/query \/v \/fo csv$</field>
-      <description>Exclude OpenAudit Scanning SIGMA Alert</description>
-      <options>no_full_log</options>
-    </rule>
 
-  <rule id="890051" level="1">
-      <if_sid>200051</if_sid>
-      <field name="name" type="pcre2">(?i)^Suspicious Elevated System Shell$</field>
-      <field name="event.CurrentDirectory" type="pcre2">(?i)^C:\\Program Files \(x86\)\\ossec-agent</field>
-      <field name="event.CommandLine" type="pcre2">(?i)^Powershell.exe -executionpolicy bypass -File "C:\\Program Files \(x86\)\\ossec-agent\\active-response\\bin\\autoruns\.ps1"$</field>
-      <description>Exclude AutoRuns SIGMA Alert</description>
-      <options>no_full_log</options>
-    </rule>
 
-  <rule id="890052" level="10">
-      <if_sid>204</if_sid>
-      <description>Agent event queue is flooded. Check the agent configuration.</description>
-      <options>no_full_log</options>
-    </rule>
 
-  <rule id="890053" level="7">
-      <if_sid>233</if_sid>
-      <description>The file limit set for this agent is 100000. Now, 100000 files are being monitored and no more files will be monitored. Change this setting in centralized configuration or locally on the agent.</description>
-      <options>no_full_log</options>
-    </rule>
 
-  <rule id="890054" level="1">
-      <if_sid>200051</if_sid>
-      <field name="name" type="pcre2">(?i)^Remote Thread Creation In Uncommon Target Image$</field>
-      <field name="event.TargetImage" type="pcre2">(?i)^C:\\Windows\\System32\\spoolsv\.exe$|^C:\\windows\\Explorer\.EXE$</field>
-      <field name="event.SourceUser" type="pcre2">(?i)^NT AUTHORITY\\SYSTEM$</field>
-      <field name="event.SourceImage" type="pcre2">(?i)^C:\\Program Files\\socfortress\\sysinternals\\logonsessions64.exe$</field>
-      <description>Exclude OpenAudit Scanning SIGMA Alert</description>
-      <options>no_full_log</options>
-    </rule>
 
-  <rule id="890056" level="1">
-      <if_sid>200051</if_sid>
-      <field name="event.ContextInfo" type="pcre2">(?i)C:\\Program Files \(x86\)\\ossec-agent\\shared\\chainsaw\.ps1</field>
-      <description>Exclude Chainsaw Running Sigma Alert</description>
-      <options>no_full_log</options>
-    </rule>
 
-  <rule id="890057" level="1">
-      <if_sid>200051</if_sid>
-      <field name="name" type="pcre2">(?i)^Powerup Write Hijack DLL$</field>
-      <field name="event.TargetFilename" type="pcre2">(?i)^C:\\Windows\\Temp\\chainsaw_batch\.bat$|^C:\\TEMP\\chainsaw_batch\.bat$</field>
-      <description>Exclude Chainsaw Running Sigma Alert</description>
-      <options>no_full_log</options>
-    </rule>
 
-  <rule id="890058" level="1">
-      <if_sid>200051</if_sid>
-      <field name="event.Image" type="pcre2">(?i)^C:\\Windows\\SysWOW64\\cmd\.exe$</field>
-      <field name="event.CurrentDirectory" type="pcre2">(?i)^C:\\Program Files \(x86\)\\ossec-agent</field>
-      <field name="event.ParentCommandLine" type="pcre2">(?i)^Powershell.exe -executionpolicy bypass -File "C:\\Program Files \(x86\)\\ossec-agent\\active-response\\bin\\chainsaw\.ps1" -Minutes 5$|^Powershell.exe -executionpolicy bypass -File "C:\\Program Files \(x86\)\\ossec-agent\\shared\\chainsaw\.ps1" -Minutes 5$</field>
-      <description>Exclude Chainsaw Running Sigma Alert</description>
-      <options>no_full_log</options>
-    </rule>
 
-  <rule id="890059" level="1">
-      <if_sid>200051</if_sid>
-      <field name="name" type="pcre2">(?i)^SMB Create Remote File Admin Share$</field>
-      <field name="event.RelativeTargetName" type="pcre2">(?i)^Program Files\\SOCFortress\\chainsaw\\sigma\\sigma-master\\rules\\windows</field>
-      <description>Exclude Chainsaw Running Sigma Alert</description>
-      <options>no_full_log</options>
-    </rule>
 
   <rule id="890060" level="1">
       <if_sid>200051</if_sid>
@@ -2861,38 +2474,9 @@
       <options>no_full_log</options>
     </rule>
 
-  <rule id="890061" level="1">
-      <if_sid>92032</if_sid>
-      <field name="win.eventdata.currentDirectory" type="pcre2">(?i)^C:\\\\Program Files \(x86\)\\\\ossec-agent</field>
-      <field name="win.eventdata.commandLine" type="pcre2">(?i)chainsaw.exe</field>
-      <field name="win.eventdata.parentImage" type="pcre2">(?i)^C:\\\\Windows\\\\SysWOW64\\\\cmd\.exe$</field>
-      <description>Exclude Chainsaw from Sysmon Event 1</description>
-      <options>no_full_log</options>
-    </rule>
 
-  <rule id="890062" level="1">
-      <if_sid>200051</if_sid>
-      <field name="name" type="pcre2">(?i)^WMI Persistence - Script Event Consumer File Write$</field>
-      <field name="event.ParentImage" type="pcre2">(?i)^C:\\WINDOWS\\system32\\svchost\.exe$</field>
-      <field name="event.CommandLine" type="pcre2">(?i)^C:\WINDOWS\system32\wbem\scrcons.exe</field>
-      <description>Exclude svchost.exe Process from WMI SIGMA Alert</description>
-      <options>no_full_log</options>
-    </rule>
 
-  <rule id="890063" level="1">
-      <if_sid>200051</if_sid>
-      <field name="event.CurrentDirectory" type="pcre2">(?i)^C:\\Program Files \(x86\)\\ossec-agent</field>
-      <field name="event.ParentCommandLine" type="pcre2">(?i)^Powershell.exe -executionpolicy bypass -File "C:\\Program Files \(x86\)\\ossec-agent\\active-response\\bin\\chainsaw\.ps1"$</field>
-      <description>Exclude SOCFortress SIGMA Chainsaw Execution</description>
-      <options>no_full_log</options>
-    </rule>
 
-  <rule id="890064" level="1">
-      <if_sid>92032</if_sid>
-      <field name="win.eventdata.parentCommandLine" type="pcre2">(?i)^\\"C:\\\\Windows\\\\system32\\\\cmd\.exe\\" \/c \\"C:\\\\Windows\\\\TEMP\\\\chainsaw_batch\.bat &amp;&amp; set CHAINSAW_KILLED\\"$</field>
-      <description>Exclude LogonSessions Running Sigma Alert</description>
-      <options>no_full_log</options>
-    </rule>
 
   <rule id="890065" level="1">
       <if_sid>200051</if_sid>
@@ -2902,56 +2486,12 @@
       <options>no_full_log</options>
     </rule>
 
-  <rule id="890066" level="1">
-      <if_sid>91822</if_sid>
-      <field name="win.eventdata.path" type="pcre2">(?i)^C:\\\\ProgramData\\\\Microsoft\\\\Windows Defender Advanced Threat Protection\\\\DataCollection</field>
-      <description>Exclude Windows Defender using Invoke-Command</description>
-      <options>no_full_log</options>
-    </rule>
 
-  <rule id="890067" level="1">
-      <if_sid>200051</if_sid>
-      <field name="name" type="pcre2">(?i)^Remote Thread Creation In Uncommon Target Image$</field>
-      <field name="event.TargetImage" type="pcre2">(?i)^C:\\windows\\Explorer\.EXE$</field>
-      <field name="event.SourceImage" type="pcre2">(?i)AppData\\Local\\Microsoft\\OneDrive\\OneDrive\.exe$</field>
-      <description>Exclude OneDrive Sigma</description>
-      <options>no_full_log</options>
-    </rule>
 
-  <rule id="890068" level="8">
-      <if_sid>200051</if_sid>
-      <field name="name" type="pcre2">(?i)^Remote Thread Creation By Uncommon Source Image$</field>
-      <description>Remote Thread Creation By Uncommon Source Image</description>
-      <options>no_full_log</options>
-    </rule>
 
-  <rule id="890069" level="8">
-      <if_sid>200051</if_sid>
-      <field name="name" type="pcre2">(?i)^CodeIntegrity - Blocked Image\/Driver Load For Policy Violation$</field>
-      <description>CodeIntegrity - Blocked Image/Driver Load For Policy Violation</description>
-      <options>no_full_log</options>
-    </rule>
 
-  <rule id="890070" level="8">
-      <if_sid>92058</if_sid>
-      <description>Application Compatibility Database launched</description>
-      <options>no_full_log</options>
-    </rule>
 
-  <rule id="890071" level="8">
-      <if_sid>200051</if_sid>
-      <field name="name" type="pcre2">(?i)^Remote Thread Creation In Uncommon Target Image$</field>
-      <description>Remote Thread Creation In Uncommon Target Image</description>
-      <options>no_full_log</options>
-    </rule>
 
-  <rule id="890072" level="1">
-      <if_sid>200051</if_sid>
-      <field name="name" type="pcre2">(?i)^Suspicious Program Location with Network Connections$</field>
-      <field name="event.Image" type="pcre2">(?i)AppData\\Local\\Microsoft\\Teams\\current\\Teams\.exe$</field>
-      <description>Exclude TEAMS network connection SIGMA Alert</description>
-      <options>no_full_log</options>
-    </rule>
 
   <rule id="890077" level="9" >
       <if_sid>553</if_sid>

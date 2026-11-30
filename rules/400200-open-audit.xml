@@ -29,12 +29,6 @@
     <description>Open-Audit SCSI</description>
     <options>no_full_log</options>
   </rule>
-  <rule id="400206" level="5">
-    <decoded_as>json</decoded_as>
-    <field name="system.scsi.item.model">\.+</field>
-    <description>Open-Audit SCSI</description>
-    <options>no_full_log</options>
-  </rule>
   <rule id="400207" level="5">
     <decoded_as>json</decoded_as>
     <field name="system.processor.item.physical_count">\.+</field>

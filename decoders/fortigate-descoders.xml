@@ -915,11 +915,6 @@
     <order>cfgtid</order>
 </decoder>
 
-<decoder name="fortigate-firewall-v5">
-    <parent>fortigate-firewall-v5</parent>
-    <regex>logdesc="(\S+)"|logdesc=(\S+)|logdesc="(\.*)"|logdesc=(\.*)\s|logdesc=(\.*)$</regex>
-    <order>logdesc</order>
-</decoder>
 
 <decoder name="fortigate-firewall-v5">
     <parent>fortigate-firewall-v5</parent>
@@ -939,11 +934,6 @@
     <order>dstuser</order>
 </decoder>
 
-<decoder name="fortigate-firewall-v5">
-    <parent>fortigate-firewall-v5</parent>
-    <regex>logdesc="(\S+)"|logdesc=(\S+)|logdesc="(\.*)"|logdesc=(\.*)\s|logdesc=(\.*)$</regex>
-    <order>logdesc</order>
-</decoder>
 
 <decoder name="fortigate-firewall-v5">
     <parent>fortigate-firewall-v5</parent>
@@ -951,11 +941,6 @@
     <order>sn</order>
 </decoder>
 
-<decoder name="fortigate-firewall-v5">
-    <parent>fortigate-firewall-v5</parent>
-    <regex>ui="(\S+)"|ui=(\S+)|ui="(\.*)"|ui=(\.*)\s|ui=(\.*)$</regex>
-    <order>ui</order>
-</decoder>
 
 <decoder name="fortigate-firewall-v5">
     <parent>fortigate-firewall-v5</parent>
@@ -963,11 +948,6 @@
     <order>method</order>
 </decoder>
 
-<decoder name="fortigate-firewall-v5">
-    <parent>fortigate-firewall-v5</parent>
-    <regex>dstuser="(\S+)"|dstuser=(\S+)|dstuser="(\.*)"|dstuser=(\.*)\s|dstuser=(\.*)$|user="(\S+)"|user=(\S+)|user="(\.*)"|user=(\.*)\s|user=(\.*)$</regex>
-    <order>dstuser</order>
-</decoder>
 
 <decoder name="fortigate-firewall-v5">
     <parent>fortigate-firewall-v5</parent>
