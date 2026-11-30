@@ -153,6 +153,78 @@ Rules are mapped to the following techniques:
 
 `T1003` `T1003.001` `T1003.008` `T1005` `T1027.003` `T1039` `T1048` `T1048.001` `T1048.003` `T1052.001` `T1059` `T1059.002` `T1070.004` `T1071.004` `T1074.001` `T1083` `T1112` `T1113` `T1114.003` `T1115` `T1119` `T1132.001` `T1485` `T1530` `T1552.001` `T1555.001` `T1560.001` `T1562.001` `T1564.004` `T1567` `T1567.002`
 
+### Hive Threat Intelligence Indicators
+
+**File:** `rules/999000-hive_indicators.xml` · **Lists:** `lists/hive/` · **Rule IDs:** 999000–999070 (range reserved to 999089) · **33 rules**
+
+Detects activity from the attacker infrastructure recorded by the UK Cyber Defence Hive sensors, published monthly in the Hive Threat Analysis. This edition covers 31 October to 28 November 2026 (UTC). The lists contain attacker infrastructure only and are published for community use (TLP:CLEAR).
+
+#### Indicator Lists
+
+| List | Entries | Contents |
+|---|---:|---|
+| `lists/hive/hive-attacker-ips` | 34 | Inbound attacker addresses and /24 prefixes: RDP, SSH, SIP and Redis attackers, including the Ayosoft and Banatsync ranges |
+| `lists/hive/hive-3xk-ranges` | 159 | 3xK Tech GmbH (AS200373) /24 prefixes from the November 2026 Cisco ASA VPN reconnaissance wave |
+| `lists/hive/hive-payload-hosts` | 12 | Hosts that served malware payloads to intruders, matched as outbound destinations |
+| `lists/hive/hive-malware-sha256` | 5 | SHA-256 hashes of files dropped or fetched by intruders |
+| `lists/hive/hive-hassh` | 2 | SSH client fingerprints (HASSH), including the mdrfckr botnet client |
+| `lists/hive/hive-tollfraud-numbers` | 19 | Numbers dialled in SIP toll-fraud test calls, for PBX call barring |
+
+Wazuh lists cannot hold CIDR blocks, so ranges are written as /24 prefixes ending in a dot (for example `45.88.138.:`) and matched with `address_match_key`.
+
+#### Detection Categories
+
+| Block | Rule IDs | Detects | Levels |
+|---|---|---|---|
+| A | 999000–999011 | Successful and failed logins, web attacks, perimeter and WAF traffic, and Microsoft 365 activity from listed addresses; sustained activity (20 events in 10 minutes) | 5–13 |
+| B | 999020–999028 | The same for the 3xK Tech ranges, plus Cisco ASA events | 4–13 |
+| C | 999030–999034 | Outbound connections to payload hosts (Sysmon, firewalls, Check Point) and command lines naming them (Sysmon, auditd) | 12 |
+| D | 999040–999042 | mdrfckr SSH botnet commands (`chattr -ia .ssh`, `lockr`), rival-malware clean-up and the `kla.sh` loader (auditd) | 10–12 |
+| E | 999050–999051 | File integrity monitoring finds a file matching a listed hash | 14 |
+| F | 999060 | Suricata SSH events carrying a listed HASSH fingerprint | 8 |
+| G | 999070 | Asterisk call attempts to the toll-fraud test numbers | 10 |
+
+Traffic a firewall dropped stays at level 4 or 5, so it is on record without filling the queue. Traffic allowed through is level 10, a successful login is level 13, an outbound connection to a payload host is level 12 and a hash match is level 14.
+
+#### How the rules attach
+
+A Wazuh child rule that matches replaces its parent's alert, and frequency rules count only events whose final alert came from the rule or group they watch. Attached by group, a Hive rule could turn a level 10 brute-force alert into a level 7 Hive alert, or stop the brute-force rule firing at all. So each Hive rule names its parents in `<if_sid>`, built by `tools/hive-parents.py` from the groups in the rule's `hive-parents` comment, and a parent is used only when:
+
+- its level is at or below the Hive rule's level, and
+- no frequency rule that counts it alerts above the Hive rule's level.
+
+A Hive match can therefore raise severity or add context; it never lowers an alert or hides an event from a correlation. A single SSH failure from a listed address, for example, keeps rule 5760, so the brute-force rule 5763 still fires. After changing any rules, or after a Wazuh upgrade, rebuild and check the lists, then commit the result:
+
+```bash
+python3 tools/hive-parents.py --write   # rebuild from /var/ossec/ruleset/rules and this repository
+python3 tools/hive-parents.py           # check only; exits non-zero on any problem
+```
+
+Wazuh rejects an `<if_sid>` value of 2,048 characters or more; the tool reports a list over 2,000 characters so the rule can be split before that happens.
+
+#### Deployment
+
+The six lists must be declared in `ossec.conf` on **every** node that analyses events (master, workers and standalone managers), because the cluster never copies `ossec.conf`. A rule whose list is not declared is dropped with only a warning. See [Deployment](#deployment).
+
+#### Data Sources and Dependencies
+
+- Linux authentication, web server, firewall and Suricata logs; Windows Security and Sysmon (events 1 and 3); Microsoft 365; AWS WAF; Check Point and Cisco ASA
+- `999060` needs Suricata to log HASSH (`ssh: hassh: yes` in `suricata.yaml`)
+- `999070` applies only where Asterisk logs are collected
+- `999050`/`999051` need file integrity monitoring with SHA-256 enabled on the monitored paths
+
+#### Testing and Upkeep
+
+`tools/test-hive-rules.py` runs 39 checks on a **test** manager (positive matches, clean traffic, preserved severity and brute-force correlation). Windows events are injected into the analysis queue and read back from `archives.json`, so they need `<logall_json>yes</logall_json>`; use `--no-windows` elsewhere.
+
+The lists are regenerated with each monthly Hive Threat Analysis. Entries not seen for 90 days are dropped.
+
+#### MITRE ATT&CK Coverage
+
+`T1021.001` `T1059` `T1059.004` `T1078` `T1078.004` `T1098.004` `T1105` `T1110` `T1110.001` `T1133` `T1190` `T1204.002` `T1222.002` `T1595` `T1595.002`
+
+---
+
 ## Deployment
 
 `deploy.sh` installs this repository onto a Wazuh manager. Run it on the cluster **master** node only; the master replicates `etc/rules`, `etc/decoders` and `etc/lists` to the workers.
@@ -184,6 +256,13 @@ sudo ./wazuh-private/deploy.sh
 
 CDB lists are referenced from `ossec.conf` by path (for example `etc/lists/known-scanners`). The compiled `.cdb` files are built by `wazuh-analysisd` when the manager restarts, so they are deliberately not kept in this repository.
 
+`deploy.sh` installs list files but does not edit `ossec.conf`. `tools/declare-lists.sh` adds any missing `<list>` declarations to the `<ruleset>` block, tests the configuration (restoring `ossec.conf` if the test fails) and restarts the manager. The cluster never copies `ossec.conf`, so run it on **every** node, workers included. Declaring a list before its file arrives is harmless, so the order does not matter:
+
+```bash
+sudo ./wazuh/tools/declare-lists.sh --dry-run lists/hive   # show what would be added
+sudo ./wazuh/tools/declare-lists.sh lists/hive             # on the master and on each worker
+```
+
 ## Prerequisites
 
 - [Wazuh](https://wazuh.com/) 4.x or later
@@ -204,17 +283,17 @@ Rule levels across all files in `rules/`, using the standard Wazuh level meaning
 | 1 | None | 232 |
 | 2 | System low priority notification | 4 |
 | 3 | Successful or authorised event | 619 |
-| 4 | System low priority error | 12 |
-| 5 | User-generated error | 148 |
-| 6 | Low-relevance attack | 32 |
-| 7 | "Bad word" match | 24 |
-| 8 | First-time seen event | 151 |
+| 4 | System low priority error | 15 |
+| 5 | User-generated error | 151 |
+| 6 | Low-relevance attack | 34 |
+| 7 | "Bad word" match | 26 |
+| 8 | First-time seen event | 154 |
 | 9 | Error from invalid source | 8 |
-| 10 | Multiple user-generated errors | 430 |
+| 10 | Multiple user-generated errors | 437 |
 | 11 | Integrity checking warning | 11 |
-| 12 | High-importance event | 280 |
-| 13 | Unusual error (high importance) | 720 |
-| 14 | High-importance security event | 61 |
+| 12 | High-importance event | 287 |
+| 13 | Unusual error (high importance) | 724 |
+| 14 | High-importance security event | 63 |
 | 15 | Severe attack | 34 |
 | 16 | — | 12 |
 
@@ -333,9 +412,10 @@ Rule counts exclude `overwrite="yes"` rules, which redefine built-in Wazuh rules
 | `rules/800114-socfortress_added.xml` | 800114 | 800115 | 2 | 0 |
 | `rules/800750-pulse_agent_rules.xml` | 800750 | 800760 | 11 | 0 |
 | `rules/900000-cyber_defence_rules.xml` | 96600 | 999956 | 447 | 8 |
+| `rules/999000-hive_indicators.xml` | 999000 | 999070 | 33 | 0 |
 | `rules/local_rules.xml` | 100200 | 100417 | 32 | 0 |
 
-**Totals:** 85 rule files, 2809 rules, 11 overrides of built-in rules.
+**Totals:** 86 rule files, 2842 rules, 11 overrides of built-in rules.
 
 ### Decoder Files
 
@@ -374,6 +454,12 @@ Rule counts exclude `overwrite="yes"` rules, which redefine built-in Wazuh rules
 - `lists/common-ports` (32 entries)
 - `lists/doge-big-balls-ransomware` (2 entries)
 - `lists/hashes` (199 entries)
+- `lists/hive/hive-3xk-ranges` (159 entries)
+- `lists/hive/hive-attacker-ips` (34 entries)
+- `lists/hive/hive-hassh` (2 entries)
+- `lists/hive/hive-malware-sha256` (5 entries)
+- `lists/hive/hive-payload-hosts` (12 entries)
+- `lists/hive/hive-tollfraud-numbers` (19 entries)
 - `lists/known-scanners` (12 entries)
 - `lists/lynx-malware-hashes` (1 entries)
 - `lists/malicious-ioc/malicious-domains` (200 entries)
@@ -388,6 +474,9 @@ Rule counts exclude `overwrite="yes"` rules, which redefine built-in Wazuh rules
 | `deploy.sh` | Installs the ruleset on the Wazuh manager, tests it and rolls back on failure |
 | `retired.txt` | Manager paths of superseded files that `deploy.sh` removes |
 | `tools/check-duplicates.py` | Duplicate and load-order check to run before committing |
+| `tools/declare-lists.sh` | Adds missing CDB list declarations to `ossec.conf`; run on every node |
+| `tools/hive-parents.py` | Builds and checks the Hive rules' parent lists so they never lower severity or hide events from correlations |
+| `tools/test-hive-rules.py` | Regression tests for the Hive rules, for a test manager |
 | `RULE_ID_COLLISIONS.md` | Result of the last duplicate check and the record of the 2026-11-30 clean-up |
 
 ## Licence

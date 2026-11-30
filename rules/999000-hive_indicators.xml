@@ -1,0 +1,438 @@
+<!--
+  UK Cyber Defence - Hive indicator rules
+  Source: Hive Threat Analysis, November 2026, Appendix A "Indicators for SOC use".
+  Published for community use (TLP:CLEAR). The lists hold attacker infrastructure only.
+  Indicator period: 31 October 2026 to 28 November 2026 UTC. Generated 30 November 2026.
+  Rule IDs: 999000 - 999089 (999099 onwards belongs to the Cisco ISE rules)
+    999000-999011  A  Known attacker addresses (hive-attacker-ips)
+    999020-999028  B  3xK Tech GmbH ranges (hive-3xk-ranges)
+    999030-999034  C  Malware payload hosts: outbound connections and command lines (hive-payload-hosts)
+    999040-999042  D  mdrfckr SSH botnet and loader behaviour (auditd)
+    999050-999051  E  Malware file hashes via FIM (hive-malware-sha256)
+    999060         F  SSH client fingerprints via Suricata HASSH (hive-hassh)
+    999070         G  SIP toll-fraud test numbers (Asterisk); hive-tollfraud-numbers is provided for PBX call barring
+
+  CDB lists used (lists/hive/ in this repository, installed to etc/lists/hive/). Each must be
+  declared in the <ruleset> block of ossec.conf on every node: run tools/declare-lists.sh lists/hive
+    etc/lists/hive/hive-attacker-ips        Inbound attacker addresses and /24 prefixes
+    etc/lists/hive/hive-3xk-ranges          3xK Tech GmbH (AS200373) /24 prefixes seen in the Cisco ASA VPN wave
+    etc/lists/hive/hive-payload-hosts       Hosts that served malware payloads (match as outbound destinations)
+    etc/lists/hive/hive-malware-sha256      SHA-256 of files dropped or fetched by intruders
+    etc/lists/hive/hive-hassh               SSH client fingerprints (HASSH)
+    etc/lists/hive/hive-tollfraud-numbers   Numbers dialled in SIP toll-fraud test calls
+
+  Parent rules: a matching child rule replaces its parent's alert, so these rules never attach
+  by group. Each names its parents in <if_sid>, built by tools/hive-parents.py from the groups in
+  its "hive-parents" comment, and only parents at or below the Hive rule's own level are listed.
+  A Hive match can raise severity or add context; it never lowers it. Do not edit the if_sid
+  lists by hand: change the comment and rebuild them with tools/hive-parents.py (write option)
+
+  Ordering matters: within each block the more specific (higher-severity) rules are defined first,
+  because Wazuh stops at the first child rule that matches.
+-->
+
+<!-- ===================================================================== -->
+<!-- A. Known attacker addresses (hive-attacker-ips)                        -->
+<!-- ===================================================================== -->
+<group name="hive,hive_known_source,threat_intel,">
+
+  <!-- Successful authentication from a Hive attacker address: the event that matters most -->
+  <rule id="999000" level="13">
+    <!-- hive-parents: authentication_success -->
+    <if_sid>5303,5304,10100,3602,3904,4323,4335,4506,4507,4722,4810,5501,5715,6103,6105,7415,7420,9305,9402,9502,9701,9904,11205,11309,11402,11503,14120,14201,14203,18107,18108,18109,18119,18126,18257,18181,19110,19112,50105,50511,51009,51010,80107,80134,80138,80253,80503,81622,81623,81801,81902,85758,87203,87603,88001,60106,60108,60118,60119,61072,64102,64105,64009,64019,88211,92651,92652,92657,91509,91517,89602,89603,89605,89607,101361,107254</if_sid>
+    <list field="srcip" lookup="address_match_key">etc/lists/hive/hive-attacker-ips</list>
+    <description>Hive: successful authentication from a known attacker address $(srcip).</description>
+    <mitre>
+      <id>T1078</id>
+    </mitre>
+    <group>authentication_success,</group>
+  </rule>
+
+  <rule id="999001" level="13">
+    <!-- hive-parents: authentication_success -->
+    <if_sid>5303,5304,10100,3602,3904,4323,4335,4506,4507,4722,4810,5501,5715,6103,6105,7415,7420,9305,9402,9502,9701,9904,11205,11309,11402,11503,14120,14201,14203,18107,18108,18109,18119,18126,18257,18181,19110,19112,50105,50511,51009,51010,80107,80134,80138,80253,80503,81622,81623,81801,81902,85758,87203,87603,88001,60106,60108,60118,60119,61072,64102,64105,64009,64019,88211,92651,92652,92657,91509,91517,89602,89603,89605,89607,101361,107254</if_sid>
+    <list field="win.eventdata.ipAddress" lookup="address_match_key">etc/lists/hive/hive-attacker-ips</list>
+    <description>Hive: Windows logon succeeded from a known attacker address $(win.eventdata.ipAddress) for $(win.eventdata.targetUserName).</description>
+    <mitre>
+      <id>T1078</id>
+      <id>T1021.001</id>
+    </mitre>
+    <group>authentication_success,</group>
+  </rule>
+
+  <rule id="999002" level="13">
+    <!-- hive-parents: office365 -->
+    <if_sid>91531,91532,91533,91534,91535,91536,91537,91538,91539,91540,91541,91542,91543,91544,91545,91546,91547,91548,91549,91550,91551,91552,91553,91554,91555,91556,91557,91558,91559,91560,91561,91562,91563,91564,91565,91566,91567,91568,91569,91570,91571,91572,91573,91574,91575,91576,91577,91578,91579,91580,91581,91582,91583,91584,91585,91586,91587,91588,91589,91590,91591,91592,91593,91594,91595,91596,91597,91598,91599,91600,91601,91602,91603,91604,91605,91606,91607,91608,91609,91610,91611,91612,91613,91614,91615,91616,91617,91618,91619,91620,91621,91622,91623,91624,91625,91626,91627,91628,91629,91630,91631,91648,91701,91702,91703,91704,91705,91706,91707,91708,91709,91710,91711,91712,91713,91714,91715,91716,91717,91718,91719,91720,91721,91722,91723,91724,91725,108000,108001,108002,108003,108004,108005,108006,108007,108008,108009,108010,108011,108012,108013,108014,108015,108016,108017,108018,108019,108020,108021,108022,108023,108024,108025,108026,108027,108028,108029,108030,108031,108032,108033,108034,108035,108036,108037,108038,108039,108040,108041,108042,108043,108044,108045,108046,108047,108048,108049,108050,108051,108052,108053,108054,108055,108056,108057,108058,108059,108060,108061,108062,108063,108064,108065,108066,108067,108068,108069,108070,108071,108072,108073,108074,108075,108076,108077,108078,108079,108080,108081,108082,108083,108084,108085,108086,108087,108088,108089,108090,108091,108092,108093,108094,108095,108096,108097,108098,108099,108100,108101,108102,108103,108104,108105,108106,108107,108108,108109,108110,108111,108112,108113,108114,108115,108116,108117,108118,108119,108120,108121,108122,108123,108124,108125,108126,108127,108128,108129,108130,108131,108132,108133,108134,108135,108136,108137,108138,108139,108140,108141,108142,108143,108144,108145,108146,108147,108148,108149,108150,108151,108152</if_sid>
+    <field name="office365.Operation">^UserLoggedIn$</field>
+    <list field="office365.ClientIP" lookup="address_match_key">etc/lists/hive/hive-attacker-ips</list>
+    <description>Hive: Microsoft 365 sign-in succeeded from a known attacker address $(office365.ClientIP).</description>
+    <mitre>
+      <id>T1078.004</id>
+    </mitre>
+    <group>authentication_success,</group>
+  </rule>
+
+  <!-- Failed authentication from a Hive attacker address -->
+  <rule id="999003" level="7">
+    <!-- hive-parents: authentication_failed|authentication_failures -->
+    <if_sid>2501,5301,5557,5728,5738,5755,6104,6106,7410,9610,9771,11101,11112,11113,18106,18130,18131,18132,18133,18134,18135,18136,18137,18138,18139,18180,30108,30110,30308,81606,81614,82203,82401,82402,82403,60105,60122,60123,60124,60125,60126,60127,60128,60129,60130,60131,61071,91516,89606</if_sid>
+    <list field="srcip" lookup="address_match_key">etc/lists/hive/hive-attacker-ips</list>
+    <description>Hive: failed authentication from a known attacker address $(srcip).</description>
+    <mitre>
+      <id>T1110.001</id>
+    </mitre>
+    <group>authentication_failed,</group>
+  </rule>
+
+  <rule id="999004" level="7">
+    <!-- hive-parents: authentication_failed|authentication_failures -->
+    <if_sid>2501,5301,5557,5728,5738,5755,6104,6106,7410,9610,9771,11101,11112,11113,18106,18130,18131,18132,18133,18134,18135,18136,18137,18138,18139,18180,30108,30110,30308,81606,81614,82203,82401,82402,82403,60105,60122,60123,60124,60125,60126,60127,60128,60129,60130,60131,61071,91516,89606</if_sid>
+    <list field="win.eventdata.ipAddress" lookup="address_match_key">etc/lists/hive/hive-attacker-ips</list>
+    <description>Hive: Windows logon failed from a known attacker address $(win.eventdata.ipAddress).</description>
+    <mitre>
+      <id>T1110.001</id>
+    </mitre>
+    <group>authentication_failed,</group>
+  </rule>
+
+  <rule id="999005" level="6">
+    <!-- hive-parents: office365 -->
+    <if_sid>91531,91532,91533,91534,91535,91536,91537,91538,91539,91540,91541,91542,91543,91544,91545,91546,91547,91548,91549,91550,91551,91552,91553,91554,91555,91557,91558,91559,91560,91561,91562,91563,91564,91565,91566,91567,91568,91570,91571,91572,91573,91574,91576,91577,91578,91579,91580,91581,91582,91583,91584,91585,91586,91587,91588,91590,91591,91592,91594,91595,91596,91597,91598,91599,91600,91601,91602,91603,91604,91606,91607,91608,91609,91610,91611,91612,91613,91614,91616,91617,91618,91619,91620,91621,91623,91624,91625,91626,91627,91628,91629,91630,91631,91648,91701,91703,91704,91705,91706,91707,91708,91709,91710,91711,91712,91713,91714,91715,91716,91717,91718,91719,91721,91723,108000,108001,108002,108003,108005,108006,108007,108008,108009,108010,108011,108012,108013,108015,108016,108017,108018,108019,108020,108021,108022,108023,108024,108025,108026,108027,108028,108030,108031,108032,108033,108034,108035,108036,108037,108038,108039,108040,108041,108042,108043,108044,108045,108046,108047,108048,108049,108051,108052,108053,108054,108055,108056,108057,108058,108059,108060,108061,108062,108063,108064,108065,108066,108067,108068,108069,108070,108071,108072,108073,108074,108075,108076,108077,108078,108079,108080,108081,108082,108083,108084,108085,108086,108087,108088,108089,108090,108091,108092,108093,108094,108095,108096,108097,108098,108099,108100,108101,108102,108103,108104,108105,108106,108107,108109,108115,108117,108118,108119,108120,108122,108123,108124,108125,108126,108127,108128,108129,108130,108131,108133,108135,108136,108137,108138,108139,108140,108141,108143,108144,108146,108147,108148,108149,108150,108151</if_sid>
+    <list field="office365.ClientIP" lookup="address_match_key">etc/lists/hive/hive-attacker-ips</list>
+    <description>Hive: Microsoft 365 activity from a known attacker address $(office365.ClientIP).</description>
+    <mitre>
+      <id>T1110</id>
+    </mitre>
+  </rule>
+
+  <!-- Web attack signatures from a Hive attacker address -->
+  <rule id="999006" level="10">
+    <!-- Web attack parents as in Wazuh rule 99905 (SQLi, XSS, traversal, command injection), less 31106, which feeds a level 12+ correlation -->
+    <if_sid>31103, 31104, 31105, 31109, 31164, 31165, 31170, 31171</if_sid>
+    <list field="srcip" lookup="address_match_key">etc/lists/hive/hive-attacker-ips</list>
+    <description>Hive: web attack from a known attacker address $(srcip).</description>
+    <mitre>
+      <id>T1190</id>
+      <id>T1595.002</id>
+    </mitre>
+  </rule>
+
+  <!-- Check Point allowed traffic from a Hive attacker address through the perimeter -->
+  <rule id="999007" level="10">
+    <!-- hive-parents: checkpoint-smart1 -->
+    <if_sid>64220,64221,64222,64223,64224,64225,64226,64227,64228,64229,64230,64231,64232,64233,64234,64235,64236,64237,64238,64239</if_sid>
+    <field name="fw_action">^Accept$|^Bypass$|^Monitored$</field>
+    <list field="src" lookup="address_match_key">etc/lists/hive/hive-attacker-ips</list>
+    <description>Hive: Check Point allowed traffic from a known attacker address $(src) to $(dst) (action: $(fw_action)).</description>
+    <mitre>
+      <id>T1133</id>
+    </mitre>
+  </rule>
+
+  <!-- Check Point dropped or rejected traffic from a Hive attacker address -->
+  <rule id="999008" level="5">
+    <!-- hive-parents: checkpoint-smart1 -->
+    <if_sid>64220,64221,64222,64224,64225,64226,64227,64228,64229,64230,64231,64232,64233,64235,64236,64239</if_sid>
+    <list field="src" lookup="address_match_key">etc/lists/hive/hive-attacker-ips</list>
+    <description>Hive: Check Point recorded traffic from a known attacker address $(src) (action: $(fw_action)).</description>
+    <mitre>
+      <id>T1595</id>
+    </mitre>
+  </rule>
+
+  <!-- Other perimeter, IDS and web access events -->
+  <rule id="999009" level="5">
+    <!-- hive-parents: firewall|firewall_drop|ids|suricata|sonicwall|pfsense|cisco-asa|web|accesslog|web-log -->
+    <if_sid>2,3,4,4800,4805,4806,4807,4810,20102,20103,31100,31108,31102,31107,31120,31140,31141,30100,30101,30102,30103,30105,30106,30112,30301,30302,30303,30305,30306,30312,30318,30401,30402,30403,31300,31301,31302,31303,31310,31311,31312,31317,31330,31331,31332,31334,31511,31531,40900,40901,40902,40903,81620,81634,86600,86601,86602,86603,86604,87700,67001,64000,64005,64006,64008,64009,64019,64025,64026,88204,66001,66002,66003,66004,67100,4100,42001,42002,42003,42004,42005,42006,42007,100002,100005,100006,100007,100008,100009,103000,103008,103001,103007,103020,200460,890000,890001,890002,890003,996602</if_sid>
+    <list field="srcip" lookup="address_match_key">etc/lists/hive/hive-attacker-ips</list>
+    <description>Hive: traffic from a known attacker address $(srcip) reached the perimeter.</description>
+    <mitre>
+      <id>T1595</id>
+    </mitre>
+  </rule>
+
+  <rule id="999010" level="5">
+    <!-- hive-parents: aws_waf -->
+    <if_sid>80440,80441,996600,996602,996620,996621,996622,996623,996624,996630,996631,996632,996633,996640,996641,996642,996643,996644,996645,996646,996647</if_sid>
+    <list field="aws.httpRequest.clientIp" lookup="address_match_key">etc/lists/hive/hive-attacker-ips</list>
+    <description>Hive: AWS WAF request from a known attacker address $(aws.httpRequest.clientIp) (action: $(aws.action)).</description>
+    <mitre>
+      <id>T1595</id>
+    </mitre>
+  </rule>
+
+  <!-- Volume: a Hive attacker address hammering the same estate -->
+  <rule id="999011" level="10" frequency="20" timeframe="600">
+    <if_matched_sid>999009</if_matched_sid>
+    <same_srcip />
+    <description>Hive: sustained activity from known attacker address $(srcip) (20 events in 10 minutes).</description>
+    <mitre>
+      <id>T1110</id>
+    </mitre>
+  </rule>
+
+</group>
+
+<!-- ===================================================================== -->
+<!-- B. 3xK Tech GmbH (AS200373) - Cisco ASA VPN reconnaissance wave        -->
+<!-- ===================================================================== -->
+<group name="hive,hive_3xk,threat_intel,">
+
+  <rule id="999020" level="13">
+    <!-- hive-parents: authentication_success -->
+    <if_sid>5303,5304,10100,3602,3904,4323,4335,4506,4507,4722,4810,5501,5715,6103,6105,7415,7420,9305,9402,9502,9701,9904,11205,11309,11402,11503,14120,14201,14203,18107,18108,18109,18119,18126,18257,18181,19110,19112,50105,50511,51009,51010,80107,80134,80138,80253,80503,81622,81623,81801,81902,85758,87203,87603,88001,60106,60108,60118,60119,61072,64102,64105,64009,64019,88211,92651,92652,92657,91509,91517,89602,89603,89605,89607,101361,107254</if_sid>
+    <list field="srcip" lookup="address_match_key">etc/lists/hive/hive-3xk-ranges</list>
+    <description>Hive: successful authentication from 3xK Tech (AS200373) address $(srcip), a network in the November 2026 Cisco ASA VPN wave.</description>
+    <mitre>
+      <id>T1078</id>
+      <id>T1133</id>
+    </mitre>
+    <group>authentication_success,</group>
+  </rule>
+
+  <rule id="999021" level="8">
+    <!-- hive-parents: cisco-asa -->
+    <if_sid>64000,64005,64006,64008,64009,64011,64012,64013,64014,64015,64016,64019,64021,64022,64023,64024,64025,64026,64027</if_sid>
+    <list field="srcip" lookup="address_match_key">etc/lists/hive/hive-3xk-ranges</list>
+    <description>Hive: Cisco ASA event involving 3xK Tech (AS200373) address $(srcip) from the November 2026 VPN reconnaissance wave.</description>
+    <mitre>
+      <id>T1595.002</id>
+      <id>T1133</id>
+    </mitre>
+  </rule>
+
+  <!-- Some Cisco ASA decoders store the source in src_ip rather than srcip -->
+  <rule id="999028" level="8">
+    <!-- hive-parents: cisco-asa -->
+    <if_sid>64000,64005,64006,64008,64009,64011,64012,64013,64014,64015,64016,64019,64021,64022,64023,64024,64025,64026,64027</if_sid>
+    <list field="src_ip" lookup="address_match_key">etc/lists/hive/hive-3xk-ranges</list>
+    <description>Hive: Cisco ASA event involving 3xK Tech (AS200373) address $(src_ip) from the November 2026 VPN reconnaissance wave.</description>
+    <mitre>
+      <id>T1595.002</id>
+      <id>T1133</id>
+    </mitre>
+  </rule>
+
+  <rule id="999022" level="6">
+    <!-- hive-parents: authentication_failed|authentication_failures -->
+    <if_sid>2501,5301,5557,5728,5738,5755,6104,6106,7410,9610,9771,11101,11112,11113,18106,18130,18131,18132,18133,18135,18136,18137,18139,18180,30108,30110,30308,82203,82401,82402,82403,60105,60122,60123,60124,60125,60127,60128,60129,60131,61071,91516,89606</if_sid>
+    <list field="srcip" lookup="address_match_key">etc/lists/hive/hive-3xk-ranges</list>
+    <description>Hive: failed authentication from 3xK Tech (AS200373) address $(srcip).</description>
+    <mitre>
+      <id>T1110</id>
+    </mitre>
+    <group>authentication_failed,</group>
+  </rule>
+
+  <rule id="999027" level="10">
+    <if_sid>31103, 31104, 31105, 31109, 31164, 31165, 31170, 31171</if_sid>
+    <list field="srcip" lookup="address_match_key">etc/lists/hive/hive-3xk-ranges</list>
+    <description>Hive: web attack from 3xK Tech (AS200373) address $(srcip).</description>
+    <mitre>
+      <id>T1190</id>
+      <id>T1595.002</id>
+    </mitre>
+  </rule>
+
+  <rule id="999023" level="4">
+    <!-- hive-parents: firewall|firewall_drop|ids|suricata|sonicwall|pfsense|web|accesslog|web-log -->
+    <if_sid>2,3,4,4800,4805,4806,4807,4810,20102,20103,31100,31108,31102,31107,31140,31141,30100,30101,30102,30103,30112,30301,30302,30303,30312,30401,30402,30403,31300,31301,31302,31310,31311,31312,31317,31330,31331,31332,31334,31511,31531,40900,40901,40902,40903,81620,86600,86601,86602,86603,86604,87700,67001,88204,67100,4100,42001,42002,42003,42004,42005,42006,100002,100006,100007,100008,100009,103000,103008,103007,200460,890000,890001,890002,890003,996602</if_sid>
+    <list field="srcip" lookup="address_match_key">etc/lists/hive/hive-3xk-ranges</list>
+    <description>Hive: traffic from 3xK Tech (AS200373) address $(srcip) reached the perimeter.</description>
+    <mitre>
+      <id>T1595.002</id>
+    </mitre>
+  </rule>
+
+  <rule id="999026" level="10">
+    <!-- hive-parents: checkpoint-smart1 -->
+    <if_sid>64220,64221,64222,64223,64224,64225,64226,64227,64228,64229,64230,64231,64232,64233,64234,64235,64236,64237,64238,64239</if_sid>
+    <field name="fw_action">^Accept$|^Bypass$|^Monitored$</field>
+    <list field="src" lookup="address_match_key">etc/lists/hive/hive-3xk-ranges</list>
+    <description>Hive: Check Point allowed traffic from 3xK Tech (AS200373) address $(src) to $(dst) (action: $(fw_action)).</description>
+    <mitre>
+      <id>T1133</id>
+    </mitre>
+  </rule>
+
+  <rule id="999024" level="4">
+    <!-- hive-parents: checkpoint-smart1 -->
+    <if_sid>64220,64221,64222,64224,64225,64226,64227,64228,64229,64230,64231,64232,64233,64235,64236,64239</if_sid>
+    <list field="src" lookup="address_match_key">etc/lists/hive/hive-3xk-ranges</list>
+    <description>Hive: Check Point recorded traffic from 3xK Tech (AS200373) address $(src) (action: $(fw_action)).</description>
+    <mitre>
+      <id>T1595.002</id>
+    </mitre>
+  </rule>
+
+  <rule id="999025" level="4">
+    <!-- hive-parents: aws_waf -->
+    <if_sid>80440,80441,996600,996602,996620,996621,996622,996623,996624,996630,996631,996632,996633,996640,996641,996642,996644,996645,996646,996647</if_sid>
+    <list field="aws.httpRequest.clientIp" lookup="address_match_key">etc/lists/hive/hive-3xk-ranges</list>
+    <description>Hive: AWS WAF request from 3xK Tech (AS200373) address $(aws.httpRequest.clientIp) (action: $(aws.action)).</description>
+    <mitre>
+      <id>T1595.002</id>
+    </mitre>
+  </rule>
+
+</group>
+
+<!-- ===================================================================== -->
+<!-- C. Payload hosts - outbound connections and command lines              -->
+<!-- ===================================================================== -->
+<group name="hive,hive_payload,threat_intel,">
+
+  <rule id="999030" level="12">
+    <!-- hive-parents: sysmon_event3 -->
+    <if_sid>185001,61605,102101,102102,102103,102105,102106,102107,102108,102109,102110,102111,102112,102113,102114,102115,102116,102117,102118,102119,102120,102121,102122,102123,102124,102125,102126,102127,102128,102129,102130,102131,102132,102133,102134,102135,102136,102137,102138,102139,102503,114133,117675,117676,117677,117724,117726,117749</if_sid>
+    <list field="win.eventdata.destinationIp" lookup="address_match_key">etc/lists/hive/hive-payload-hosts</list>
+    <description>Hive: $(win.eventdata.image) connected to a known malware payload host $(win.eventdata.destinationIp).</description>
+    <mitre>
+      <id>T1105</id>
+    </mitre>
+    <group>sysmon_event3,</group>
+  </rule>
+
+  <rule id="999031" level="12">
+    <!-- hive-parents: firewall|ids|suricata|sonicwall|pfsense|cisco-asa|web|accesslog|web-log -->
+    <if_sid>2,3,4,4333,4800,4801,4802,4803,4804,4805,4806,4807,4810,4811,4850,4851,20100,20101,20102,20103,20152,20151,20161,20162,31100,31108,31101,31102,31103,31104,31105,31110,31109,31107,31120,31121,31122,31123,31140,31141,31151,31152,31153,31154,31161,31162,31163,31164,31165,31166,31167,31170,31171,30100,30101,30102,30103,30104,30105,30106,30107,30108,30109,30110,30112,30115,30116,30117,30118,30119,30120,30200,30201,30202,30301,30302,30303,30304,30305,30306,30307,30308,30309,30310,30312,30315,30316,30317,30318,30401,30402,30403,30411,31300,31301,31302,31303,31310,31311,31312,31315,31316,31317,31320,31330,31331,31332,31333,31334,31335,31501,31502,31503,31504,31505,31506,31507,31508,31509,31511,31512,31513,31514,31515,31516,31530,31531,31533,31550,40900,40901,40902,40903,81604,81620,81634,81639,86600,86601,86602,86603,86604,87303,87700,87701,87702,67001,67002,67003,67004,67005,67006,67007,67008,67009,67010,64000,64001,64002,64003,64004,64005,64006,64007,64008,64009,64010,64011,64012,64013,64014,64015,64016,64017,64018,64019,64020,64021,64022,64023,64024,64025,64026,64027,64028,64029,64030,64031,64032,64033,88204,66001,66002,66003,66004,67100,67101,4100,4101,4151,91515,42001,42002,42003,42004,42005,42006,42007,42008,42009,99905,99907,99908,99915,99916,99917,99918,100002,100003,100004,100005,100006,100007,100008,100009,100025,100026,100027,100028,100029,102604,103000,103008,103001,103003,103004,103005,103006,103010,103009,103007,103020,103021,103022,103023,103052,103053,103054,103061,103062,103063,103064,103065,103066,103067,103070,103071,103999,200460,200461,200462,701010,701011,890000,890001,890002,890003,890500,890510,890605,996601,996602,996603,996604,996605,996606,996607,996610</if_sid>
+    <list field="dstip" lookup="address_match_key">etc/lists/hive/hive-payload-hosts</list>
+    <description>Hive: connection to a known malware payload host $(dstip) from $(srcip).</description>
+    <mitre>
+      <id>T1105</id>
+    </mitre>
+  </rule>
+
+  <rule id="999032" level="12">
+    <!-- hive-parents: checkpoint-smart1 -->
+    <if_sid>64220,64221,64222,64223,64224,64225,64226,64227,64228,64229,64230,64231,64232,64233,64234,64235,64236,64237,64238,64239</if_sid>
+    <list field="dst" lookup="address_match_key">etc/lists/hive/hive-payload-hosts</list>
+    <description>Hive: Check Point recorded a connection from $(src) to known malware payload host $(dst) (action: $(fw_action)).</description>
+    <mitre>
+      <id>T1105</id>
+    </mitre>
+  </rule>
+
+  <!-- Command lines naming a payload host or the loader scripts seen on the sensor (Windows / Sysmon) -->
+  <rule id="999033" level="12">
+    <!-- hive-parents: sysmon_event1 -->
+    <if_sid>184665,61603,100100,100101,100102,100103,100104,100105,100106,100107,100108,100109,100110,100111,100112,100113,100114,100115,100116,100117,100118,100119,100120,100121,100122,100123,100124,100125,100126,100127,100128,100129,100130,100131,100132,100133,100134,100135,100136,100137,100138,100139,100140,100141,100142,100143,100144,100145,100146,100147,100148,100149,100150,100151,100152,100154,100155,100156,100157,100158,100159,100160,100161,100162,100163,100164,100165,100166,100167,100168,100169,100170,100171,100172,100173,100174,100175,100176,100177,100178,100179,100180,100181,100182,100183,100184,100185,100186,100187,100503,100523,100524,100525,100526,100527,100528,100529,100530,100531,100532,100533,100534,100535,100536,100537,100538,100539,100540,100541,100542,100543,100544,100545,100546,100547,100548,100549,100550,100551,100552,100553,100554,100555,100556,100557,100558,100559,100560,100561,100562,100563,100564,100565,100566,100567,100568,100569,100570,100571,100572,100573,100574,100575,100576,100577,100578,100579,100580,100581,100582,100583,100584,100585,100586,100587,100588,100589,100590,100591,100592,100593,100594,100595,100596,100597,100598,100599,100600,100601,100602,100603,100604,100605,100606,100607,100608,100609,114132,117698,117700,117702,117705,117707,117708,117710,117711,117712,117713,117715,117716,117717,117718,117719,117720,117723,117735,117736,117737,117738,117739,117740,117741,117742,117744,117745,117746,117747,117748,117791,117799,117804,117809,990432,990433</if_sid>
+    <field name="win.eventdata.commandLine" type="pcre2">(?i)(160\.119\.66\.206|180\.93\.193\.100|152\.42\.203\.125|201\.79\.108\.167|66\.78\.40\.161|213\.193\.244\.46|217\.60\.102\.62|85\.215\.73\.250|31\.56\.209\.86|45\.90\.163\.37|5\.175\.192\.232|45\.9\.2\.239)</field>
+    <description>Hive: process command line references a known malware payload host: $(win.eventdata.commandLine).</description>
+    <mitre>
+      <id>T1105</id>
+      <id>T1059</id>
+    </mitre>
+  </rule>
+
+  <!-- Command lines naming a payload host (Linux / auditd) -->
+  <rule id="999034" level="12">
+    <!-- hive-parents: audit_command -->
+    <if_sid>80792,80793,80794</if_sid>
+    <match type="pcre2">(160\.119\.66\.206|180\.93\.193\.100|152\.42\.203\.125|201\.79\.108\.167|66\.78\.40\.161|213\.193\.244\.46|217\.60\.102\.62|85\.215\.73\.250|31\.56\.209\.86|45\.90\.163\.37|5\.175\.192\.232|45\.9\.2\.239)</match>
+    <description>Hive: command references a known malware payload host: $(audit.command) run by $(audit.auid).</description>
+    <mitre>
+      <id>T1105</id>
+      <id>T1059.004</id>
+    </mitre>
+  </rule>
+
+</group>
+
+<!-- ===================================================================== -->
+<!-- D. mdrfckr SSH botnet behaviour (Linux / auditd)                       -->
+<!-- ===================================================================== -->
+<group name="hive,hive_mdrfckr,threat_intel,">
+
+  <rule id="999040" level="12">
+    <!-- hive-parents: audit_command -->
+    <if_sid>80792,80793,80794</if_sid>
+    <match type="pcre2">a0="chattr"\s+a1="-ia"\s+a2="\.ssh"</match>
+    <description>Hive: immutable flag removed from an .ssh directory (chattr -ia .ssh), the first step of the mdrfckr SSH key replacement.</description>
+    <mitre>
+      <id>T1098.004</id>
+      <id>T1222.002</id>
+    </mitre>
+  </rule>
+
+  <rule id="999041" level="12">
+    <!-- hive-parents: audit_command -->
+    <if_sid>80792,80793,80794</if_sid>
+    <match type="pcre2">a0="lockr"</match>
+    <description>Hive: "lockr" command executed, used by the mdrfckr SSH botnet to lock replaced SSH keys.</description>
+    <mitre>
+      <id>T1098.004</id>
+    </mitre>
+  </rule>
+
+  <rule id="999042" level="10">
+    <!-- hive-parents: audit_command -->
+    <if_sid>80792,80793,80794</if_sid>
+    <match type="pcre2">(/tmp/secure\.sh|/tmp/auth\.sh|/bin/busybox\s+BOTNET|kla\.sh)</match>
+    <description>Hive: command matches botnet tooling seen on the Hive sensor (rival-malware clean-up, BusyBox check or kla.sh loader).</description>
+    <mitre>
+      <id>T1059.004</id>
+      <id>T1105</id>
+    </mitre>
+  </rule>
+
+</group>
+
+<!-- ===================================================================== -->
+<!-- E. File hashes (File Integrity Monitoring)                             -->
+<!-- ===================================================================== -->
+<group name="hive,hive_malware,threat_intel,malware,">
+
+  <rule id="999050" level="14">
+    <if_sid>554, 550</if_sid>
+    <list field="sha256" lookup="match_key">etc/lists/hive/hive-malware-sha256</list>
+    <description>Hive: FIM found a file matching a malware hash seen on the Hive sensor: $(file).</description>
+    <mitre>
+      <id>T1204.002</id>
+      <id>T1105</id>
+    </mitre>
+  </rule>
+
+  <!-- Older managers report the hash in sha256_after -->
+  <rule id="999051" level="14">
+    <if_sid>554, 550</if_sid>
+    <list field="sha256_after" lookup="match_key">etc/lists/hive/hive-malware-sha256</list>
+    <description>Hive: FIM found a file matching a malware hash seen on the Hive sensor: $(file).</description>
+    <mitre>
+      <id>T1204.002</id>
+      <id>T1105</id>
+    </mitre>
+  </rule>
+
+</group>
+
+<!-- ===================================================================== -->
+<!-- F. SSH client fingerprints (Suricata EVE with HASSH enabled)          -->
+<!-- ===================================================================== -->
+<group name="hive,hive_hassh,threat_intel,">
+
+  <rule id="999060" level="8">
+    <!-- hive-parents: suricata -->
+    <if_sid>86600,86601,86602,86603,86604,100002,100005,100006,100007,100008,100009</if_sid>
+    <list field="ssh.client.hassh.hash" lookup="match_key">etc/lists/hive/hive-hassh</list>
+    <description>Hive: SSH client with a known botnet fingerprint (HASSH $(ssh.client.hassh.hash)) from $(src_ip).</description>
+    <mitre>
+      <id>T1110</id>
+    </mitre>
+  </rule>
+
+</group>
+
+<!-- ===================================================================== -->
+<!-- G. SIP toll-fraud test numbers (Asterisk / FreePBX logs)              -->
+<!-- ===================================================================== -->
+<group name="hive,hive_tollfraud,threat_intel,">
+
+  <rule id="999070" level="10">
+    <!-- hive-parents: asterisk -->
+    <if_sid>6200,6201,6202,6203,6210,6211,6212,6250,6251,6252,6253,6254,6255,6256,6257</if_sid>
+    <match type="pcre2">(2037699931|4582799125|5598160169)</match>
+    <description>Hive: call attempt to a number used in SIP toll-fraud test calls against the Hive sensor.</description>
+  </rule>
+
+</group>
