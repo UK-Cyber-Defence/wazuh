@@ -1,0 +1,59 @@
+<!--
+  - Cisco Meraki wireless access point syslog decoder
+  - Format: <epoch> <AP_name> events type=<event_type> key='value' ...
+  - Created for UK Cyber Defence Ltd / Pulse SOC platform
+-->
+
+<!-- Parent: identifies Meraki wireless syslog events distinctively -->
+<decoder name="meraki-wireless">
+    <prematch type="pcre2">\d+\.\d+\s\S+\sevents\stype=\w+\s\w+='</prematch>
+</decoder>
+
+<!-- Extract AP name and event type from the head of the message -->
+<decoder name="meraki-wireless">
+    <parent>meraki-wireless</parent>
+    <regex type="pcre2">\d+\.\d+\s+(\S+)\s+events\s+type=(\S+)</regex>
+    <order>meraki_ap, meraki_event</order>
+</decoder>
+
+<!-- Extract client MAC address -->
+<decoder name="meraki-wireless">
+    <parent>meraki-wireless</parent>
+    <regex type="pcre2">client_mac='([0-9A-Fa-f:]+)'</regex>
+    <order>client_mac</order>
+</decoder>
+
+<!-- Extract client source IP address -->
+<decoder name="meraki-wireless">
+    <parent>meraki-wireless</parent>
+    <regex type="pcre2">ip_src='([0-9.]+)'</regex>
+    <order>client_ip</order>
+</decoder>
+
+<!-- Extract 802.11 disassociation / deauthentication reason code -->
+<decoder name="meraki-wireless">
+    <parent>meraki-wireless</parent>
+    <regex type="pcre2">reason='(\d+)'</regex>
+    <order>reason_code</order>
+</decoder>
+
+<!-- Extract radio band (2 = 2.4GHz, 5 = 5GHz) -->
+<decoder name="meraki-wireless">
+    <parent>meraki-wireless</parent>
+    <regex type="pcre2">band='(\d+)'</regex>
+    <order>band</order>
+</decoder>
+
+<!-- Extract wireless channel number -->
+<decoder name="meraki-wireless">
+    <parent>meraki-wireless</parent>
+    <regex type="pcre2">channel='(\d+)'</regex>
+    <order>channel</order>
+</decoder>
+
+<!-- Extract virtual AP (SSID index) -->
+<decoder name="meraki-wireless">
+    <parent>meraki-wireless</parent>
+    <regex type="pcre2">vap='(\d+)'</regex>
+    <order>vap</order>
+</decoder>

@@ -1,0 +1,11 @@
+<decoder name="Cisco ISE">
+  <type>syslog</type>
+  <prematch type="pcre2">.*CISE_</prematch>
+</decoder>
+
+<decoder name="CISE Failed Login">
+  <parent>Cisco ISE</parent>
+  <regex type="pcre2">.*Failed-Attempt: (\w+\s\w+).*UserName=(\w+).*source-ip=(\d+.\d+.\d+.\d+)</regex>
+  <order>alert, user, srcip</order>
+</decoder>
+

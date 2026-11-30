@@ -1,0 +1,31 @@
+<!-- Modify it at your will. -->
+
+<!-- Azure storage decoder example -->
+<!--
+<decoder name="azure-storage">
+	<prematch>^azure_tag: azure-storage. </prematch>
+	<regex offset="after_prematch">^azure_storage_tag: (\S+)</regex>
+	<order>tag</order>
+</decoder>
+-->
+
+<!-- Azure Log analytics decoder -->
+
+<decoder name="azure">
+  <prematch>azure:</prematch>
+</decoder>
+
+<decoder name="azure-tenantid">
+  <parent>azure</parent>
+  <regex type="pcre2">'TenantId':\s*'([a-z0-9-]+)', 'SourceSystem':\s*'([A-Za-z0-9-\s]+)', 'TimeGenerated':\s*'(\S+)', 'ResourceId':\s*'(\S+)', 'OperationName':\s*'([A-Za-z0-9-\s]+)'</regex>
+  <order>TenantId,SourceSystem,TimeGenerated,ResourceId,OperationName</order>
+</decoder>
+
+<decoder name="azure-log-analytics-deviceid">
+  <parent>json</parent>
+  <prematch>data_DeviceDetail</prematch>
+
+  <!-- OSRegex-safe: find deviceId then capture a GUID -->
+  <regex>data_DeviceDetail.*deviceId[^0-9a-fA-F-]*([0-9a-fA-F-]{36})</regex>
+  <order>data_DeviceDetail_deviceId</order>
+</decoder>

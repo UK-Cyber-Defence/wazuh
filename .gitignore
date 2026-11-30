@@ -1,0 +1,7 @@
+# Compiled CDB lists are built by wazuh-analysisd at restart
+*.cdb
+# Editor and manual backups
+*.bak
+*.old
+*.orig
+*~

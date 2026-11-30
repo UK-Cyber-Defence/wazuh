@@ -1,0 +1,11 @@
+<!--
+  Catch-all child of the stock json decoder.
+  Any child of json stops the parent's JSON plugin from running, so events
+  that no specific child claims are left with no fields.
+  This child has no prematch: it takes those events and runs the plugin.
+  It must load after every other child of json. Keep the zz_ file name.
+-->
+<decoder name="json-catchall">
+  <parent>json</parent>
+  <plugin_decoder>JSON_Decoder</plugin_decoder>
+</decoder>

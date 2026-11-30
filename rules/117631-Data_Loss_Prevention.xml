@@ -1,4 +1,126 @@
 <!--
+  ============================================================================
+  SYNOLOGY DLP PARENT ANCHORS (107150-107163)
+  ============================================================================
+  Wazuh-analysisd warned that rule IDs 107150-107163 were "not found" when
+  loading 117631. Those IDs are referenced by ~12 Synology DLP rules in
+  this file but were never defined anywhere in the ruleset.
+
+  This block defines them as parent anchors that chain on rule 101360
+  (the Synology base rule from 101360-Synology.xml). Each anchor fires
+  on a specific kind of Synology audit event (file op, delete, rename,
+  archive, protocol access, backup op, backup removal). DLP detection
+  rules below chain on these via if_sid / if_matched_sid.
+
+  Rule 117789 also uses <if_group>synology_file_operation</if_group> and
+  <if_matched_group>synology_auth_failure</if_matched_group>. The required
+  groups are defined on these stubs (107150 owns synology_file_operation;
+  107160 owns synology_auth_failure).
+
+  All anchors are level=0 so they generate no alerts on their own.
+  ============================================================================
+-->
+
+<group name="synology,dlp_anchors,synology_file_operation,">
+
+  <!-- 107150: any Synology audit event indicating a file operation -->
+  <rule id="107150" level="0">
+    <if_sid>101360</if_sid>
+    <regex type="pcre2">(?i)(file|directory|folder|share|FileStation|create|delete|rename|move|copy|read|write|access)</regex>
+    <description>Synology NAS: file operation event (DLP anchor)</description>
+    <group>synology_file_operation,</group>
+  </rule>
+
+  <!-- 107151: file deletion event (anchor for "mass file deletion" correlation) -->
+  <rule id="107151" level="0">
+    <if_sid>101360</if_sid>
+    <regex type="pcre2">(?i)(delete|remove|rm |unlink|trash|recycle)</regex>
+    <description>Synology NAS: file deletion event (DLP anchor)</description>
+    <group>synology_file_operation,synology_delete,</group>
+  </rule>
+
+  <!-- 107152: file rename event (anchor for ransomware "mass rename" correlation) -->
+  <rule id="107152" level="0">
+    <if_sid>101360</if_sid>
+    <regex type="pcre2">(?i)(rename|renamed|moved to)</regex>
+    <description>Synology NAS: file rename event (DLP anchor)</description>
+    <group>synology_file_operation,synology_rename,</group>
+  </rule>
+
+  <!-- 107153: file create event (reserved; matches file creation) -->
+  <rule id="107153" level="0">
+    <if_sid>101360</if_sid>
+    <regex type="pcre2">(?i)(create|created|new file|upload|uploaded)</regex>
+    <description>Synology NAS: file creation event (DLP anchor)</description>
+    <group>synology_file_operation,synology_create,</group>
+  </rule>
+
+  <!-- 107154: archive / compressed-file create event -->
+  <rule id="107154" level="0">
+    <if_sid>101360</if_sid>
+    <regex type="pcre2">(?i)(create|upload).*\.(zip|rar|7z|tar|gz|bz2|xz|cab|iso|img)</regex>
+    <description>Synology NAS: archive file event (DLP anchor)</description>
+    <group>synology_file_operation,synology_archive,</group>
+  </rule>
+
+  <!-- 107156: shared-folder access via specific protocol -->
+  <rule id="107156" level="0">
+    <if_sid>101360</if_sid>
+    <regex type="pcre2">(?i)(SMB|CIFS|AFP|NFS|FTP|WebDAV|rsync)</regex>
+    <description>Synology NAS: shared folder protocol access (DLP anchor)</description>
+    <group>synology_file_operation,synology_protocol,</group>
+  </rule>
+
+  <!-- 107159: Hyper Backup / Backup task execution -->
+  <rule id="107159" level="0">
+    <if_sid>101360</if_sid>
+    <regex type="pcre2">(?i)(backup|HyperBackup|Snapshot|Replication|TimeBackup)</regex>
+    <description>Synology NAS: backup task event (DLP anchor)</description>
+    <group>synology_backup,</group>
+  </rule>
+
+  <!-- 107160: Synology authentication failure (anchor for compromise detection) -->
+  <rule id="107160" level="0">
+    <if_sid>101362</if_sid>
+    <description>Synology NAS: authentication failure (DLP anchor)</description>
+    <group>synology_auth_failure,</group>
+  </rule>
+
+  <!-- 107163: backup task removal / disable -->
+  <rule id="107163" level="0">
+    <if_sid>101360</if_sid>
+    <regex type="pcre2">(?i)backup.*(remove|removed|delete|deleted|disabled|task removed)</regex>
+    <description>Synology NAS: backup task removal event (DLP anchor)</description>
+    <group>synology_backup,synology_backup_removal,</group>
+  </rule>
+
+</group>
+
+
+<!--
+  ============================================================================
+  HOTFIX 2026-05-07: Replaced reserved-field references with <regex>.
+  Wazuh 4.x rejects <field name="X"> for reserved top-level alert fields
+  ("Field 'X' is static" CRITICAL on rule load).
+
+  Fixed rules and the field they used:
+    o rule 117779 (data)      o rule 117781 (data)      o rule 117782 (data)
+    o rule 117787 (protocol)  o rule 117819 (data)      o rule 117821 (data)
+
+  All converted to <regex type="pcre2"> which matches against the full log
+  and is functionally equivalent for the path/extension/protocol regexes
+  these rules perform.
+
+  Wazuh's reserved top-level alert fields include: data, protocol, srcip,
+  dstip, srcport, dstport, srcuser, dstuser, url, id, status, extra_data,
+  system_name, action, hostname, program_name. None of these may be used
+  as the "name" attribute of a <field> element. Use direct elements
+  (e.g. <srcip>, <protocol>) for value matching, or <regex> for full-log
+  pattern matching.
+  ============================================================================
+-->
+
+<!--
   Data Loss Prevention (DLP) Rules
   Rule IDs: 150000–150244
   Author:   Peter Bassill /// UK Cyber Defence (peter@cyber-defence.io)
@@ -1827,7 +1949,7 @@
   <!-- File operation in a sensitive directory -->
   <rule id="117779" level="10">
     <if_sid>107150</if_sid>
-    <field name="data" type="pcre2">(?i)/(Finance|HR|Confidential|Legal|Payroll|Contracts|Executive|Board|PII|GDPR|Sensitive)</field>
+    <regex type="pcre2">(?i)/(Finance|HR|Confidential|Legal|Payroll|Contracts|Executive|Board|PII|GDPR|Sensitive)</regex>
     <description>DLP: File operation in sensitive directory on Synology NAS.</description>
     <mitre>
       <id>T1005</id>
@@ -1850,7 +1972,7 @@
   <!-- Archive/compressed file created on NAS — data staging -->
   <rule id="117781" level="10">
     <if_sid>107154</if_sid>
-    <field name="data" type="pcre2">(?i)\.(zip|rar|7z|tar|gz|bz2|xz|cab|iso|img)$</field>
+    <regex type="pcre2">(?i)\.(zip|rar|7z|tar|gz|bz2|xz|cab|iso|img)$</regex>
     <description>DLP: Archive or compressed file created on Synology NAS — possible data staging for exfiltration.</description>
     <mitre>
       <id>T1560.001</id>
@@ -1861,7 +1983,7 @@
   <!-- Sensitive file type accessed (databases, exports, credentials) -->
   <rule id="117782" level="10">
     <if_sid>107150</if_sid>
-    <field name="data" type="pcre2">(?i)\.(pst|ost|mbox|sql|bak|mdf|ldf|csv|xlsx|kdbx|pfx|pem|key|p12|jks|wallet|sav)$</field>
+    <regex type="pcre2">(?i)\.(pst|ost|mbox|sql|bak|mdf|ldf|csv|xlsx|kdbx|pfx|pem|key|p12|jks|wallet|sav)$</regex>
     <description>DLP: Sensitive file type accessed on Synology NAS — database, export, or credential file.</description>
     <mitre>
       <id>T1005</id>
@@ -1920,7 +2042,7 @@
   <!-- Shared folder access via uncommon protocol -->
   <rule id="117787" level="10">
     <if_sid>107156</if_sid>
-    <field name="protocol" type="pcre2">(?i)(FTP|WebDAV|NFS)</field>
+    <regex type="pcre2">(?i)(FTP|WebDAV|NFS)</regex>
     <description>DLP: Synology shared folder accessed via uncommon protocol — possible data exfiltration channel.</description>
     <mitre>
       <id>T1048</id>
@@ -2358,7 +2480,7 @@
   <!-- Tier 1: Base rule for document file operation on NAS (for frequency counting) -->
   <rule id="117819" level="3">
     <if_sid>107150</if_sid>
-    <field name="data" type="pcre2">(?i)\.(docx?|xlsx?|pptx?|pdf|csv|txt|rtf|odt|ods|odp)$</field>
+    <regex type="pcre2">(?i)\.(docx?|xlsx?|pptx?|pdf|csv|txt|rtf|odt|ods|odp)$</regex>
     <description>DLP: Document file operation on Synology NAS.</description>
     <group>dlp_doc_collection,dlp_synology,</group>
   </rule>
@@ -2378,7 +2500,7 @@
   <!-- Tier 3: Archive file on NAS moved to external destination (chains from 150204: archive created on NAS) -->
   <rule id="117821" level="14">
     <if_sid>117781</if_sid>
-    <field name="data" type="pcre2">(?i)/(USB|External|Remote|Cloud|backup|offsite)</field>
+    <regex type="pcre2">(?i)/(USB|External|Remote|Cloud|backup|offsite)</regex>
     <description>DLP: Archive file on Synology NAS moved to external or off-site destination — possible exfiltration of collected documents.</description>
     <mitre>
       <id>T1048</id>

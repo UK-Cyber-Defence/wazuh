@@ -1,0 +1,116 @@
+<!--
+  =============================================================================
+  Wazuh ruleset - Pulse Agent heartbeat
+  -----------------------------------------------------------------------------
+  File ......: pulse_agent_rules.xml
+  Target path: /var/ossec/etc/rules/pulse_agent_rules.xml
+  Author ....: Peter Bassill
+  Revised ...: 2026-05-07
+                - v3 (this revision) binds to the pulse-heartbeat decoder,
+                  using <field> matching against the extracted values for
+                  CPU/memory/swap/process/uptime, and retaining raw-log
+                  PCRE2 only for disk-array threshold detection (the
+                  decoder captures first disk only).
+  Rule range : 800750 - 800799 (reserved for Pulse heartbeat)
+
+  Load order
+  ----------
+  Letter-leading filename so this sorts after [customer]_dlp_rules.xml. Not
+  strictly required now that the if_sid 950190 dependency is gone, but
+  retained as a stable convention and to leave room for future rules that
+  may chain under [customer] catch-alls.
+  =============================================================================
+-->
+
+<group name="pulse,heartbeat,">
+
+  <!-- ===================================================================
+       800750  -  Anchor: any well-formed Pulse heartbeat
+       ===================================================================
+       Level 0: silent. Sub-rules chain off this anchor; the heartbeat
+       itself only generates an alert when a sub-rule's condition fires.
+  -->
+  <rule id="800750" level="0">
+    <decoded_as>pulse-heartbeat</decoded_as>
+    <description>Pulse: heartbeat from $(pulse_client) (build $(pulse_version), uptime $(uptime_seconds)s)</description>
+    <group>pulse_heartbeat,</group>
+  </rule>
+
+  <!-- Host CPU pressure -->
+  <rule id="800751" level="4">
+    <if_sid>800750</if_sid>
+    <field name="cpu_percent" type="pcre2">^(8\d|9[0-4])(\.\d+)?$</field>
+    <description>Pulse [$(pulse_client)]: host CPU utilisation elevated ($(cpu_percent)%)</description>
+    <group>pulse_heartbeat,resource_pressure,cpu,</group>
+  </rule>
+
+  <rule id="800752" level="8">
+    <if_sid>800750</if_sid>
+    <field name="cpu_percent" type="pcre2">^(9[5-9]|100)(\.\d+)?$</field>
+    <description>Pulse [$(pulse_client)]: host CPU utilisation critical ($(cpu_percent)%)</description>
+    <group>pulse_heartbeat,resource_pressure,cpu,</group>
+  </rule>
+
+  <!-- Host memory pressure -->
+  <rule id="800753" level="4">
+    <if_sid>800750</if_sid>
+    <field name="memory_percent" type="pcre2">^(8[5-9]|9[0-4])(\.\d+)?$</field>
+    <description>Pulse [$(pulse_client)]: host memory utilisation elevated ($(memory_percent)%)</description>
+    <group>pulse_heartbeat,resource_pressure,memory,</group>
+  </rule>
+
+  <rule id="800754" level="8">
+    <if_sid>800750</if_sid>
+    <field name="memory_percent" type="pcre2">^(9[5-9]|100)(\.\d+)?$</field>
+    <description>Pulse [$(pulse_client)]: host memory utilisation critical ($(memory_percent)%)</description>
+    <group>pulse_heartbeat,resource_pressure,memory,</group>
+  </rule>
+
+  <!-- Swap pressure -->
+  <rule id="800755" level="4">
+    <if_sid>800750</if_sid>
+    <field name="swap_percent" type="pcre2">^([5-9]\d|100)(\.\d+)?$</field>
+    <description>Pulse [$(pulse_client)]: host swap utilisation high ($(swap_percent)%)</description>
+    <group>pulse_heartbeat,resource_pressure,swap,</group>
+  </rule>
+
+  <!-- Disk pressure: raw-log PCRE2 to scan the full disks[] array -->
+  <rule id="800756" level="4">
+    <if_sid>800750</if_sid>
+    <regex type="pcre2">"mount":"[^"]+","percent":(8[5-9]|9[0-4])(\.\d+)?,"total_bytes"</regex>
+    <description>Pulse [$(pulse_client)]: at least one disk volume above 85% capacity</description>
+    <group>pulse_heartbeat,resource_pressure,disk,</group>
+  </rule>
+
+  <rule id="800757" level="8">
+    <if_sid>800750</if_sid>
+    <regex type="pcre2">"mount":"[^"]+","percent":(9[5-9]|100)(\.\d+)?,"total_bytes"</regex>
+    <description>Pulse [$(pulse_client)]: at least one disk volume critically full (>=95%)</description>
+    <group>pulse_heartbeat,resource_pressure,disk,</group>
+  </rule>
+
+  <!-- Top-of-CPU process visibility -->
+  <rule id="800758" level="5">
+    <if_sid>800750</if_sid>
+    <field name="top_process_cpu_percent" type="pcre2">^(7\d|8\d|9\d|1\d{2})(\.\d+)?$</field>
+    <description>Pulse [$(pulse_client)]: process $(top_process_name) consuming $(top_process_cpu_percent)% CPU</description>
+    <group>pulse_heartbeat,resource_pressure,cpu,process,</group>
+  </rule>
+
+  <!-- Newly-rebooted host (uptime under 5 minutes) -->
+  <rule id="800759" level="3">
+    <if_sid>800750</if_sid>
+    <field name="uptime_seconds" type="pcre2">^([0-9]|[1-9]\d|[12]\d{2})$</field>
+    <description>Pulse [$(pulse_client)]: host recently restarted (uptime $(uptime_seconds)s)</description>
+    <group>pulse_heartbeat,system,reboot,</group>
+  </rule>
+
+  <!-- Schema diagnostic: heartbeat without client identifier -->
+  <rule id="800760" level="3">
+    <if_sid>800750</if_sid>
+    <regex type="pcre2">^(?!.*"client":")</regex>
+    <description>Pulse: heartbeat received without client identifier (legacy build $(pulse_version) or misconfigured bundle)</description>
+    <group>pulse_heartbeat,deployment_hygiene,schema,</group>
+  </rule>
+
+</group>

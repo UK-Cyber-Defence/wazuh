@@ -1,8 +1,16 @@
 <group name="cisco,meraki,">
 
-  <!-- Generic catch-all -->
+  <!--
+    Generic catch-all (HOTFIX 2026-05-07: scoped to require at least one
+    Meraki-specific field). Original rule was bare <decoded_as>json</decoded_as>
+    which fired on EVERY JSON-decoded event on the manager (pulse heartbeats,
+    [customer] diagnostics, active-response output, etc.) and caused all of those
+    events to be classified as "meraki". Now requires merevent OR mermessage
+    OR mersnortsig OR mertype to be present.
+  -->
   <rule id="102600" level="1">
     <decoded_as>json</decoded_as>
+    <regex type="pcre2">"(merevent|mermessage|mersnortsig|mertype|merdevicename|merorgid|mernetworkid)":</regex>
     <description>Generic Meraki event</description>
     <group>meraki</group>
   </rule>
@@ -105,3 +113,4 @@
   </rule>
 
 </group>
+
