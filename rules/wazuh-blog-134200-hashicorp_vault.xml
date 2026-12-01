@@ -1,0 +1,183 @@
+<!--
+  Monitoring HashiCorp Vault activities with Wazuh
+  Source ......: Wazuh engineering blog, https://wazuh.com/blog/monitoring-hashicorp-vault-activities-with-wazuh/
+  Published ...: 2026-03-26
+  Imported ....: 2026-12-01 (UTC) into the UK Cyber Defence public ruleset
+  Load order ..: the wazuh-blog- prefix makes this file load after every other
+                 rule file, so existing rules and suppressions keep precedence.
+  Rule IDs ....: 134200 to 134299. Each rule is marked with its original
+                 blog rule ID. Parent references point to the renumbered rules,
+                 to stock Wazuh rules, or to the matching rules already in this
+                 repository. Rules the repository already had are not repeated.
+  Requires ....: the log collection, integration or agent configuration
+                 described in the article above.
+-->
+<group name="vault,">
+  <!-- Wazuh blog rule 100600 -->
+  <!-- Vault operational base rule-->
+  <rule id="134200" level="0">
+    <decoded_as>vault</decoded_as>
+    <description>Vault operational events.</description>
+  </rule>
+  <!-- Wazuh blog rule 100601 -->
+  <!-- Trace and debug logs -->
+  <rule id="134201" level="3">
+    <if_sid>134200</if_sid>
+    <field name="vault_level">^TRACE$|^DEBUG$</field>
+    <description>[Vault operational] Debug log.</description>
+  </rule>
+  <!-- Wazuh blog rule 100602 -->
+  <!-- Informational log, useful for audit trail -->
+  <rule id="134202" level="3">
+    <if_sid>134200</if_sid>
+    <field name="vault_level">^INFO$</field>
+    <description>[Vault operational] Informational log from $(vault_component).</description>
+  </rule>
+  <!-- Wazuh blog rule 100603 -->
+  <!-- Warning - may indicate misconfiguration issues -->
+  <rule id="134203" level="5">
+    <if_sid>134200</if_sid>
+    <field name="vault_level">^WARN$|^WARNING$</field>
+    <description>[Vault operational] Warning: $(vault_message)</description>
+  </rule>
+  <!-- Wazuh blog rule 100604 -->
+  <!-- Error - requires investigation -->
+  <rule id="134204" level="7">
+    <if_sid>134200</if_sid>
+    <field name="vault_level">^ERROR$</field>
+    <description>[Vault operational] Error: $(vault_message)</description>
+  </rule>
+  <!-- Wazuh blog rule 100605 -->
+  <!-- Critical: Vault sealed - all secret access is now blocked. -->
+  <rule id="134205" level="12">
+    <if_sid>134200</if_sid>
+    <match>vault is sealed|marked as sealed</match>
+    <description>[Vault operational] Critical: Vault has been sealed.</description>
+    <group>service_availability,</group>
+  </rule>
+  <!-- Wazuh blog rule 100606 -->
+  <!-- Info: Vault unsealed - the service is now accessible. -->
+  <rule id="134206" level="3">
+    <if_sid>134200</if_sid>
+    <match>vault is unsealed</match>
+    <description>[Vault operational] Info: Vault has been unsealed.</description>
+    <group>service_availability,</group>
+  </rule>
+  <!-- Wazuh blog rule 100607 -->
+  <!-- Critical: Audit device failure - this might result in a service unavailability -->
+  <rule id="134207" level="10">
+    <if_sid>134204</if_sid>
+    <match>audit mount failed|</match>
+    <description>[Vault operational] Critical: Audit failure - $(vault_message).</description>
+  </rule>
+  <!-- Wazuh blog rule 100610 -->
+  <!-- Vault audit base rule-->
+  <rule id="134208" level="0">
+    <decoded_as>vault-audit</decoded_as>
+    <description>Vault audit events.</description>
+  </rule>
+  <!-- Wazuh blog rule 100611 -->
+  <!-- Catches every API request Vault receives. -->
+  <rule id="134209" level="3">
+    <if_sid>134208</if_sid>
+    <field name="type">request</field>
+    <description>[Vault audit] $(request.operation) request performed by $(auth.display_name) on $(request.path).</description>
+  </rule>
+  <!-- Wazuh blog rule 100612 -->
+  <!-- Catches successful response to a request. -->
+  <rule id="134210" level="3">
+    <if_sid>134208</if_sid>
+    <field name="type">response</field>
+    <field name="data.error" negate="yes">.+</field>
+    <description>[Vault audit] Successful response on path ($(request.path)) by $(auth.display_name).</description>
+  </rule>
+  <!-- Wazuh blog rule 100613 -->
+  <!-- Catches any response containing an error -->
+  <rule id="134211" level="7">
+    <if_sid>134208</if_sid>
+    <field name="type">response</field>
+    <field name="data.error">.+</field>
+    <description>[Vault audit] Request on path ($(request.path)) by $(auth.display_name) failed.</description>
+  </rule>
+  <!-- Wazuh blog rule 100614 -->
+  <!-- Root token usage -->
+  <rule id="134212" level="9">
+    <if_sid>134209</if_sid>
+    <field name="auth.display_name">^root$</field>
+    <description>[Vault audit] Root token used for $(request.operation) on $(request.path).</description>
+    <group>pci_dss_10.2.2,</group>
+  </rule>
+  <!-- Wazuh blog rule 100615 -->
+  <!-- Succesfull deletion -->
+  <rule id="134213" level="12">
+    <if_sid>134210</if_sid>
+    <field name="request.operation">^delete$</field>
+    <description>[Vault audit] Critical: $(request.path) deleted by $(auth.display_name). Potential footprint cleaning.</description>
+    <mitre>
+      <id>T1562.001</id>
+    </mitre>
+  </rule>
+  <!-- Wazuh blog rule 100616 -->
+  <rule id="134214" level="7">
+    <if_sid>134210</if_sid>
+    <field name="request.operation">^update$</field>
+    <description>[Vault audit] $(request.path) updated by $(auth.display_name).</description>
+    <mitre>
+      <id>T1562.001</id>
+    </mitre>
+  </rule>
+  <!-- Wazuh blog rule 100617 -->
+  <!-- Exfiltration by any user: 10+ reads in 60s -->
+  <rule id="134215" level="14" frequency="10" timeframe="60">
+    <if_matched_sid>134209</if_matched_sid>
+    <field name="request.operation">^read$</field>
+    <same_field>auth.accessor</same_field>
+    <description>[Vault audit] Potential data exfiltration: $(auth.display_name) performed 10+ reads in 1 minute.</description>
+    <mitre>
+      <id>T1537</id>
+    </mitre>
+  </rule>
+  <!-- Wazuh blog rule 100618 -->
+  <!-- Escalated: root token performs 10+ reads in 60s -->
+  <rule id="134216" level="15" frequency="10" timeframe="60">
+    <if_matched_sid>134209</if_matched_sid>
+    <field name="request.operation">^delete$</field>
+    <same_field>auth.accessor</same_field>
+    <description>[Vault audit] Potential data destruction: $(auth.display_name) performed 10+ deletes in 1 minute.</description>
+    <mitre>
+      <id>T1537</id>
+    </mitre>
+  </rule>
+  <!-- Wazuh blog rule 100620 -->
+ <!-- Vault seal base rule-->
+  <rule id="134217" level="0">
+    <decoded_as>vault-seal</decoded_as>
+    <description>Vault Active Response logs.</description>
+  </rule>
+  <!-- Wazuh blog rule 100621 -->
+  <!-- Active response confirmation: vault-seal.sh logged SUCCESS.-->
+  <rule id="134218" level="12">
+    <if_sid>134217</if_sid>
+    <field name="vault_seal_level">SUCCESS</field>
+    <description>Vault sealed by active response. Immediate investigation required.</description>
+    <group>service_availability,active_response,</group>
+    <mitre>
+      <id>T1537</id>
+    </mitre>
+  </rule>
+  <!-- Wazuh blog rule 100622 -->
+  <!-- Active response failure: vault-seal.sh could not seal Vault. -->
+  <rule id="134219" level="14">
+    <if_sid>134217</if_sid>
+    <field name="vault_seal_level">ERROR</field>
+    <description>Active response failed to seal Vault. Manual intervention required.</description>
+    <group>service_availability,active_response,</group>
+  </rule>
+  <!-- Wazuh blog rule 100623 -->
+  <rule id="134220" level="3">
+    <if_sid>134217</if_sid>
+    <field name="vault_seal_level">INFO</field>
+    <description>Vault Active Response: $(vault_seal_message)</description>
+    <group>service_availability,active_response,</group>
+  </rule>
+</group>

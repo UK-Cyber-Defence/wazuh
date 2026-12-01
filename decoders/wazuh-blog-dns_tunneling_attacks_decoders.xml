@@ -1,0 +1,40 @@
+<!--
+  Detecting DNS tunneling attacks with Wazuh
+  Source ......: Wazuh engineering blog, https://wazuh.com/blog/detecting-dns-tunneling-attacks-with-wazuh/
+  Published ...: 2026-03-05
+  Imported ....: 2026-12-01 (UTC); used by rules/wazuh-blog-133900-dns_tunneling_attacks.xml
+-->
+
+<decoder name="dns_monitor">
+  <prematch type="pcre2">^\s+\d+[\d\.]+\.\d+ > \d+[\d\.]+\.\d+:</prematch>
+</decoder>
+
+<decoder name="dns_monitor_fields">
+  <parent>dns_monitor</parent>
+  <regex type="pcre2">(\d+[\d\.]+)\.(\d+) > (\d+[\d\.]+)\.(\d+):</regex>
+  <order>src_ip, src_port, dst_ip, dst_port</order>
+</decoder>
+
+<decoder name="dns_monitor_fields">
+  <parent>dns_monitor</parent>
+  <regex type="pcre2">(?:\+|q:) (\w+)\?</regex>
+  <order>dns_type</order>
+</decoder>
+
+<decoder name="dns_monitor_fields">
+  <parent>dns_monitor</parent>
+  <regex type="pcre2">\?\s+([^\s\)]+)</regex>
+  <order>dns_query</order>
+</decoder>
+
+<decoder name="dns_monitor_fields">
+  <parent>dns_monitor</parent>
+  <regex type="pcre2">ns:\s+([^\s]+)</regex>
+  <order>dns_ns</order>
+</decoder>
+
+<decoder name="dns_monitor_fields">
+  <parent>dns_monitor</parent>
+  <regex type="pcre2">SOA\s+([^\s]+)\s+([^\s]+)</regex>
+  <order>dns_soa_primary, dns_soa_email</order>
+</decoder>

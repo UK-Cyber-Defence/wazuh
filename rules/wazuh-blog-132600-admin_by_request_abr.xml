@@ -1,0 +1,80 @@
+<!--
+  Integrating Admin By Request (ABR) with Wazuh
+  Source ......: Wazuh engineering blog, https://wazuh.com/blog/integrating-admin-by-request-abr-with-wazuh/
+  Published ...: 2025-09-03
+  Imported ....: 2026-12-01 (UTC) into the UK Cyber Defence public ruleset
+  Load order ..: the wazuh-blog- prefix makes this file load after every other
+                 rule file, so existing rules and suppressions keep precedence.
+  Rule IDs ....: 132600 to 132699. Each rule is marked with its original
+                 blog rule ID. Parent references point to the renumbered rules,
+                 to stock Wazuh rules, or to the matching rules already in this
+                 repository. Rules the repository already had are not repeated.
+  Requires ....: the log collection, integration or agent configuration
+                 described in the article above.
+-->
+<group name="adminbyrequest,">
+  <!-- Wazuh blog rule 100111 -->
+<!-- Detects denied privilege elevation activities --> 
+  <rule id="132600" level="10">
+    <if_sid>60601</if_sid>
+    <field name="win.system.providerName" type="pcre2">\bAdmin By Request\b</field>
+    <field name="win.system.severityValue" type="pcre2">WARNING</field>
+    <field name="win.system.message" type="pcre2">(?i).*denied.*</field>
+    <description>ABR: $(win.system.message)</description>
+    <mitre>
+      <id>T1548</id>
+    </mitre>
+  </rule>
+  <!-- Wazuh blog rule 100112 -->
+<!-- Detects multiple denied privilege elevation activities -->
+  <rule id="132601" level="10" frequency="5" timeframe="300" >
+    <if_matched_sid>132600</if_matched_sid>
+    <description>ABR: Multiple privilege elevation requests denied</description>
+    <mitre>
+      <id>T1548</id>
+    </mitre>
+  </rule>
+  <!-- Wazuh blog rule 100113 -->
+<!-- Detects privilege elevation requests -->
+  <rule id="132602" level="2">
+    <if_sid>60600</if_sid>
+    <field name="win.system.providerName" type="pcre2">\bAdmin By Request\b</field>
+    <field name="win.system.message" type="pcre2">(?i)Received elevation approval reply</field>
+    <description>ABR: Privilege elevation request.</description>
+    <mitre>
+      <id>T1548.002</id>
+    </mitre>
+  </rule>
+  <!-- Wazuh blog rule 100114 -->
+<!-- Detects multiple privilege elevation requests -->
+  <rule id="132603" level="8" frequency="5" timeframe="300" >
+    <if_matched_sid>132602</if_matched_sid>
+    <field name="win.system.message" type="pcre2">(?i)Received elevation approval reply</field>
+    <description>ABR: Multiple privilege elevation requests in 5 minutes</description>
+    <mitre>
+      <id>T1548.002</id>
+    </mitre>
+  </rule>
+  <!-- Wazuh blog rule 100115 -->
+<!-- Detects when a user is added to the local admin group -->
+  <rule id="132604" level="8" >
+    <if_sid>60600</if_sid>
+    <field name="win.system.providerName" type="pcre2">\bAdmin By Request\b</field>
+    <field name="win.eventdata.data" type="pcre2">(?i).* added to local administrators group</field>
+    <description>ABR: $(win.eventdata.data)</description>
+    <mitre>
+      <id>T1136.001</id>
+    </mitre>
+  </rule>
+  <!-- Wazuh blog rule 100116 -->
+<!-- Detects when a user is removed from the local admin group -->
+  <rule id="132605" level="5" >
+    <if_sid>60600</if_sid>
+    <field name="win.system.providerName" type="pcre2">\bAdmin By Request\b</field>
+    <field name="win.eventdata.data" type="pcre2">(?i).* removed from local admins group</field>
+    <description>ABR: $(win.eventdata.data)</description>
+    <mitre>
+      <id>T1098</id>
+    </mitre>
+  </rule>
+</group>

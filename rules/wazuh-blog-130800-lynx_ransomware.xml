@@ -1,0 +1,54 @@
+<!--
+  Detecting Lynx ransomware with Wazuh
+  Source ......: Wazuh engineering blog, https://wazuh.com/blog/detecting-lynx-ransomware-with-wazuh/
+  Published ...: 2025-02-24
+  Imported ....: 2026-12-01 (UTC) into the UK Cyber Defence public ruleset
+  Load order ..: the wazuh-blog- prefix makes this file load after every other
+                 rule file, so existing rules and suppressions keep precedence.
+  Rule IDs ....: 130800 to 130899. Each rule is marked with its original
+                 blog rule ID. Parent references point to the renumbered rules,
+                 to stock Wazuh rules, or to the matching rules already in this
+                 repository. Rules the repository already had are not repeated.
+  Requires ....: the log collection, integration or agent configuration
+                 described in the article above.
+-->
+<group name="lynx,ransomware,">
+  <!-- Wazuh blog rule 100101 -->
+  <!-- Detects when Lynx creates ransom notes -->
+  <rule id="130800" level="12" timeframe="100" frequency="2" ignore="300">
+    <if_sid>61613</if_sid>
+    <field name="win.eventdata.image" type="pcre2">(?i)[C-Z]:.*\\\\.*.exe</field>
+    <field name="win.eventdata.targetFilename" type="pcre2">(?i)\C:.*.README.txt</field>
+    <description>The file $(win.eventdata.targetFilename) has been created in multiple directories. Possible ransomware attack detected.</description>
+    <mitre>
+      <id>T1486</id>
+    </mitre>
+  </rule>
+  <!-- Wazuh blog rule 100102 -->
+  <!-- Detects when Lynx encrypts a file in a monitored directory -->
+  <rule id="130801" level="15" timeframe="100" frequency="2" ignore="300">
+    <if_sid>550, 554</if_sid>
+    <field name="file" type="pcre2">(?i).LYNX</field>
+    <description>File encrypted by Ransomware. Lynx ransomware detected.</description>
+    <mitre>
+      <id>T1486</id>
+    </mitre>
+  </rule>
+</group>
+
+<group name="ransomware,ransomware_detection">
+  <!-- Wazuh blog rule 100104 -->
+  <rule id="130802" level="12" timeframe="300" frequency="2" ignore="300">
+    <if_matched_group>lynx</if_matched_group>
+    <if_sid>130800, 130801</if_sid>
+    <description>Ransomware activity detected.</description>
+  </rule>
+</group>
+
+<group name="ransomware,ransomware_rollback,">
+  <!-- Wazuh blog rule 100105 -->
+  <rule id="130803" level="5">
+    <field name="rollback_status">completed</field>
+    <description>Wazuh_Ransomware_Protection: Files restored successfully.</description>
+  </rule>
+</group>

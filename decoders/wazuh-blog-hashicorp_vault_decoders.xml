@@ -1,0 +1,37 @@
+<!--
+  Monitoring HashiCorp Vault activities with Wazuh
+  Source ......: Wazuh engineering blog, https://wazuh.com/blog/monitoring-hashicorp-vault-activities-with-wazuh/
+  Published ...: 2026-03-26
+  Imported ....: 2026-12-01 (UTC); used by rules/wazuh-blog-134200-hashicorp_vault.xml
+-->
+
+<decoder name="vault-audit">
+    <prematch>^[vault audit]</prematch>
+    <plugin_decoder offset="after_prematch">JSON_Decoder</plugin_decoder>
+</decoder>
+
+<decoder name="vault">
+  <program_name>^vault$</program_name>
+</decoder>
+
+<decoder name="vault-fields">
+  <parent>vault</parent>
+  <regex type="pcre2">\[(\w+)\]\s+([\w\.-]+):\s+(.*)</regex>
+  <order>vault_level, vault_component, vault_message</order>
+</decoder>
+
+<decoder name="vault-fields">
+  <parent>vault</parent>
+  <regex type="pcre2">from ([\d\.]+):(\d+)</regex>
+  <order>srcip, srcport</order>
+</decoder>
+
+<decoder name="vault-seal">
+  <program_name>^vault-seal$</program_name>
+</decoder>
+
+<decoder name="vault-seal-fields">
+  <parent>vault-seal</parent>
+  <regex type="pcre2">(\w+)\s+-\s+(\w.+)</regex>
+  <order>vault_seal_level, vault_seal_message</order>
+</decoder>

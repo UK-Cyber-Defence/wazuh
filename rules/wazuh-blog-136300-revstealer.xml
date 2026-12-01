@@ -1,0 +1,246 @@
+<!--
+  Detecting and responding to REVSTEALER malware with Wazuh
+  Source ......: Wazuh engineering blog, https://wazuh.com/blog/detecting-and-responding-to-revstealer-malware-with-wazuh/
+  Published ...: 2026-10-15
+  Imported ....: 2026-12-01 (UTC) into the UK Cyber Defence public ruleset
+  Load order ..: the wazuh-blog- prefix makes this file load after every other
+                 rule file, so existing rules and suppressions keep precedence.
+  Rule IDs ....: 136300 to 136399. Each rule is marked with its original
+                 blog rule ID. Parent references point to the renumbered rules,
+                 to stock Wazuh rules, or to the matching rules already in this
+                 repository. Rules the repository already had are not repeated.
+  Requires ....: the log collection, integration or agent configuration
+                 described in the article above.
+-->
+<group name="revstealer,">
+  <!-- Wazuh blog rule 117300 -->
+  <!-- ======= Defense evasion (LockAppHost) ========== -->
+
+  <rule id="136300" level="12">
+    <if_group>sysmon_event1</if_group>
+    <field name="win.eventdata.commandLine" type="pcre2">(?i)(Add-MpPreference|Set-MpPreference)[^;|]{0,120}-Exclusion(Path|Extension|Process)</field>
+    <description>Microsoft Defender exclusion added by $(win.eventdata.image). Possible REVSTEALER defense evasion.</description>
+    <mitre>
+      <id>T1562.001</id>
+    </mitre>
+    <group>defense_evasion,windows,revstealer_behavior,</group>
+  </rule>
+  <!-- Wazuh blog rule 117301 -->
+  <rule id="136301" level="13">
+    <if_sid>136300</if_sid>
+    <field name="win.eventdata.commandLine" type="pcre2">(?i)(?=.*-ExclusionPath)(?=.*\$env:UserProfile)(?=.*\$env:ProgramData)(?=.*\$env:TEMP)(?=.*-ExclusionExtension)(?=.*\\?['"]\.exe\\?['"])(?=.*\\?['"]\.sys\\?['"])</field>
+    <description>Microsoft Defender exclusions match the LockAppHost set (user profile, ProgramData, TEMP, .exe, .sys). Possible REVSTEALER LockAppHost activity.</description>
+    <mitre>
+      <id>T1562.001</id>
+    </mitre>
+    <group>defense_evasion,windows,revstealer_behavior,</group>
+  </rule>
+  <!-- Wazuh blog rule 117302 -->
+  <rule id="136302" level="12">
+    <if_group>sysmon_event_13</if_group>
+    <field name="win.eventdata.targetObject" type="pcre2">(?i)\\\\Policies\\\\Microsoft\\\\Windows\\\\WindowsUpdate\\\\(AU\\\\)?(NoAutoUpdate|DisableWindowsUpdateAccess)$</field>
+    <field name="win.eventdata.details" type="pcre2">(?i)DWORD \(0x00000001\)</field>
+    <description>Windows Update policy value $(win.eventdata.targetObject) set to block updates by $(win.eventdata.image). Possible REVSTEALER LockAppHost activity.</description>
+    <mitre>
+      <id>T1562.001</id>
+    </mitre>
+    <group>defense_evasion,windows,revstealer_behavior,</group>
+  </rule>
+  <!-- Wazuh blog rule 117303 -->
+  <rule id="136303" level="12">
+    <if_group>sysmon_event_13</if_group>
+    <field name="win.eventdata.targetObject" type="pcre2">(?i)\\\\Services\\\\(wuauserv|bits|UsoSvc|WaaSMedicSvc|DoSvc)\\\\Start$</field>
+    <field name="win.eventdata.details" type="pcre2">(?i)DWORD \(0x00000004\)</field>
+    <description>Windows Update service start type set to disabled: $(win.eventdata.targetObject). Possible REVSTEALER LockAppHost activity.</description>
+    <mitre>
+      <id>T1562.001</id>
+      <id>T1489</id>
+    </mitre>
+    <group>defense_evasion,impact,windows,revstealer_behavior,</group>
+  </rule>
+  <!-- Wazuh blog rule 117304 -->
+  <!-- Default rule 92025 (level 0) matches every reg.exe execution, and Wazuh tries level 0
+       siblings first, so a reg.exe rule must be a child of 92025. -->
+  <rule id="136304" level="13" ignore="60">
+    <if_sid>92025</if_sid>
+    <field name="win.eventdata.commandLine" type="pcre2">(?i)reg(\.exe)?\\?"?\s+delete\s+\\?"?HKLM\\+SYSTEM\\+CurrentControlSet\\+Services\\+(wuauserv|UsoSvc|WaaSMedicSvc|BITS|DoSvc)\b</field>
+    <description>Windows Update service registry key deleted by $(win.eventdata.parentImage): $(win.eventdata.commandLine). Possible REVSTEALER LockAppHost activity.</description>
+    <mitre>
+      <id>T1489</id>
+      <id>T1562.001</id>
+    </mitre>
+    <group>defense_evasion,impact,windows,revstealer_behavior,</group>
+  </rule>
+  <!-- Wazuh blog rule 117305 -->
+  <rule id="136305" level="12" ignore="120">
+    <if_group>sysmon_event1</if_group>
+    <field name="win.eventdata.commandLine" type="pcre2">(?i)(schtasks(\.exe)?(?=.*/change)(?=.*/disable)|Disable-ScheduledTask)(?=.*(UpdateOrchestrator|WindowsUpdate|Windows Defender|WaaSMedic|MRT_))</field>
+    <description>Windows Update or malware removal scheduled task disabled by $(win.eventdata.image). Possible REVSTEALER LockAppHost activity.</description>
+    <mitre>
+      <id>T1562.001</id>
+    </mitre>
+    <group>defense_evasion,windows,revstealer_behavior,</group>
+  </rule>
+  <!-- Wazuh blog rule 117306 -->
+  <!-- ===================== Process injection (LockAppHost) ===================== -->
+
+  <rule id="136306" level="13">
+    <if_group>sysmon_event1</if_group>
+    <field name="win.eventdata.parentImage" type="pcre2">(?i)\\\\explorer\.exe$</field>
+    <field name="win.eventdata.logonId" type="pcre2">(?i)^0x3e7$</field>
+    <description>$(win.eventdata.image) started in the SYSTEM logon session with explorer.exe as its parent. Possible REVSTEALER parent process spoofing.</description>
+    <mitre>
+      <id>T1134.004</id>
+      <id>T1055.012</id>
+    </mitre>
+    <group>defense_evasion,privilege_escalation,windows,revstealer_behavior,</group>
+  </rule>
+  <!-- Wazuh blog rule 117307 -->
+  <rule id="136307" level="13">
+    <if_group>sysmon_event_25</if_group>
+    <field name="win.eventdata.image" type="pcre2">(?i)\\\\System32\\\\nslookup\.exe$</field>
+    <field name="win.eventdata.type" type="pcre2">(?i)^Image is replaced$</field>
+    <description>Image of $(win.eventdata.image) replaced in memory. Possible REVSTEALER process hollowing of nslookup.exe.</description>
+    <mitre>
+      <id>T1055.012</id>
+    </mitre>
+    <group>defense_evasion,windows,revstealer_behavior,</group>
+  </rule>
+  <!-- Wazuh blog rule 117308 -->
+  <rule id="136308" level="12" ignore="300">
+    <if_group>sysmon_event_22</if_group>
+    <field name="win.eventdata.image" type="pcre2">(?i)\\\\System32\\\\nslookup\.exe$</field>
+    <description>DNS query for $(win.eventdata.queryName) made through the Windows DNS client by nslookup.exe. Possible REVSTEALER code running inside nslookup.exe.</description>
+    <mitre>
+      <id>T1055.012</id>
+      <id>T1102.001</id>
+    </mitre>
+    <group>defense_evasion,command_control,windows,revstealer_behavior,</group>
+  </rule>
+  <!-- Wazuh blog rule 117309 -->
+  <rule id="136309" level="10" ignore="120">
+    <if_group>sysmon_event1</if_group>
+    <field name="win.eventdata.parentImage" type="pcre2">(?i)\\\\nslookup\.exe$</field>
+    <description>nslookup.exe started $(win.eventdata.commandLine). Possible REVSTEALER code injected into nslookup.exe.</description>
+    <mitre>
+      <id>T1055.012</id>
+    </mitre>
+    <group>defense_evasion,windows,revstealer_behavior,</group>
+  </rule>
+  <!-- Wazuh blog rule 117310 -->
+  <!-- ===================== Installation and persistence ===================== -->
+
+  <rule id="136310" level="13">
+    <if_group>sysmon_event1</if_group>
+    <field name="win.eventdata.image" type="pcre2">(?i)\\\\sc\.exe$</field>
+    <field name="win.eventdata.commandLine" type="pcre2">(?i)\screate\s.{0,80}binpath=\s*\\?"?[a-z]:\\\\ProgramData\\\\</field>
+    <description>Service created from ProgramData by $(win.eventdata.parentImage): $(win.eventdata.commandLine). Possible REVSTEALER LockAppHost persistence.</description>
+    <mitre>
+      <id>T1543.003</id>
+      <id>T1036.004</id>
+    </mitre>
+    <group>persistence,windows,revstealer_behavior,</group>
+  </rule>
+  <!-- Wazuh blog rule 117311 -->
+  <rule id="136311" level="13">
+    <if_group>sysmon_event_11</if_group>
+    <field name="win.eventdata.targetFilename" type="pcre2">(?i)\\\\Windows\\\\System32\\\\Tasks\\\\(OptimizeAgentHost|CheckGuardDaemon)_[0-9a-f]{4}$</field>
+    <description>Scheduled task $(win.eventdata.targetFilename) created with a known REVSTEALER module name. Possible REVSTEALER persistence.</description>
+    <mitre>
+      <id>T1053.005</id>
+    </mitre>
+    <group>persistence,windows,revstealer_behavior,</group>
+  </rule>
+  <!-- Wazuh blog rule 117312 -->
+  <rule id="136312" level="12">
+    <if_group>sysmon_event1</if_group>
+    <field name="win.eventdata.commandLine" type="pcre2">(?i)schtasks(\.exe)?(?=.*\s/create\b)(?=.*\s/sc\s+minute\b)(?=.*\s/tr\s.{0,6}[a-z]:\\\\Users\\\\[^\\\\]+\\\\AppData\\\\)</field>
+    <description>Scheduled task that runs every minute from a user AppData folder created by $(win.eventdata.parentImage). Possible REVSTEALER persistence.</description>
+    <mitre>
+      <id>T1053.005</id>
+    </mitre>
+    <group>persistence,windows,revstealer_behavior,</group>
+  </rule>
+  <!-- Wazuh blog rule 117313 -->
+  <rule id="136313" level="12">
+    <if_group>sysmon_event_13</if_group>
+    <field name="win.eventdata.targetObject" type="pcre2">(?i)\\\\Environment\\\\UserInitMprLogonScript$</field>
+    <description>Logon script set to $(win.eventdata.details) by $(win.eventdata.image). Possible REVSTEALER SoftManager persistence.</description>
+    <mitre>
+      <id>T1037.001</id>
+    </mitre>
+    <group>persistence,windows,revstealer_behavior,</group>
+  </rule>
+  <!-- Wazuh blog rule 117314 -->
+  <rule id="136314" level="12">
+    <if_group>sysmon_event_11</if_group>
+    <field name="win.eventdata.targetFilename" type="pcre2">(?i)\\\\ProgramData\\\\(?:[^\\\\]+\\\\){1,3}[0-9A-F]{8}\\\\[^\\\\]+\.exe$</field>
+    <description>Executable $(win.eventdata.targetFilename) dropped into a ProgramData folder with an 8-character hex name by $(win.eventdata.image). Possible REVSTEALER module installation.</description>
+    <mitre>
+      <id>T1036.005</id>
+    </mitre>
+    <group>defense_evasion,windows,revstealer_behavior,</group>
+  </rule>
+  <!-- Wazuh blog rule 117315 -->
+  <!-- ===================== Collection ===================== -->
+
+  <rule id="136315" level="12">
+    <if_group>sysmon_event_11</if_group>
+    <field name="win.eventdata.targetFilename" type="pcre2">(?i)\\\\Temp\\\\dat[0-9A-F]{3,6}\.tmp\\\\%APPDATA%\\\\</field>
+    <description>Application data staged in $(win.eventdata.targetFilename) by $(win.eventdata.image). Possible REVSTEALER wallet data theft.</description>
+    <mitre>
+      <id>T1074.001</id>
+    </mitre>
+    <group>collection,windows,revstealer_behavior,</group>
+  </rule>
+  <!-- Wazuh blog rule 117316 -->
+  <!-- ===================== Correlation ===================== -->
+
+  <rule id="136316" level="15" frequency="3" timeframe="180" ignore="600">
+    <if_matched_group>revstealer_behavior</if_matched_group>
+    <description>Three or more REVSTEALER behavior alerts within 3 minutes. Possible active REVSTEALER infection.</description>
+    <group>malware,windows,</group>
+  </rule>
+  <!-- Wazuh blog rule 117317 -->
+<!-- ======= Command and control and IOC matches =========== -->
+
+  <rule id="136317" level="10" ignore="60">
+    <if_group>sysmon_event_22</if_group>
+    <list field="win.eventdata.queryName" lookup="match_key">etc/lists/revstealer-polygon-rpc</list>
+    <field name="win.eventdata.image" type="pcre2">(?i)^[a-z]:\\\\(Users|ProgramData)\\\\(?!.*\\\\AppData\\\\Local\\\\Programs\\\\)</field>
+    <description>Public Polygon RPC endpoint $(win.eventdata.queryName) queried by $(win.eventdata.image) from a user-writable folder. Possible REVSTEALER fallback C2 lookup.</description>
+    <mitre>
+      <id>T1102.001</id>
+    </mitre>
+    <group>command_control,windows,revstealer_behavior,</group>
+  </rule>
+  <!-- Wazuh blog rule 117318 -->
+  <rule id="136318" level="12" ignore="60">
+    <if_group>sysmon_event_22</if_group>
+    <list field="win.eventdata.queryName" lookup="match_key">etc/lists/revstealer-domains</list>
+    <description>DNS query for known REVSTEALER domain $(win.eventdata.queryName) by $(win.eventdata.image).</description>
+    <mitre>
+      <id>T1071.001</id>
+    </mitre>
+    <group>command_control,windows,revstealer_behavior,</group>
+  </rule>
+</group>
+
+<group name="revstealer_response,">
+  <!-- Wazuh blog rule 117320 -->
+  <rule id="136319" level="12">
+    <if_sid>657</if_sid>
+    <field name="parameters.alert.rule.id" type="pcre2">^117319$</field>
+    <match>Successfully removed threat</match>
+    <description>Active Response removed REVSTEALER file $(parameters.alert.syscheck.path) on $(parameters.alert.agent.name).</description>
+    <group>active_response,windows,</group>
+  </rule>
+  <!-- Wazuh blog rule 117321 -->
+  <rule id="136320" level="12">
+    <if_sid>657</if_sid>
+    <field name="parameters.alert.rule.id" type="pcre2">^117319$</field>
+    <match>Error removing threat</match>
+    <description>Active Response failed to remove REVSTEALER file $(parameters.alert.syscheck.path) on $(parameters.alert.agent.name).</description>
+    <group>active_response,windows,</group>
+  </rule>
+</group>

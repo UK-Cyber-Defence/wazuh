@@ -1,0 +1,173 @@
+<!--
+  Detecting common Linux impact techniques with Wazuh
+  Source ......: Wazuh engineering blog, https://wazuh.com/blog/detecting-common-linux-impact-techniques-with-wazuh/
+  Published ...: 2026-11-19
+  Imported ....: 2026-12-01 (UTC) into the UK Cyber Defence public ruleset
+  Load order ..: the wazuh-blog- prefix makes this file load after every other
+                 rule file, so existing rules and suppressions keep precedence.
+  Rule IDs ....: 136700 to 136799. Each rule is marked with its original
+                 blog rule ID. Parent references point to the renumbered rules,
+                 to stock Wazuh rules, or to the matching rules already in this
+                 repository. Rules the repository already had are not repeated.
+  Requires ....: the log collection, integration or agent configuration
+                 described in the article above.
+-->
+<group name="linux_impact,">
+  <!-- Wazuh blog rule 100400 -->
+  <rule id="136700" level="10">
+    <if_sid>80700</if_sid>
+    <field name="audit.key">^impact_destruction$</field>
+    <field name="audit.exe">^/usr/bin/shred$</field>
+    <description>shred executed (auid $(audit.auid)) to overwrite data: $(audit.execve.a1) $(audit.execve.a2) $(audit.execve.a3) $(audit.execve.a4). Possible data destruction.</description>
+    <mitre>
+      <id>T1485</id>
+    </mitre>
+  </rule>
+  <!-- Wazuh blog rule 100401 -->
+  <rule id="136701" level="10">
+    <if_sid>80700</if_sid>
+    <field name="audit.key">^impact_destruction$</field>
+    <field name="audit.exe">^/usr/bin/dd$</field>
+    <regex type="pcre2">^(?=.*a\d+="if=/dev/(?:zero|u?random)")(?!.*a\d+="of=/dev/null")</regex>
+    <description>dd executed (auid $(audit.auid)) to overwrite data with zero or random bytes: $(audit.execve.a1) $(audit.execve.a2). Possible data destruction.</description>
+    <mitre>
+      <id>T1485</id>
+    </mitre>
+  </rule>
+  <!-- Wazuh blog rule 100402 -->
+  <rule id="136702" level="7">
+    <if_sid>553</if_sid>
+    <field name="file" type="pcre2">^/srv/data/</field>
+    <description>File $(file) deleted from a protected data directory by $(process_name) (login user $(audit_name)).</description>
+    <mitre>
+      <id>T1485</id>
+    </mitre>
+  </rule>
+  <!-- Wazuh blog rule 100403 -->
+  <rule id="136703" level="12" frequency="15" timeframe="60">
+    <if_matched_sid>136702</if_matched_sid>
+    <same_field>process_id</same_field>
+    <description>Mass file deletion in a protected data directory by $(process_name). Possible data destruction.</description>
+    <mitre>
+      <id>T1485</id>
+    </mitre>
+  </rule>
+  <!-- Wazuh blog rule 100404 -->
+  <rule id="136704" level="13">
+    <if_sid>80700</if_sid>
+    <field name="audit.key">^impact_systemctl$</field>
+    <field name="audit.execve.a1">^stop$|^kill$|^disable$|^mask$</field>
+    <list field="audit.execve.a2" lookup="match_key">etc/lists/protected-services</list>
+    <description>Protected service $(audit.execve.a2) targeted with "systemctl $(audit.execve.a1)" (auid $(audit.auid)). Possible service disruption.</description>
+    <mitre>
+      <id>T1489</id>
+    </mitre>
+  </rule>
+  <!-- Wazuh blog rule 100405 -->
+  <rule id="136705" level="10">
+    <if_sid>80700</if_sid>
+    <field name="audit.key">^impact_svc_stop$</field>
+    <field name="audit.execve.a0" type="pcre2">^(?:\S*/)?(?:pkill|killall)$</field>
+    <description>Processes killed by name with $(audit.execve.a0) (auid $(audit.auid)): $(audit.execve.a1) $(audit.execve.a2) $(audit.execve.a3). Possible service stop.</description>
+    <mitre>
+      <id>T1489</id>
+    </mitre>
+  </rule>
+  <!-- Wazuh blog rule 100406 -->
+  <rule id="136706" level="10">
+    <if_sid>80700, 92600</if_sid>
+    <field name="audit.syscall" type="pcre2">^(?:62|200|234|424|37|238|270)$</field>
+    <regex type="pcre2">^(?=.*key="impact_kill")(?=.*type=OBJ_PID [^ ]+ opid=\d+ oauid=-1 )(?!.* syscall=(?:62|200|424|37|238) success=\S+ exit=\S+ a0=\S+ a1=0 )(?!.* syscall=(?:234|270) success=\S+ exit=\S+ a0=\S+ a1=\S+ a2=0 )</regex>
+    <description>Process started by the system received a signal from a user session (auid $(audit.auid), command $(audit.command)). Possible service stop.</description>
+    <mitre>
+      <id>T1489</id>
+    </mitre>
+  </rule>
+  <!-- Wazuh blog rule 100407 -->
+  <rule id="136707" level="12">
+    <if_sid>80700</if_sid>
+    <field name="audit.key">^impact_recovery$</field>
+    <field name="audit.execve.a0" type="pcre2">^(?:\S*/)?(?:lvremove|vgremove)$</field>
+    <description>LVM volume or snapshot removed with $(audit.execve.a0) (auid $(audit.auid)): $(audit.execve.a1) $(audit.execve.a2). Possible inhibit system recovery.</description>
+    <mitre>
+      <id>T1490</id>
+    </mitre>
+  </rule>
+  <!-- Wazuh blog rule 100408 -->
+  <rule id="136708" level="12">
+    <if_sid>80700</if_sid>
+    <field name="audit.key">^impact_recovery$</field>
+    <field name="audit.execve.a1" type="pcre2">^subvol(?:ume)?$</field>
+    <field name="audit.execve.a2" type="pcre2">^(?:delete|del)$</field>
+    <description>Btrfs subvolume or snapshot deleted (auid $(audit.auid)): $(audit.execve.a3) $(audit.execve.a4). Possible inhibit system recovery.</description>
+    <mitre>
+      <id>T1490</id>
+    </mitre>
+  </rule>
+  <!-- Wazuh blog rule 100409 -->
+  <rule id="136709" level="10">
+    <if_sid>553</if_sid>
+    <field name="file" type="pcre2">^/var/backups/</field>
+    <description>Backup file $(file) deleted by $(process_name) (login user $(audit_name)). Possible inhibit system recovery.</description>
+    <mitre>
+      <id>T1490</id>
+    </mitre>
+  </rule>
+  <!-- Wazuh blog rule 100410 -->
+  <rule id="136710" level="12">
+    <if_sid>80700</if_sid>
+    <field name="audit.key">^impact_systemctl$</field>
+    <regex type="pcre2">^(?!.*a1="(?:-c|--cancel|--show)")(?=.*(?:a0="(?:\S*/)?(?:shutdown|reboot|halt|poweroff|telinit)"|a0="(?:\S*/)?init" a1="[06]"|a1="(?:reboot|poweroff|halt|kexec|soft-reboot)"))</regex>
+    <description>System shutdown or reboot requested (auid $(audit.auid)): $(audit.execve.a0) $(audit.execve.a1) $(audit.execve.a2).</description>
+    <mitre>
+      <id>T1529</id>
+    </mitre>
+  </rule>
+  <!-- Wazuh blog rule 100411 -->
+  <rule id="136711" level="13">
+    <if_sid>136700</if_sid>
+    <regex type="pcre2">a\d+="/dev/(?!null"|zero"|stdout"|stderr"|fd/)</regex>
+    <description>shred executed (auid $(audit.auid)) against a block device: $(audit.execve.a1) $(audit.execve.a2) $(audit.execve.a3) $(audit.execve.a4). Possible disk content wipe.</description>
+    <mitre>
+      <id>T1561.001</id>
+    </mitre>
+  </rule>
+  <!-- Wazuh blog rule 100412 -->
+  <rule id="136712" level="13">
+    <if_sid>136701</if_sid>
+    <regex type="pcre2">a\d+="of=/dev/(?!null"|zero"|stdout"|stderr"|fd/)</regex>
+    <description>dd executed (auid $(audit.auid)) to overwrite a block device: $(audit.execve.a1) $(audit.execve.a2) $(audit.execve.a3) $(audit.execve.a4). Possible disk content wipe.</description>
+    <mitre>
+      <id>T1561.001</id>
+    </mitre>
+  </rule>
+  <!-- Wazuh blog rule 100413 -->
+  <rule id="136713" level="13">
+    <if_sid>136712</if_sid>
+    <regex type="pcre2">^(?=.*a\d+="bs=512")(?=.*a\d+="count=1")</regex>
+    <description>dd executed (auid $(audit.auid)) to overwrite the first sector of a block device: $(audit.execve.a1) $(audit.execve.a2) $(audit.execve.a3) $(audit.execve.a4). Possible MBR wipe.</description>
+    <mitre>
+      <id>T1561.002</id>
+    </mitre>
+  </rule>
+  <!-- Wazuh blog rule 100414 -->
+  <rule id="136714" level="12">
+    <if_sid>80700</if_sid>
+    <field name="audit.key">^impact_disk_wipe$</field>
+    <field name="audit.execve.a1" negate="yes" type="pcre2">^(?:-l|--list|-V|--version|-h|--help)$</field>
+    <description>Disk structure tool $(audit.exe) executed (auid $(audit.auid)): $(audit.execve.a1) $(audit.execve.a2) $(audit.execve.a3). Possible disk structure wipe.</description>
+    <mitre>
+      <id>T1561.002</id>
+    </mitre>
+  </rule>
+  <!-- Wazuh blog rule 100415 -->
+  <rule id="136715" level="10">
+    <if_sid>80700</if_sid>
+    <field name="audit.key">^impact_account$</field>
+    <regex type="pcre2">a0="(?:\S*/)?userdel"|a0="(?:\S*/)?passwd".*a\d+="(?:-l|--lock|-d|--delete)"|a0="(?:\S*/)?usermod".*a\d+="(?:-L|--lock|-e|--expiredate)"|a0="(?:\S*/)?chage".*a\d+="(?:-E|--expiredate)"</regex>
+    <description>Account access removal command executed (auid $(audit.auid)): $(audit.execve.a0) $(audit.execve.a1) $(audit.execve.a2) $(audit.execve.a3).</description>
+    <mitre>
+      <id>T1531</id>
+    </mitre>
+  </rule>
+</group>

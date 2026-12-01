@@ -71,7 +71,7 @@ Five InvisibleFerret rules in `900000-cyber_defence_rules.xml` (999506 to 999510
 
 ### Decoders and Lists
 
-`decoders/Synology.xml` was identical to `decoders/decoder-synology.xml` and has been removed. Four FortiGate decoders repeated within `decoders/fortigate-descoders.xml` have been removed. `lists/malicious-ioc/malware-hashes` is identical to `lists/hashes`, which is the list the rules in this repository use. It was removed in the clean-up and restored on 2026-12-01, because `ossec.conf` still declares it and rule 99901, which is on the manager but not yet in this repository, looks it up; without the file Wazuh drops that rule. It is the only duplicate `tools/check-duplicates.py` allows, and it can go once rule 99901 is brought into the repository and pointed at `etc/lists/hashes`. In `lists/hashes`, one SHA-256 key appeared twice, labelled SmokeLoader and Gh0stRAT. The second entry has been removed, because a CDB lookup returns the first.
+`decoders/Synology.xml` was identical to `decoders/decoder-synology.xml` and has been removed. Four FortiGate decoders repeated within `decoders/fortigate-descoders.xml` have been removed. `lists/malicious-ioc/malware-hashes` was removed in the clean-up as a copy of `lists/hashes`, and restored on 2026-12-01. It is the list Wazuh itself ships for stock rule 99901 (`0999-malicious-ioc-rules.xml`, a FIM check for known malware hashes), which `ossec.conf` declares by default. On 2026-12-01 the SHA-256 hashes published on the Wazuh engineering blog were added to it, so the two lists are no longer identical.
 
 ## Effect on Alerting
 

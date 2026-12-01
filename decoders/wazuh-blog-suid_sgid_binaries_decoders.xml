@@ -1,0 +1,12 @@
+<!--
+  Detecting unauthorized SUID and SGID binaries with Wazuh
+  Source ......: Wazuh engineering blog, https://wazuh.com/blog/detecting-unauthorized-suid-and-sgid-binaries-with-wazuh/
+  Published ...: 2026-08-13
+  Imported ....: 2026-12-01 (UTC); used by rules/wazuh-blog-135500-suid_sgid_binaries.xml
+-->
+
+<decoder name="suid-check">
+  <prematch>^suid-check: </prematch>
+  <regex offset="after_prematch">WARNING unauthorized SUID/SGID binary: (\S+)</regex>
+  <order>binary_path</order>
+</decoder>

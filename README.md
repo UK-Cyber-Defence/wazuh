@@ -6,7 +6,7 @@ Community-driven collection of custom [Wazuh](https://wazuh.com/) SIEM detection
 
 This repository provides production-ready Wazuh rule files that extend the default Wazuh ruleset with focused detection capabilities. Each rule file targets a specific threat domain and is mapped to the [MITRE ATT&CK](https://attack.mitre.org/) framework.
 
-The `rules/`, `decoders/` and `lists/` folders hold the production UK Cyber Defence ruleset. They were last synchronised from the live manager on **2026-11-30** and then cleaned, so deploying them brings the manager up to this clean state. Rules scoped to individual customers (agent labels, host names, user accounts or addresses) are kept in a separate private repository and deployed alongside this one. In public comments, customer and host names appear as `[customer]`, `[host]`, `[account]` and `[address]`. The ruleset contains no duplicate rule IDs, repeated rules, superseded files, or duplicated decoders and list entries. [`RULE_ID_COLLISIONS.md`](RULE_ID_COLLISIONS.md) records what was removed and why, and `tools/check-duplicates.py` checks that it stays that way. A full inventory is in [Repository Contents](#repository-contents) below.
+The `rules/`, `decoders/` and `lists/` folders hold the production UK Cyber Defence ruleset. They were last synchronised from the live manager on **2026-11-30** and then cleaned, so deploying them brings the manager up to this clean state. Rules scoped to individual customers (agent labels, host names, user accounts or addresses) are kept in a separate private repository and deployed alongside this one. In public comments, customer and host names appear as `[customer]`, `[host]`, `[account]` and `[address]`. The ruleset contains no duplicate rule IDs, repeated rules, superseded files, or duplicated decoders and list entries. [`RULE_ID_COLLISIONS.md`](RULE_ID_COLLISIONS.md) records what was removed and why, and `tools/check-duplicates.py` checks that it stays that way. It also includes the rules published on the [Wazuh engineering blog](https://wazuh.com/blog/category/engineering/) between December 2024 and November 2026 that it did not already have (see [Wazuh Engineering Blog Rules](#wazuh-engineering-blog-rules)). A full inventory is in [Repository Contents](#repository-contents) below.
 
 ### Forcepoint Rules
 
@@ -27,10 +27,10 @@ Detects security-relevant events from Forcepoint appliances including blocked tr
 
 | Level | Meaning | Count |
 |-------|---------|-------|
-| 0 | Base rule (internal grouping) | 1 |
-| 13 | Very high-severity event | 2 |
-| 14 | Critical event | 1 |
-| 15 | Maximum-severity event | 1 |
+| 0 | Base rule (internal grouping) | 67 |
+| 13 | Very high-severity event | 739 |
+| 14 | Critical event | 85 |
+| 15 | Maximum-severity event | 61 |
 
 ---
 
@@ -225,6 +225,12 @@ The lists are regenerated with each monthly Hive Threat Analysis. Entries not se
 
 ---
 
+### Wazuh Engineering Blog Rules
+
+All 97 Wazuh engineering blog articles published between 2024-12-01 and 2026-11-30 were reviewed against this ruleset, the private client rules and the stock Wazuh 4.14 ruleset on 2026-12-01. 68 articles had rules this ruleset lacked, and their 490 missing rules are in `rules/wazuh-blog-<ID>-<topic>.xml`, one file per article, with IDs 130000 to 136799. Supporting decoders are in `decoders/wazuh-blog-*_decoders.xml`. [`WAZUH_BLOG_COVERAGE.md`](WAZUH_BLOG_COVERAGE.md) lists every article, the file its rules went into, what was already covered, and the four corrections made to article code.
+
+The `wazuh-blog-` files load after every other rule file, including the private client rules, so existing detections and suppressions keep precedence. Each rule needs the log source or agent configuration its article describes. Several rules compare events against allowlists in `seed-lists/` (trusted AWS addresses, approved USB devices and similar). Until those lists hold real values, the "not on the allowlist" rules alert on every matching event.
+
 ## Deployment
 
 `deploy.sh` installs this repository onto a Wazuh manager. Run it on the cluster **master** node only; the master replicates `etc/rules`, `etc/decoders` and `etc/lists` to the workers.
@@ -241,9 +247,10 @@ The script:
 2. Rejects symlinks, special files, unsafe file names and non-XML files in `rules/` or `decoders/`.
 3. Backs up `etc/rules`, `etc/decoders` and `etc/lists` to `/var/ossec/backup/ruleset-deploy/` (root only, last 20 kept).
 4. Installs only the files that have changed, atomically, as `wazuh:wazuh` mode `0660` (the Wazuh default, which keeps API and dashboard rule editing working).
-5. Removes files it installed on a previous run that are no longer in the repository, and any file listed in `retired.txt` (the superseded and duplicate files removed from this repository). It never removes any other file, and it never removes a list that `ossec.conf` still declares.
-6. Runs `wazuh-analysisd -t`. It rolls back to the backup and stops on any error, or if the deployment causes a rule or list that was loading before to be dropped (warnings 1103 and 7616). Drops that were already present before the run are reported but do not stop it.
-7. Restarts `wazuh-manager` and checks it is active, rolling back if it does not come back. Use `--no-restart` to skip this step.
+5. Installs each list in `seed-lists/` only if it does not already exist on the manager. These are allowlists and feed-filled lists that each environment maintains, so the script never overwrites or removes them.
+6. Removes files it installed on a previous run that are no longer in the repository, and any file listed in `retired.txt` (the superseded and duplicate files removed from this repository). It never removes any other file, and it never removes a list that `ossec.conf` still declares.
+7. Runs `wazuh-analysisd -t`. It rolls back to the backup and stops on any error, or if the deployment causes a rule or list that was loading before to be dropped (warnings 1103 and 7616). Drops that were already present before the run are reported but do not stop it.
+8. Restarts `wazuh-manager` and checks it is active, rolling back if it does not come back. Use `--no-restart` to skip this step.
 
 Each run is logged with UTC timestamps to `/var/log/wazuh-ruleset-deploy.log`, and a lock stops two deployments overlapping.
 
@@ -256,11 +263,14 @@ sudo ./wazuh-private/deploy.sh
 
 CDB lists are referenced from `ossec.conf` by path (for example `etc/lists/known-scanners`). The compiled `.cdb` files are built by `wazuh-analysisd` when the manager restarts, so they are deliberately not kept in this repository.
 
-`deploy.sh` installs list files but does not edit `ossec.conf`. `tools/declare-lists.sh` adds any missing `<list>` declarations to the `<ruleset>` block, tests the configuration (restoring `ossec.conf` if the test fails) and restarts the manager. The cluster never copies `ossec.conf`, so run it on **every** node, workers included. Declaring a list before its file arrives is harmless, so the order does not matter:
+`deploy.sh` installs list files but does not edit `ossec.conf`. `tools/declare-lists.sh` adds any missing `<list>` declarations to the `<ruleset>` block for lists in `lists/` or `seed-lists/`, tests the configuration (restoring `ossec.conf` if the test fails) and restarts the manager. The cluster never copies `ossec.conf`, so run it on **every** node, workers included.
+
+Declare new lists **before** deploying the rules that use them. A rule whose list is not declared is dropped, and `deploy.sh` rolls back any deployment that drops a rule. Declaring a list before its file arrives is harmless:
 
 ```bash
-sudo ./wazuh/tools/declare-lists.sh --dry-run lists/hive   # show what would be added
-sudo ./wazuh/tools/declare-lists.sh lists/hive             # on the master and on each worker
+sudo ./wazuh/tools/declare-lists.sh --dry-run lists/hive seed-lists   # show what would be added
+sudo ./wazuh/tools/declare-lists.sh --no-restart lists/hive seed-lists   # on the master and on each worker
+sudo ./wazuh/deploy.sh                                                 # then deploy on the master
 ```
 
 ## Prerequisites
@@ -279,23 +289,23 @@ Rule levels across all files in `rules/`, using the standard Wazuh level meaning
 
 | Level | Meaning | Count |
 |-------|---------|-------|
-| 0 | Ignored / base rule | 42 |
-| 1 | None | 232 |
-| 2 | System low priority notification | 4 |
-| 3 | Successful or authorised event | 619 |
-| 4 | System low priority error | 15 |
-| 5 | User-generated error | 151 |
-| 6 | Low-relevance attack | 34 |
-| 7 | "Bad word" match | 26 |
-| 8 | First-time seen event | 154 |
-| 9 | Error from invalid source | 8 |
-| 10 | Multiple user-generated errors | 437 |
-| 11 | Integrity checking warning | 11 |
-| 12 | High-importance event | 287 |
-| 13 | Unusual error (high importance) | 724 |
-| 14 | High-importance security event | 63 |
-| 15 | Severe attack | 34 |
-| 16 | — | 12 |
+| 0 | Ignored / base rule | 67 |
+| 1 | None | 234 |
+| 2 | System low priority notification | 13 |
+| 3 | Successful or authorised event | 651 |
+| 4 | System low priority error | 18 |
+| 5 | User-generated error | 182 |
+| 6 | Low-relevance attack | 50 |
+| 7 | "Bad word" match | 76 |
+| 8 | First-time seen event | 176 |
+| 9 | Error from invalid source | 16 |
+| 10 | Multiple user-generated errors | 529 |
+| 11 | Integrity checking warning | 13 |
+| 12 | High-importance event | 420 |
+| 13 | Unusual error (high importance) | 739 |
+| 14 | High-importance security event | 85 |
+| 15 | Severe attack | 61 |
+| 16 | — | 13 |
 
 ## Contributing
 
@@ -317,6 +327,8 @@ Before committing, run the duplicate check against both repositories. It must re
 ```bash
 python3 tools/check-duplicates.py . ../wazuh-private
 ```
+
+IDs 130000 to 136799 are used by the Wazuh blog files, 100 per article; 136800 to 149999 are free for future blog articles. Keep the `wazuh-blog-` prefix on those files so they load last.
 
 When a file replaces an older one, delete the older file in the same commit and add its manager path to `retired.txt`, so `deploy.sh` removes it from the manager. Leaving superseded copies deployed is how the duplicates removed on 2026-11-30 built up.
 
@@ -414,8 +426,76 @@ Rule counts exclude `overwrite="yes"` rules, which redefine built-in Wazuh rules
 | `rules/900000-cyber_defence_rules.xml` | 96600 | 999956 | 447 | 8 |
 | `rules/999000-hive_indicators.xml` | 999000 | 999070 | 33 | 0 |
 | `rules/local_rules.xml` | 100200 | 100417 | 32 | 0 |
+| `rules/wazuh-blog-130000-blx_stealer.xml` | 130000 | 130003 | 4 | 0 |
+| `rules/wazuh-blog-130100-deerstealer.xml` | 130100 | 130106 | 7 | 0 |
+| `rules/wazuh-blog-130200-defectdojo.xml` | 130200 | 130204 | 5 | 0 |
+| `rules/wazuh-blog-130300-razr_ransomware.xml` | 130300 | 130302 | 3 | 0 |
+| `rules/wazuh-blog-130400-criminal_ip.xml` | 130400 | 130415 | 16 | 0 |
+| `rules/wazuh-blog-130500-hibp.xml` | 130500 | 130500 | 1 | 0 |
+| `rules/wazuh-blog-130600-brain_cipher_ransomware.xml` | 130600 | 130600 | 1 | 0 |
+| `rules/wazuh-blog-130700-yeti.xml` | 130700 | 130700 | 1 | 0 |
+| `rules/wazuh-blog-130800-lynx_ransomware.xml` | 130800 | 130803 | 4 | 0 |
+| `rules/wazuh-blog-130900-trivy_container_images.xml` | 130900 | 130905 | 6 | 0 |
+| `rules/wazuh-blog-131000-peaklight.xml` | 131000 | 131004 | 5 | 0 |
+| `rules/wazuh-blog-131100-lotl_data_exfiltration.xml` | 131100 | 131103 | 4 | 0 |
+| `rules/wazuh-blog-131200-falco.xml` | 131200 | 131207 | 8 | 0 |
+| `rules/wazuh-blog-131300-rapid_scada.xml` | 131300 | 131315 | 16 | 0 |
+| `rules/wazuh-blog-131400-medusa_ransomware.xml` | 131400 | 131405 | 6 | 0 |
+| `rules/wazuh-blog-131500-invisibleferret.xml` | 131500 | 131504 | 5 | 0 |
+| `rules/wazuh-blog-131600-apparmor.xml` | 131600 | 131602 | 3 | 0 |
+| `rules/wazuh-blog-131700-hyper_v.xml` | 131700 | 131708 | 9 | 0 |
+| `rules/wazuh-blog-131800-cmmc.xml` | 131800 | 131800 | 1 | 0 |
+| `rules/wazuh-blog-131900-doge_big_balls_ransomware.xml` | 131900 | 131901 | 2 | 0 |
+| `rules/wazuh-blog-132000-mamona_ransomware.xml` | 132000 | 132001 | 2 | 0 |
+| `rules/wazuh-blog-132100-auto_color.xml` | 132100 | 132104 | 5 | 0 |
+| `rules/wazuh-blog-132200-dependency_track.xml` | 132200 | 132205 | 6 | 0 |
+| `rules/wazuh-blog-132300-mariadb_server.xml` | 132300 | 132314 | 15 | 0 |
+| `rules/wazuh-blog-132400-lodarat.xml` | 132400 | 132401 | 2 | 0 |
+| `rules/wazuh-blog-132500-defense_evasion.xml` | 132500 | 132502 | 3 | 0 |
+| `rules/wazuh-blog-132600-admin_by_request_abr.xml` | 132600 | 132605 | 6 | 0 |
+| `rules/wazuh-blog-132700-zeek.xml` | 132700 | 132707 | 8 | 0 |
+| `rules/wazuh-blog-132800-koske.xml` | 132800 | 132805 | 6 | 0 |
+| `rules/wazuh-blog-132900-gunra_ransomware.xml` | 132900 | 132904 | 5 | 0 |
+| `rules/wazuh-blog-133000-maranhao_stealer.xml` | 133000 | 133006 | 7 | 0 |
+| `rules/wazuh-blog-133100-snowflake_data_warehouse.xml` | 133100 | 133106 | 7 | 0 |
+| `rules/wazuh-blog-133200-funklocker_ransomware.xml` | 133200 | 133209 | 10 | 0 |
+| `rules/wazuh-blog-133300-aws_console_login_password_rotation.xml` | 133300 | 133301 | 2 | 0 |
+| `rules/wazuh-blog-133400-cephalus_ransomware.xml` | 133400 | 133404 | 5 | 0 |
+| `rules/wazuh-blog-133500-rhadamanthys_stealer.xml` | 133500 | 133509 | 10 | 0 |
+| `rules/wazuh-blog-133600-open_policy_agent.xml` | 133600 | 133610 | 11 | 0 |
+| `rules/wazuh-blog-133700-kubernetes_audit.xml` | 133700 | 133704 | 5 | 0 |
+| `rules/wazuh-blog-133800-salat_stealer.xml` | 133800 | 133805 | 6 | 0 |
+| `rules/wazuh-blog-133900-dns_tunneling_attacks.xml` | 133900 | 133907 | 8 | 0 |
+| `rules/wazuh-blog-134000-greenblood_ransomware.xml` | 134000 | 134008 | 9 | 0 |
+| `rules/wazuh-blog-134100-gemini_vulnerability_enrichment.xml` | 134100 | 134103 | 4 | 0 |
+| `rules/wazuh-blog-134200-hashicorp_vault.xml` | 134200 | 134220 | 21 | 0 |
+| `rules/wazuh-blog-134300-phishing_shuffle.xml` | 134300 | 134304 | 5 | 0 |
+| `rules/wazuh-blog-134400-bqtlock_ransomware.xml` | 134400 | 134408 | 9 | 0 |
+| `rules/wazuh-blog-134500-kubelinter.xml` | 134500 | 134508 | 9 | 0 |
+| `rules/wazuh-blog-134600-kubernetes_attacks.xml` | 134600 | 134615 | 16 | 0 |
+| `rules/wazuh-blog-134700-zeek_dns_spoofing.xml` | 134700 | 134704 | 5 | 0 |
+| `rules/wazuh-blog-134800-mongodb_atlas.xml` | 134800 | 134810 | 11 | 0 |
+| `rules/wazuh-blog-134900-shadow_it.xml` | 134900 | 134903 | 4 | 0 |
+| `rules/wazuh-blog-135000-azure_stratus_red_team.xml` | 135000 | 135007 | 8 | 0 |
+| `rules/wazuh-blog-135100-rogueplanet.xml` | 135100 | 135110 | 11 | 0 |
+| `rules/wazuh-blog-135200-opencti_correlation.xml` | 135200 | 135205 | 6 | 0 |
+| `rules/wazuh-blog-135300-linux_privilege_escalation.xml` | 135300 | 135316 | 17 | 0 |
+| `rules/wazuh-blog-135400-end_of_life_software.xml` | 135400 | 135403 | 4 | 0 |
+| `rules/wazuh-blog-135500-suid_sgid_binaries.xml` | 135500 | 135502 | 3 | 0 |
+| `rules/wazuh-blog-135600-langflow_cve_2026_33017.xml` | 135600 | 135605 | 6 | 0 |
+| `rules/wazuh-blog-135700-aws_access_key_compromise.xml` | 135700 | 135705 | 6 | 0 |
+| `rules/wazuh-blog-135800-defender_asr.xml` | 135800 | 135806 | 7 | 0 |
+| `rules/wazuh-blog-135900-coraza_waf.xml` | 135900 | 135908 | 9 | 0 |
+| `rules/wazuh-blog-136000-windows_privilege_escalation.xml` | 136000 | 136005 | 6 | 0 |
+| `rules/wazuh-blog-136100-kyverno.xml` | 136100 | 136115 | 16 | 0 |
+| `rules/wazuh-blog-136200-ebpf_attacks.xml` | 136200 | 136206 | 7 | 0 |
+| `rules/wazuh-blog-136300-revstealer.xml` | 136300 | 136320 | 21 | 0 |
+| `rules/wazuh-blog-136400-php2shell.xml` | 136400 | 136405 | 6 | 0 |
+| `rules/wazuh-blog-136500-air_gapped.xml` | 136500 | 136504 | 5 | 0 |
+| `rules/wazuh-blog-136600-apt_repository_tampering.xml` | 136600 | 136606 | 7 | 0 |
+| `rules/wazuh-blog-136700-linux_impact.xml` | 136700 | 136715 | 16 | 0 |
 
-**Totals:** 86 rule files, 2842 rules, 11 overrides of built-in rules.
+**Totals:** 154 rule files, 3332 rules, 11 overrides of built-in rules.
 
 ### Decoder Files
 
@@ -440,6 +520,17 @@ Rule counts exclude `overwrite="yes"` rules, which redefine built-in Wazuh rules
 - `decoders/nextcloud_decoders.xml`
 - `decoders/pfsense-decoders.xml`
 - `decoders/pulse_agent_decoders.xml`
+- `decoders/wazuh-blog-apt_repository_tampering_decoders.xml`
+- `decoders/wazuh-blog-dependency_track_decoders.xml`
+- `decoders/wazuh-blog-dns_tunneling_attacks_decoders.xml`
+- `decoders/wazuh-blog-hashicorp_vault_decoders.xml`
+- `decoders/wazuh-blog-langflow_cve_2026_33017_decoders.xml`
+- `decoders/wazuh-blog-lynx_ransomware_decoders.xml`
+- `decoders/wazuh-blog-mariadb_server_decoders.xml`
+- `decoders/wazuh-blog-rapid_scada_decoders.xml`
+- `decoders/wazuh-blog-rogueplanet_decoders.xml`
+- `decoders/wazuh-blog-suid_sgid_binaries_decoders.xml`
+- `decoders/wazuh-blog-trivy_container_images_decoders.xml`
 - `decoders/yara_decoders.xml`
 - `decoders/zz_json_catchall_decoders.xml`
 
@@ -464,8 +555,24 @@ Rule counts exclude `overwrite="yes"` rules, which redefine built-in Wazuh rules
 - `lists/lynx-malware-hashes` (1 entries)
 - `lists/malicious-ioc/malicious-domains` (200 entries)
 - `lists/malicious-ioc/malicious-ip` (199 entries)
+- `lists/malicious-ioc/malware-hashes` (254 entries)
 - `lists/malicious-powershell` (20 entries)
+- `lists/revstealer-domains` (5 entries)
+- `lists/revstealer-polygon-rpc` (12 entries)
 - `lists/security-eventchannel` (160 entries)
+
+Seed lists, installed only when missing (see [Deployment](#deployment)):
+
+- `seed-lists/Allowed_dnsresolvers`
+- `seed-lists/approved-transfer-media`
+- `seed-lists/aws_service_identities`
+- `seed-lists/phishing_domains`
+- `seed-lists/phishing_ips`
+- `seed-lists/phishing_md5s`
+- `seed-lists/phishing_urls`
+- `seed-lists/protected-services`
+- `seed-lists/trusted-ips`
+- `seed-lists/trusted_aws_ips`
 
 ### Other Files
 
@@ -477,6 +584,8 @@ Rule counts exclude `overwrite="yes"` rules, which redefine built-in Wazuh rules
 | `tools/declare-lists.sh` | Adds missing CDB list declarations to `ossec.conf`; run on every node |
 | `tools/hive-parents.py` | Builds and checks the Hive rules' parent lists so they never lower severity or hide events from correlations |
 | `tools/test-hive-rules.py` | Regression tests for the Hive rules, for a test manager |
+| `seed-lists/` | Allowlists and feed-filled lists that `deploy.sh` installs only when missing |
+| `WAZUH_BLOG_COVERAGE.md` | Review of the Wazuh engineering blog (December 2024 to November 2026) against this ruleset |
 | `RULE_ID_COLLISIONS.md` | Result of the last duplicate check and the record of the 2026-11-30 clean-up |
 
 ## Licence

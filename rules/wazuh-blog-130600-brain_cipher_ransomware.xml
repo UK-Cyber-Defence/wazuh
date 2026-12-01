@@ -1,0 +1,28 @@
+<!--
+  Detecting Brain Cipher ransomware with Wazuh
+  Source ......: Wazuh engineering blog, https://wazuh.com/blog/detecting-brain-cipher-ransomware-with-wazuh/
+  Published ...: 2025-02-04
+  Imported ....: 2026-12-01 (UTC) into the UK Cyber Defence public ruleset
+  Load order ..: the wazuh-blog- prefix makes this file load after every other
+                 rule file, so existing rules and suppressions keep precedence.
+  Rule IDs ....: 130600 to 130699. Each rule is marked with its original
+                 blog rule ID. Parent references point to the renumbered rules,
+                 to stock Wazuh rules, or to the matching rules already in this
+                 repository. Rules the repository already had are not repeated.
+  Requires ....: the log collection, integration or agent configuration
+                 described in the article above.
+-->
+<group name="Brain Cipher, ransomware,">
+  <!-- Wazuh blog rule 100122 -->
+<!-- Local Security Authority Subsystem Service accessed -->
+  <rule id="130600" level="12">
+    <if_sid>61612</if_sid>
+    <field name="win.eventdata.sourceImage" type="pcre2">.*\.exe</field>
+    <field name="win.eventdata.targetImage" type="pcre2">(?i)[C-Z]:\\\\Windows\\\\system32\\\\lsass.exe</field>
+    <description>The process $(win.eventdata.targetImage) has been accessed by $(win.eventdata.sourceImage). Possible credential dumping detected.</description>
+    <mitre>
+      <id>T1003</id>
+      <id>T1003.001</id>
+    </mitre>
+  </rule>
+</group>

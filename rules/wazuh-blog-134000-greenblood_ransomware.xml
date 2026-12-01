@@ -1,0 +1,116 @@
+<!--
+  Detecting and responding to GreenBlood ransomware with Wazuh
+  Source ......: Wazuh engineering blog, https://wazuh.com/blog/detecting-and-responding-to-greenblood-ransomware-with-wazuh/
+  Published ...: 2026-03-12
+  Imported ....: 2026-12-01 (UTC) into the UK Cyber Defence public ruleset
+  Load order ..: the wazuh-blog- prefix makes this file load after every other
+                 rule file, so existing rules and suppressions keep precedence.
+  Rule IDs ....: 134000 to 134099. Each rule is marked with its original
+                 blog rule ID. Parent references point to the renumbered rules,
+                 to stock Wazuh rules, or to the matching rules already in this
+                 repository. Rules the repository already had are not repeated.
+  Requires ....: the log collection, integration or agent configuration
+                 described in the article above.
+-->
+<group name="greenblood,malware,ransomware,">
+  <!-- Wazuh blog rule 100201 -->
+<!-- Ransom note file creation -->
+  <rule id="134000" level="12" timeframe="100" frequency="5">
+    <if_matched_sid>61613</if_matched_sid>
+    <field name="win.eventdata.image" type="pcre2">\.exe</field>
+    <field name="win.eventdata.targetFilename" type="pcre2">(?i)[C-Z]:.*.\\READ_ME_TO_RECOVER_FILES.txt|HOW_TO_RECOVER_FILES.txt</field>
+    <description>The file $(win.eventdata.targetFilename) has been created in multiple directories. Possible Greenblood ransomware detected.</description>
+    <mitre>
+      <id>T1486</id>
+    </mitre>
+  </rule>
+  <!-- Wazuh blog rule 100202 -->
+  <!-- Malware encrypts files across the system by appending .tgbg extension -->  
+  <rule id="134001" level="10">
+    <if_sid>550, 554</if_sid>
+    <field name="File" type="pcre2">\.tgbg$|\.gblood$</field>
+    <description>File created with .tgbg or .gblood extension. Potential GreenBlood ransomware encryption activity detected.</description>
+    <mitre>
+      <id>T1059</id>
+      <id>T1486</id>
+    </mitre>
+  </rule>
+  <!-- Wazuh blog rule 100203 -->
+<!-- Malware inhibits system recovery -->
+  <rule id="134002" level="12">
+     <if_sid>61603</if_sid>
+     <field name="win.eventdata.parentImage" type="pcre2">\.exe</field>
+     <field name="win.eventdata.CommandLine" type="pcre2">(?i)vssadmin\sdelete\sshadows\s\/all\s\/quiet|wmic\sshadowcopy\sdelete|wbadmin\sdelete\scatalog\s-quiet</field>
+     <description>Shadow copies have been deleted. Possible ransomware activity detected.</description>
+     <mitre>
+       <id>T1490</id>
+       <id>T1486</id>
+     </mitre>
+  </rule>
+  <!-- Wazuh blog rule 100204 -->
+  <rule id="134003" level="12">
+     <if_sid>61603</if_sid>
+     <field name="win.eventdata.parentImage" type="pcre2">\.exe</field>
+     <field name="win.eventdata.CommandLine" type="pcre2">(?i)bcdedit\s\/set\s{default}\srecoveryenabled\sno</field>
+     <description>System recovery disabled. Possible ransomware activity detected.</description>
+     <mitre>
+       <id>T1490</id>
+       <id>T1486</id>
+     </mitre>
+  </rule>
+  <!-- Wazuh blog rule 100205 -->
+  <rule id="134004" level="12">
+     <if_sid>61603</if_sid>
+     <field name="win.eventdata.parentImage" type="pcre2">\.exe</field>
+     <field name="win.eventdata.CommandLine" type="pcre2">(?i)bcdedit\s\/set\s{default}\sbootstatuspolicy\signoreallfailures</field>
+     <description>Boot status policy set to ignore all failures.</description>
+     <mitre>
+       <id>T1490</id>
+     </mitre>
+  </rule>
+  <!-- Wazuh blog rule 100206 -->
+  <rule id="134005" level="12">
+    <if_sid>92042</if_sid>
+    <field name="win.eventdata.parentImage" type="pcre2">\.exe</field>
+    <field name="win.eventdata.CommandLine" type="pcre2">(?i)netsh\sadvfirewall\sset\sallprofiles\sstate\soff</field>
+    <description>Windows Defender Firewall disabled.</description>
+    <mitre>
+      <id>T1087</id>
+      <id>T1059.003</id>
+    </mitre>
+  </rule>
+  <!-- Wazuh blog rule 100207 -->
+  <rule id="134006" level="12">
+    <if_sid>92041</if_sid>
+    <field name="win.eventdata.parentImage" type="pcre2">\.exe</field>
+    <field name="win.eventdata.CommandLine" type="pcre2">(?i)reg\sadd\s\\\\\\"HKLM\\\\SOFTWARE\\\\Policies\\\\Microsoft\\\\Windows\sDefender\\\\Real-Time\sProtection\\\\\\"\s\/v\sDisableRealtimeMonitoring\s\/t\sREG_DWORD\s\/d\s1\s\/f</field>
+    <description>Microsoft Defender real-time protection disabled.</description>
+    <mitre>
+      <id>T1087</id>
+      <id>T1059.003</id>
+    </mitre>
+  </rule>
+  <!-- Wazuh blog rule 100208 -->
+    <!-- Malware creates a cleanup_greenblood.bat file -->  
+   <rule id="134007" level="10">
+    <if_sid>92213</if_sid>
+    <field name="win.eventdata.image" type="pcre2">\.exe</field>
+    <field name="win.eventdata.targetFilename" type="pcre2">[C-Z]:\\\\Users\\\\.+\\AppData\\\\Local\\\\Temp\\\\cleanup_greenblood.bat</field>
+    <description>The file $(win.eventdata.targetFilename) created by $(win.eventdata.image). GreenBlood ransomware activity detected.</description>
+    <mitre>
+      <id>T1059</id>
+    </mitre>
+  </rule>
+  <!-- Wazuh blog rule 100209 -->
+  <rule id="134008" level="12">
+    <if_sid>92052</if_sid>
+    <field name="win.eventdata.parentImage" type="pcre2">\.exe</field>
+    <field name="win.eventdata.CommandLine" type="pcre2">(?i)cmd\s\/C\s[C-Z]:\\\\Users\\.+\\\\AppData\\\\Local\\\\Temp\\\\cleanup_greenblood.bat</field>
+    <description>A cleanup script is executed to clear any trace to the ransomware. GreenBlood ransomware activity detected.</description>
+    <mitre>
+      <id>T1087</id>
+      <id>T1486</id>
+      <id>T1059.003</id>
+    </mitre>
+  </rule>
+</group>

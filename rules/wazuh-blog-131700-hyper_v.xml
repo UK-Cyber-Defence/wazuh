@@ -1,0 +1,78 @@
+<!--
+  Monitoring Hyper-V with Wazuh
+  Source ......: Wazuh engineering blog, https://wazuh.com/blog/monitoring-hyper-v-with-wazuh/
+  Published ...: 2025-06-03
+  Imported ....: 2026-12-01 (UTC) into the UK Cyber Defence public ruleset
+  Load order ..: the wazuh-blog- prefix makes this file load after every other
+                 rule file, so existing rules and suppressions keep precedence.
+  Rule IDs ....: 131700 to 131799. Each rule is marked with its original
+                 blog rule ID. Parent references point to the renumbered rules,
+                 to stock Wazuh rules, or to the matching rules already in this
+                 repository. Rules the repository already had are not repeated.
+  Requires ....: the log collection, integration or agent configuration
+                 described in the article above.
+-->
+<group name="hyper-v,windows,">
+  <!-- Wazuh blog rule 110070 -->
+  <rule id="131700" level="0">
+    <if_sid>60009, 60010</if_sid>
+    <field name="win.system.providerName" type="pcre2">^Microsoft-Windows-Hyper-V</field>
+    <description>Base rule for Hyper-V events.</description>
+  </rule>
+  <!-- Wazuh blog rule 110071 -->
+  <rule id="131701" level="3">
+    <if_sid>131700</if_sid>
+    <field name="win.system.eventID" type="pcre2">^12140$|^12170$|^12180$|^12597$|^12598$|^12670$|^13002$|^13003$|^18500$|^18502$|^18504$|^18510$|^18516$|^18596$|^26000$|^26004$|^26012$|^26016$|^26074$</field>
+    <description>Hyper-V: $(win.system.message).</description>
+  </rule>
+  <!-- Wazuh blog rule 110072 -->
+  <rule id="131702" level="5">
+    <if_sid>60011</if_sid>
+    <field name="win.system.providerName" type="pcre2">^Microsoft-Windows-Hyper-V</field>
+    <description>Hyper-V: $(win.system.message).</description>
+  </rule>
+  <!-- Wazuh blog rule 110073 -->
+  <rule id="131703" level="10">
+    <if_sid>60012</if_sid>
+    <field name="win.system.providerName" type="pcre2">^Microsoft-Windows-Hyper-V</field>
+    <description>Hyper-V: $(win.system.message).</description>
+  </rule>
+</group>
+
+<group name="hyper-v,">
+  <!-- Wazuh blog rule 110074 -->
+  <rule id="131704" level="0">
+    <location>command_hyper-v_metrics</location>
+    <decoded_as>json</decoded_as>
+    <description>Base rule for Hyper-V metrics.</description>
+    <options>no_full_log</options>
+  </rule>
+  <!-- Wazuh blog rule 110075 -->
+  <rule id="131705" level="3">
+    <if_sid>131704</if_sid>
+    <field name="hyper-v.metric">VM state</field>
+    <description>Hyper-V metrics: State for the VM "$(hyper-v.vm_name)" is "$(hyper-v.state)".</description>
+    <options>no_full_log</options>
+  </rule>
+  <!-- Wazuh blog rule 110076 -->
+  <rule id="131706" level="3">
+    <if_sid>131704</if_sid>
+    <field name="hyper-v.metric">Disk usage</field>
+    <description>Hyper-V metrics: $(hyper-v.used_percent)% of drive "$(hyper-v.drive)" used on "$(hyper-v.host)".</description>
+    <options>no_full_log</options>
+  </rule>
+  <!-- Wazuh blog rule 110077 -->
+  <rule id="131707" level="3">
+    <if_sid>131704</if_sid>
+    <field name="hyper-v.metric">Memory usage</field>
+    <description>Hyper-V metrics: $(hyper-v.used_percent)% of memory used on "$(hyper-v.host)".</description>
+    <options>no_full_log</options>
+  </rule>
+  <!-- Wazuh blog rule 110078 -->
+  <rule id="131708" level="3">
+    <if_sid>131704</if_sid>
+    <field name="hyper-v.metric">CPU usage</field>
+    <description>Hyper-V metrics: $(hyper-v.used_percent)% of CPU used on "$(hyper-v.host)".</description>
+    <options>no_full_log</options>
+  </rule>
+</group>
