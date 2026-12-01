@@ -1,0 +1,82 @@
+<!--
+  Detecting and responding to Salat stealer with Wazuh
+  Source ......: Wazuh engineering blog, https://wazuh.com/blog/detecting-and-responding-to-salat-stealer-with-wazuh/
+  Published ...: 2026-02-26
+  Imported ....: 2026-12-01 (UTC) into the UK Cyber Defence public ruleset
+  Load order ..: loads by its ID-prefixed name. The rules were checked
+                 against every later-loading rule that shares a parent (see
+                 WAZUH_BLOG_COVERAGE.md).
+  Rule IDs ....: 133800 to 133899. Each rule is marked with its original
+                 blog rule ID. Parent references point to the renumbered rules,
+                 to stock Wazuh rules, or to the matching rules already in this
+                 repository. Rules the repository already had are not repeated.
+  Requires ....: the log collection, integration or agent configuration
+                 described in the article above.
+-->
+<group name="salat,malware,">
+  <!-- Wazuh blog rule 100601 -->
+<!-- Antimalware Scan Interface Access Modification -->
+  <rule id="133800" level="7">
+    <if_sid>61609</if_sid>
+    <field name="win.eventdata.Image" type="pcre2">([A-Za-z]:\\\\Windows\\\\SystemApps\\\\Microsoft\.Windows\.AppRep\.ChxApp_cw5n1h2txyewy\\\\CHXSmartScreen\.exe)</field>
+    <field name="win.eventdata.ImageLoaded" type="pcre2">([A-Za-z]:\\\\Windows\\\\System32\\\\urlmon\.dll)</field>
+    <description>Possible malware activity detected: urlmon.dll was loaded, indicating possible network reconnaissance.</description>
+    <mitre>
+      <id>T1562.001</id>
+    </mitre>
+  </rule>
+  <!-- Wazuh blog rule 100602 -->
+  <rule id="133801" level="7">
+    <if_sid>61609</if_sid>
+    <field name="win.eventdata.Image" type="pcre2">([A-Za-z]:\\\\Windows\\\\System32\\\\consent\.exe)</field>
+    <field name="win.eventdata.ImageLoaded" type="pcre2">([A-Za-z]:\\\\Windows\\\\System32\\\\amsi\.dll)</field>
+    <description>Possible malware activity detected: amsi.dll was loaded, for tampering and evasion attempt.</description>
+    <mitre>
+      <id>T1562.001</id>
+      <id>T1562</id>
+    </mitre>
+  </rule>
+  <!-- Wazuh blog rule 100603 -->
+  <rule id="133802" level="12">
+    <if_sid>61654</if_sid>
+    <field name="win.eventdata.Image" type="pcre2">.*\\powershell\.exe</field>
+    <field name="win.eventdata.targetFilename" type="pcre2">[A-Za-z]:\\\\Users\\\\.+?\\\\AppData\\\\Local\\\\Temp\\\\.+?\.ps1</field>
+    <description>Possible Salat stealer malware activity detected: $(win.eventdata.targetFilename) was executed and deleted in the temp directory.</description>
+    <mitre>
+      <id>T1059.001</id>
+    </mitre>
+  </rule>
+  <!-- Wazuh blog rule 100604 -->
+  <rule id="133803" level="7">
+    <if_sid>61615</if_sid>
+    <field name="win.eventdata.Image" type="pcre2">[A-Za-z]:\\\\WINDOWS\\\\system32\\\\svchost\.exe</field>
+    <field name="win.eventdata.TargetObject" type="pcre2">HKLM\\\\System\\\\CurrentControlSet\\\\Control\\\\Lsa\\\\Credssp\\\\PolicyDefaults\\\\AllowDefaultCredentialsWhenNTLMOnlyDomain\\\\RD Child Sessions</field>
+    <description>Possible malware activity detected: svchost.exe modified CredSSP registry settings, indicating potential credential or authentication manipulation.</description>
+    <mitre>
+      <id>T1556.001</id>
+    </mitre>
+  </rule>
+  <!-- Wazuh blog rule 100605 -->
+<!-- Network Connection to C2 Server -->
+  <rule id="133804" level="15">
+    <if_sid>61605</if_sid>
+    <field name="win.eventdata.Image" type="pcre2">(?i)[C-Z]:.+\.exe</field>
+    <field name="win.eventdata.destinationIp" type="pcre2">(104\.21\.19\.248)</field>
+    <description>Salat stealer activity detected: Outbound connection to "$(win.eventdata.destinationIp)" associated with command-and-control or remote access activity.
+</description>
+    <mitre>
+      <id>T1071.001</id>
+      <id>T1105</id>
+    </mitre>
+  </rule>
+  <!-- Wazuh blog rule 100606 -->
+  <rule id="133805" level="7">
+    <if_sid>61605</if_sid>
+    <field name="win.eventdata.Image" type="pcre2">(?i)[C-Z]:.+\.exe</field>
+    <field name="win.eventdata.destinationIp" type="pcre2">(8\.8\.\d+\.\d+)</field>
+    <description>Possible malware activity detected: Suspicious DNS query.</description>
+    <mitre>
+      <id>T1071.001</id>
+    </mitre>
+  </rule>
+</group>

@@ -1,0 +1,58 @@
+<!--
+  Container image security with Wazuh and Trivy
+  Source ......: Wazuh engineering blog, https://wazuh.com/blog/container-image-security-with-wazuh-and-trivy/
+  Published ...: 2025-02-28
+  Imported ....: 2026-12-01 (UTC) into the UK Cyber Defence public ruleset
+  Load order ..: loads by its ID-prefixed name. The rules were checked
+                 against every later-loading rule that shares a parent (see
+                 WAZUH_BLOG_COVERAGE.md).
+  Rule IDs ....: 130900 to 130999. Each rule is marked with its original
+                 blog rule ID. Parent references point to the renumbered rules,
+                 to stock Wazuh rules, or to the matching rules already in this
+                 repository. Rules the repository already had are not repeated.
+  Requires ....: the log collection, integration or agent configuration
+                 described in the article above.
+-->
+<group name="trivy,">
+  <!-- Wazuh blog rule 100201 -->
+  <!-- Parent Rule for Trivy alerts -->
+  <rule id="130900" level="0">
+	<decoded_as>trivy-decoder</decoded_as>
+	<description>Trivy alert detected.</description>
+  </rule>
+  <!-- Wazuh blog rule 100202 -->
+  <!-- This rule detects a critical severity vulnerability in a container image -->
+  <rule id="130901" level="14">
+	<if_sid>130900</if_sid>
+	<field name="severity">CRITICAL</field>
+	<description>Trivy alert [CRITICAL]: Vulnerabilty '$(vulnerability_id)' detected in package '$(package)' version '$(version)' on container image '$(image)'.</description>
+  </rule>
+  <!-- Wazuh blog rule 100203 -->
+  <!-- This rule detects a high severity vulnerability in a container image -->
+  <rule id="130902" level="12">
+	<if_sid>130900</if_sid>
+	<field name="severity">HIGH</field>
+	<description>Trivy alert [HIGH]: Vulnerabilty '$(vulnerability_id)' detected in package '$(package)' version '$(version)' on container image '$(image)'.</description>
+  </rule>
+  <!-- Wazuh blog rule 100204 -->
+  <!-- This rule detects a medium severity vulnerability in a container image -->
+  <rule id="130903" level="7">
+	<if_sid>130900</if_sid>
+	<field name="severity">MEDIUM</field>
+	<description>Trivy alert [MEDIUM]: Vulnerabilty '$(vulnerability_id)' detected in package '$(package)' version '$(version)' on container image '$(image)'.</description>
+  </rule>
+  <!-- Wazuh blog rule 100205 -->
+  <!-- This rule detects a low severity vulnerability in a container image -->
+  <rule id="130904" level="4">
+	<if_sid>130900</if_sid>
+	<field name="severity">LOW</field>
+	<description>Trivy alert [LOW]: Vulnerabilty '$(vulnerability_id)' detected in package '$(package)' version '$(version)' on container image '$(image)'.</description>
+  </rule>
+  <!-- Wazuh blog rule 100206 -->
+  <!-- This rule detects an unknown severity vulnerability in a container image -->
+  <rule id="130905" level="7">
+	<if_sid>130900</if_sid>
+	<field name="severity">UNKNOWN</field>
+	<description>Trivy alert [UNKNOWN]: Vulnerabilty '$(vulnerability_id)' detected in package '$(package)' version '$(version)' on container image '$(image)'.</description>
+  </rule>
+</group>

@@ -381,30 +381,8 @@
 <!-- ===================================================================== -->
 <!-- E. File hashes (File Integrity Monitoring)                             -->
 <!-- ===================================================================== -->
-<group name="hive,hive_malware,threat_intel,malware,">
-
-  <rule id="999050" level="14">
-    <if_sid>554, 550</if_sid>
-    <list field="sha256" lookup="match_key">etc/lists/hive/hive-malware-sha256</list>
-    <description>Hive: FIM found a file matching a malware hash seen on the Hive sensor: $(file).</description>
-    <mitre>
-      <id>T1204.002</id>
-      <id>T1105</id>
-    </mitre>
-  </rule>
-
-  <!-- Older managers report the hash in sha256_after -->
-  <rule id="999051" level="14">
-    <if_sid>554, 550</if_sid>
-    <list field="sha256_after" lookup="match_key">etc/lists/hive/hive-malware-sha256</list>
-    <description>Hive: FIM found a file matching a malware hash seen on the Hive sensor: $(file).</description>
-    <mitre>
-      <id>T1204.002</id>
-      <id>T1105</id>
-    </mitre>
-  </rule>
-
-</group>
+  <!-- Rule 999050 moved to 100001-fim_malware_hash_checks.xml so it loads before path-based FIM rules. -->
+  <!-- Rule 999051 moved to 100001-fim_malware_hash_checks.xml so it loads before path-based FIM rules. -->
 
 <!-- ===================================================================== -->
 <!-- F. SSH client fingerprints (Suricata EVE with HASSH enabled)          -->

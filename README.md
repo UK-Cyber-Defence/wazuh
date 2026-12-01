@@ -27,10 +27,10 @@ Detects security-relevant events from Forcepoint appliances including blocked tr
 
 | Level | Meaning | Count |
 |-------|---------|-------|
-| 0 | Base rule (internal grouping) | 67 |
+| 0 | Base rule (internal grouping) | 66 |
 | 13 | Very high-severity event | 739 |
 | 14 | Critical event | 85 |
-| 15 | Maximum-severity event | 61 |
+| 15 | Maximum-severity event | 56 |
 
 ---
 
@@ -211,7 +211,7 @@ The six lists must be declared in `ossec.conf` on **every** node that analyses e
 - Linux authentication, web server, firewall and Suricata logs; Windows Security and Sysmon (events 1 and 3); Microsoft 365; AWS WAF; Check Point and Cisco ASA
 - `999060` needs Suricata to log HASSH (`ssh: hassh: yes` in `suricata.yaml`)
 - `999070` applies only where Asterisk logs are collected
-- `999050`/`999051` need file integrity monitoring with SHA-256 enabled on the monitored paths
+- `999050`/`999051` need file integrity monitoring with SHA-256 enabled on the monitored paths. They live in `rules/100001-fim_malware_hash_checks.xml`, not the Hive file, so they load before every path-based FIM rule
 
 #### Testing and Upkeep
 
@@ -227,9 +227,9 @@ The lists are regenerated with each monthly Hive Threat Analysis. Entries not se
 
 ### Wazuh Engineering Blog Rules
 
-All 97 Wazuh engineering blog articles published between 2024-12-01 and 2026-11-30 were reviewed against this ruleset, the private client rules and the stock Wazuh 4.14 ruleset on 2026-12-01. 68 articles had rules this ruleset lacked, and their 490 missing rules are in `rules/wazuh-blog-<ID>-<topic>.xml`, one file per article, with IDs 130000 to 136799. Supporting decoders are in `decoders/wazuh-blog-*_decoders.xml`. [`WAZUH_BLOG_COVERAGE.md`](WAZUH_BLOG_COVERAGE.md) lists every article, the file its rules went into, what was already covered, and the four corrections made to article code.
+All 97 Wazuh engineering blog articles published between 2024-12-01 and 2026-11-30 were reviewed against this ruleset, the private client rules and the stock Wazuh 4.14 ruleset on 2026-12-01. 63 articles had rules this ruleset lacked. Their 465 missing rules are in `rules/<ID>-<topic>.xml`, one file per article, with IDs 130000 to 136799 (the one Yeti rule is 942008 in `900000-cyber_defence_rules.xml`). Supporting decoders are in `decoders/<topic>_decoders.xml`. [`WAZUH_BLOG_COVERAGE.md`](WAZUH_BLOG_COVERAGE.md) lists every article, what was already covered, the load-order checks and the corrections made to article code.
 
-The `wazuh-blog-` files load after every other rule file, including the private client rules, so existing detections and suppressions keep precedence. Each rule needs the log source or agent configuration its article describes. Several rules compare events against allowlists in `seed-lists/` (trusted AWS addresses, approved USB devices and similar). Until those lists hold real values, the "not on the allowlist" rules alert on every matching event.
+Each rule needs the log source or agent configuration its article describes. Rules that alert when something is not on an allowlist (AWS console logins and access keys, USB disks on controlled hosts, Zeek DNS answers) are opt-in. They fire only for AWS accounts, hosts or client networks listed in the matching enrolment list in `seed-lists/`, so they stay silent until each allowlist has been filled in and the account, host or network has been enrolled.
 
 ## Deployment
 
@@ -268,8 +268,8 @@ CDB lists are referenced from `ossec.conf` by path (for example `etc/lists/known
 Declare new lists **before** deploying the rules that use them. A rule whose list is not declared is dropped, and `deploy.sh` rolls back any deployment that drops a rule. Declaring a list before its file arrives is harmless:
 
 ```bash
-sudo ./wazuh/tools/declare-lists.sh --dry-run lists/hive seed-lists   # show what would be added
-sudo ./wazuh/tools/declare-lists.sh --no-restart lists/hive seed-lists   # on the master and on each worker
+sudo ./wazuh/tools/declare-lists.sh --dry-run lists seed-lists   # show what would be added
+sudo ./wazuh/tools/declare-lists.sh --no-restart lists seed-lists   # on the master and on each worker
 sudo ./wazuh/deploy.sh                                                 # then deploy on the master
 ```
 
@@ -289,22 +289,22 @@ Rule levels across all files in `rules/`, using the standard Wazuh level meaning
 
 | Level | Meaning | Count |
 |-------|---------|-------|
-| 0 | Ignored / base rule | 67 |
+| 0 | Ignored / base rule | 66 |
 | 1 | None | 234 |
-| 2 | System low priority notification | 13 |
-| 3 | Successful or authorised event | 651 |
+| 2 | System low priority notification | 9 |
+| 3 | Successful or authorised event | 650 |
 | 4 | System low priority error | 18 |
 | 5 | User-generated error | 182 |
 | 6 | Low-relevance attack | 50 |
-| 7 | "Bad word" match | 76 |
+| 7 | "Bad word" match | 73 |
 | 8 | First-time seen event | 176 |
 | 9 | Error from invalid source | 16 |
-| 10 | Multiple user-generated errors | 529 |
+| 10 | Multiple user-generated errors | 528 |
 | 11 | Integrity checking warning | 13 |
-| 12 | High-importance event | 420 |
+| 12 | High-importance event | 409 |
 | 13 | Unusual error (high importance) | 739 |
 | 14 | High-importance security event | 85 |
-| 15 | Severe attack | 61 |
+| 15 | Severe attack | 56 |
 | 16 | — | 13 |
 
 ## Contributing
@@ -328,7 +328,7 @@ Before committing, run the duplicate check against both repositories. It must re
 python3 tools/check-duplicates.py . ../wazuh-private
 ```
 
-IDs 130000 to 136799 are used by the Wazuh blog files, 100 per article; 136800 to 149999 are free for future blog articles. Keep the `wazuh-blog-` prefix on those files so they load last.
+IDs 130000 to 136799 are used by the Wazuh blog files, 100 per article; 136800 to 149999 are free for future blog articles. Wazuh reads rule files in name order and uses the first child rule that matches, so a new file loads ahead of every file whose name sorts after it. Check new rules against later-loading rules that share a parent before adding them, as described in [`WAZUH_BLOG_COVERAGE.md`](WAZUH_BLOG_COVERAGE.md#load-order). FIM rules that check a file's hash against a malware list belong in `100001-fim_malware_hash_checks.xml`, so they load before every path-based FIM rule.
 
 When a file replaces an older one, delete the older file in the same commit and add its manager path to `retired.txt`, so `deploy.sh` removes it from the manager. Leaving superseded copies deployed is how the duplicates removed on 2026-11-30 built up.
 
@@ -341,6 +341,7 @@ Rule counts exclude `overwrite="yes"` rules, which redefine built-in Wazuh rules
 | File | Lowest ID | Highest ID | Rules | Overrides |
 |---|---:|---:|---:|---:|
 | `rules/0685-gworkspace_rules.xml` | 64600 | 64700 | 22 | 0 |
+| `rules/100001-fim_malware_hash_checks.xml` | 800037 | 999051 | 3 | 0 |
 | `rules/100002-suricata.xml` | 100002 | 100009 | 8 | 0 |
 | `rules/100015-detection_rules.xml` | 100015 | 100017 | 3 | 0 |
 | `rules/100020-doge_big_balls_ransomware_rules.xml` | 100020 | 100023 | 4 | 0 |
@@ -386,6 +387,68 @@ Rule counts exclude `overwrite="yes"` rules, which redefine built-in Wazuh rules
 | `rules/117631-Data_Loss_Prevention.xml` | 107150 | 117821 | 200 | 0 |
 | `rules/121101-MITRE_TECHNIQUES_FROM_SYSMON_EVENT22.xml` | 121101 | 121103 | 3 | 0 |
 | `rules/121201-MITRE_TECHNIQUES_FROM_SYSMON_EVENT6.xml` | 121201 | 121201 | 1 | 0 |
+| `rules/130000-blx_stealer.xml` | 130000 | 130003 | 4 | 0 |
+| `rules/130100-deerstealer.xml` | 130100 | 130106 | 7 | 0 |
+| `rules/130200-defectdojo.xml` | 130200 | 130204 | 5 | 0 |
+| `rules/130400-criminal_ip.xml` | 130400 | 130415 | 16 | 0 |
+| `rules/130500-hibp.xml` | 130500 | 130500 | 1 | 0 |
+| `rules/130800-lynx_ransomware.xml` | 130803 | 130803 | 1 | 0 |
+| `rules/130900-trivy_container_images.xml` | 130900 | 130905 | 6 | 0 |
+| `rules/131000-peaklight.xml` | 131000 | 131004 | 5 | 0 |
+| `rules/131100-lotl_data_exfiltration.xml` | 131100 | 131103 | 4 | 0 |
+| `rules/131200-falco.xml` | 131200 | 131207 | 8 | 0 |
+| `rules/131300-rapid_scada.xml` | 131300 | 131315 | 16 | 0 |
+| `rules/131600-apparmor.xml` | 131600 | 131602 | 3 | 0 |
+| `rules/131700-hyper_v.xml` | 131700 | 131708 | 9 | 0 |
+| `rules/131800-cmmc.xml` | 131800 | 131800 | 1 | 0 |
+| `rules/132000-mamona_ransomware.xml` | 132000 | 132001 | 2 | 0 |
+| `rules/132100-auto_color.xml` | 132100 | 132104 | 5 | 0 |
+| `rules/132200-dependency_track.xml` | 132200 | 132205 | 6 | 0 |
+| `rules/132300-mariadb_server.xml` | 132300 | 132314 | 15 | 0 |
+| `rules/132400-lodarat.xml` | 132400 | 132401 | 2 | 0 |
+| `rules/132500-defense_evasion.xml` | 132500 | 132502 | 3 | 0 |
+| `rules/132600-admin_by_request_abr.xml` | 132600 | 132605 | 6 | 0 |
+| `rules/132700-zeek.xml` | 132700 | 132707 | 8 | 0 |
+| `rules/132800-koske.xml` | 132800 | 132805 | 6 | 0 |
+| `rules/132900-gunra_ransomware.xml` | 132900 | 132904 | 5 | 0 |
+| `rules/133000-maranhao_stealer.xml` | 133000 | 133006 | 7 | 0 |
+| `rules/133100-snowflake_data_warehouse.xml` | 133100 | 133106 | 7 | 0 |
+| `rules/133200-funklocker_ransomware.xml` | 133200 | 133209 | 10 | 0 |
+| `rules/133300-aws_console_login_password_rotation.xml` | 133300 | 133301 | 2 | 0 |
+| `rules/133400-cephalus_ransomware.xml` | 133400 | 133404 | 4 | 0 |
+| `rules/133500-rhadamanthys_stealer.xml` | 133500 | 133509 | 10 | 0 |
+| `rules/133600-open_policy_agent.xml` | 133600 | 133610 | 11 | 0 |
+| `rules/133700-kubernetes_audit.xml` | 133700 | 133704 | 5 | 0 |
+| `rules/133800-salat_stealer.xml` | 133800 | 133805 | 6 | 0 |
+| `rules/133900-dns_tunneling_attacks.xml` | 133900 | 133907 | 8 | 0 |
+| `rules/134000-greenblood_ransomware.xml` | 134000 | 134008 | 6 | 0 |
+| `rules/134100-gemini_vulnerability_enrichment.xml` | 134100 | 134103 | 4 | 0 |
+| `rules/134200-hashicorp_vault.xml` | 134200 | 134220 | 21 | 0 |
+| `rules/134300-phishing_shuffle.xml` | 134300 | 134304 | 5 | 0 |
+| `rules/134400-bqtlock_ransomware.xml` | 134400 | 134408 | 9 | 0 |
+| `rules/134500-kubelinter.xml` | 134500 | 134508 | 9 | 0 |
+| `rules/134600-kubernetes_attacks.xml` | 134600 | 134615 | 16 | 0 |
+| `rules/134700-zeek_dns_spoofing.xml` | 134700 | 134704 | 5 | 0 |
+| `rules/134800-mongodb_atlas.xml` | 134800 | 134810 | 11 | 0 |
+| `rules/134900-shadow_it.xml` | 134900 | 134903 | 4 | 0 |
+| `rules/135000-azure_stratus_red_team.xml` | 135000 | 135007 | 8 | 0 |
+| `rules/135100-rogueplanet.xml` | 135100 | 135110 | 11 | 0 |
+| `rules/135200-opencti_correlation.xml` | 135200 | 135204 | 5 | 0 |
+| `rules/135300-linux_privilege_escalation.xml` | 135300 | 135316 | 17 | 0 |
+| `rules/135400-end_of_life_software.xml` | 135400 | 135403 | 4 | 0 |
+| `rules/135500-suid_sgid_binaries.xml` | 135500 | 135502 | 3 | 0 |
+| `rules/135600-langflow_cve_2026_33017.xml` | 135600 | 135605 | 6 | 0 |
+| `rules/135700-aws_access_key_compromise.xml` | 135700 | 135705 | 6 | 0 |
+| `rules/135800-defender_asr.xml` | 135800 | 135806 | 7 | 0 |
+| `rules/135900-coraza_waf.xml` | 135900 | 135908 | 9 | 0 |
+| `rules/136000-windows_privilege_escalation.xml` | 136000 | 136005 | 6 | 0 |
+| `rules/136100-kyverno.xml` | 136100 | 136115 | 16 | 0 |
+| `rules/136200-ebpf_attacks.xml` | 136200 | 136206 | 7 | 0 |
+| `rules/136300-revstealer.xml` | 136300 | 136320 | 21 | 0 |
+| `rules/136400-php2shell.xml` | 136400 | 136405 | 6 | 0 |
+| `rules/136500-air_gapped.xml` | 136500 | 136504 | 5 | 0 |
+| `rules/136600-apt_repository_tampering.xml` | 136600 | 136606 | 7 | 0 |
+| `rules/136700-linux_impact.xml` | 136700 | 136715 | 16 | 0 |
 | `rules/200001-windows_chainsaw_rules.xml` | 200001 | 200008 | 8 | 0 |
 | `rules/200050-chainsaw_sigma_rules.xml` | 200050 | 200056 | 7 | 0 |
 | `rules/200070-sysmon_reload.xml` | 200070 | 200070 | 1 | 0 |
@@ -420,82 +483,14 @@ Rule counts exclude `overwrite="yes"` rules, which redefine built-in Wazuh rules
 | `rules/600000-active_response.xml` | 600000 | 600002 | 3 | 0 |
 | `rules/700000-tetragon.xml` | 700001 | 700341 | 295 | 0 |
 | `rules/701001-mongobleed.xml` | 701001 | 701011 | 4 | 0 |
-| `rules/800000-malware.xml` | 800001 | 800210 | 39 | 0 |
+| `rules/800000-malware.xml` | 800001 | 800210 | 38 | 0 |
 | `rules/800114-socfortress_added.xml` | 800114 | 800115 | 2 | 0 |
 | `rules/800750-pulse_agent_rules.xml` | 800750 | 800760 | 11 | 0 |
 | `rules/900000-cyber_defence_rules.xml` | 96600 | 999956 | 447 | 8 |
-| `rules/999000-hive_indicators.xml` | 999000 | 999070 | 33 | 0 |
+| `rules/999000-hive_indicators.xml` | 999000 | 999070 | 31 | 0 |
 | `rules/local_rules.xml` | 100200 | 100417 | 32 | 0 |
-| `rules/wazuh-blog-130000-blx_stealer.xml` | 130000 | 130003 | 4 | 0 |
-| `rules/wazuh-blog-130100-deerstealer.xml` | 130100 | 130106 | 7 | 0 |
-| `rules/wazuh-blog-130200-defectdojo.xml` | 130200 | 130204 | 5 | 0 |
-| `rules/wazuh-blog-130300-razr_ransomware.xml` | 130300 | 130302 | 3 | 0 |
-| `rules/wazuh-blog-130400-criminal_ip.xml` | 130400 | 130415 | 16 | 0 |
-| `rules/wazuh-blog-130500-hibp.xml` | 130500 | 130500 | 1 | 0 |
-| `rules/wazuh-blog-130600-brain_cipher_ransomware.xml` | 130600 | 130600 | 1 | 0 |
-| `rules/wazuh-blog-130700-yeti.xml` | 130700 | 130700 | 1 | 0 |
-| `rules/wazuh-blog-130800-lynx_ransomware.xml` | 130800 | 130803 | 4 | 0 |
-| `rules/wazuh-blog-130900-trivy_container_images.xml` | 130900 | 130905 | 6 | 0 |
-| `rules/wazuh-blog-131000-peaklight.xml` | 131000 | 131004 | 5 | 0 |
-| `rules/wazuh-blog-131100-lotl_data_exfiltration.xml` | 131100 | 131103 | 4 | 0 |
-| `rules/wazuh-blog-131200-falco.xml` | 131200 | 131207 | 8 | 0 |
-| `rules/wazuh-blog-131300-rapid_scada.xml` | 131300 | 131315 | 16 | 0 |
-| `rules/wazuh-blog-131400-medusa_ransomware.xml` | 131400 | 131405 | 6 | 0 |
-| `rules/wazuh-blog-131500-invisibleferret.xml` | 131500 | 131504 | 5 | 0 |
-| `rules/wazuh-blog-131600-apparmor.xml` | 131600 | 131602 | 3 | 0 |
-| `rules/wazuh-blog-131700-hyper_v.xml` | 131700 | 131708 | 9 | 0 |
-| `rules/wazuh-blog-131800-cmmc.xml` | 131800 | 131800 | 1 | 0 |
-| `rules/wazuh-blog-131900-doge_big_balls_ransomware.xml` | 131900 | 131901 | 2 | 0 |
-| `rules/wazuh-blog-132000-mamona_ransomware.xml` | 132000 | 132001 | 2 | 0 |
-| `rules/wazuh-blog-132100-auto_color.xml` | 132100 | 132104 | 5 | 0 |
-| `rules/wazuh-blog-132200-dependency_track.xml` | 132200 | 132205 | 6 | 0 |
-| `rules/wazuh-blog-132300-mariadb_server.xml` | 132300 | 132314 | 15 | 0 |
-| `rules/wazuh-blog-132400-lodarat.xml` | 132400 | 132401 | 2 | 0 |
-| `rules/wazuh-blog-132500-defense_evasion.xml` | 132500 | 132502 | 3 | 0 |
-| `rules/wazuh-blog-132600-admin_by_request_abr.xml` | 132600 | 132605 | 6 | 0 |
-| `rules/wazuh-blog-132700-zeek.xml` | 132700 | 132707 | 8 | 0 |
-| `rules/wazuh-blog-132800-koske.xml` | 132800 | 132805 | 6 | 0 |
-| `rules/wazuh-blog-132900-gunra_ransomware.xml` | 132900 | 132904 | 5 | 0 |
-| `rules/wazuh-blog-133000-maranhao_stealer.xml` | 133000 | 133006 | 7 | 0 |
-| `rules/wazuh-blog-133100-snowflake_data_warehouse.xml` | 133100 | 133106 | 7 | 0 |
-| `rules/wazuh-blog-133200-funklocker_ransomware.xml` | 133200 | 133209 | 10 | 0 |
-| `rules/wazuh-blog-133300-aws_console_login_password_rotation.xml` | 133300 | 133301 | 2 | 0 |
-| `rules/wazuh-blog-133400-cephalus_ransomware.xml` | 133400 | 133404 | 5 | 0 |
-| `rules/wazuh-blog-133500-rhadamanthys_stealer.xml` | 133500 | 133509 | 10 | 0 |
-| `rules/wazuh-blog-133600-open_policy_agent.xml` | 133600 | 133610 | 11 | 0 |
-| `rules/wazuh-blog-133700-kubernetes_audit.xml` | 133700 | 133704 | 5 | 0 |
-| `rules/wazuh-blog-133800-salat_stealer.xml` | 133800 | 133805 | 6 | 0 |
-| `rules/wazuh-blog-133900-dns_tunneling_attacks.xml` | 133900 | 133907 | 8 | 0 |
-| `rules/wazuh-blog-134000-greenblood_ransomware.xml` | 134000 | 134008 | 9 | 0 |
-| `rules/wazuh-blog-134100-gemini_vulnerability_enrichment.xml` | 134100 | 134103 | 4 | 0 |
-| `rules/wazuh-blog-134200-hashicorp_vault.xml` | 134200 | 134220 | 21 | 0 |
-| `rules/wazuh-blog-134300-phishing_shuffle.xml` | 134300 | 134304 | 5 | 0 |
-| `rules/wazuh-blog-134400-bqtlock_ransomware.xml` | 134400 | 134408 | 9 | 0 |
-| `rules/wazuh-blog-134500-kubelinter.xml` | 134500 | 134508 | 9 | 0 |
-| `rules/wazuh-blog-134600-kubernetes_attacks.xml` | 134600 | 134615 | 16 | 0 |
-| `rules/wazuh-blog-134700-zeek_dns_spoofing.xml` | 134700 | 134704 | 5 | 0 |
-| `rules/wazuh-blog-134800-mongodb_atlas.xml` | 134800 | 134810 | 11 | 0 |
-| `rules/wazuh-blog-134900-shadow_it.xml` | 134900 | 134903 | 4 | 0 |
-| `rules/wazuh-blog-135000-azure_stratus_red_team.xml` | 135000 | 135007 | 8 | 0 |
-| `rules/wazuh-blog-135100-rogueplanet.xml` | 135100 | 135110 | 11 | 0 |
-| `rules/wazuh-blog-135200-opencti_correlation.xml` | 135200 | 135205 | 6 | 0 |
-| `rules/wazuh-blog-135300-linux_privilege_escalation.xml` | 135300 | 135316 | 17 | 0 |
-| `rules/wazuh-blog-135400-end_of_life_software.xml` | 135400 | 135403 | 4 | 0 |
-| `rules/wazuh-blog-135500-suid_sgid_binaries.xml` | 135500 | 135502 | 3 | 0 |
-| `rules/wazuh-blog-135600-langflow_cve_2026_33017.xml` | 135600 | 135605 | 6 | 0 |
-| `rules/wazuh-blog-135700-aws_access_key_compromise.xml` | 135700 | 135705 | 6 | 0 |
-| `rules/wazuh-blog-135800-defender_asr.xml` | 135800 | 135806 | 7 | 0 |
-| `rules/wazuh-blog-135900-coraza_waf.xml` | 135900 | 135908 | 9 | 0 |
-| `rules/wazuh-blog-136000-windows_privilege_escalation.xml` | 136000 | 136005 | 6 | 0 |
-| `rules/wazuh-blog-136100-kyverno.xml` | 136100 | 136115 | 16 | 0 |
-| `rules/wazuh-blog-136200-ebpf_attacks.xml` | 136200 | 136206 | 7 | 0 |
-| `rules/wazuh-blog-136300-revstealer.xml` | 136300 | 136320 | 21 | 0 |
-| `rules/wazuh-blog-136400-php2shell.xml` | 136400 | 136405 | 6 | 0 |
-| `rules/wazuh-blog-136500-air_gapped.xml` | 136500 | 136504 | 5 | 0 |
-| `rules/wazuh-blog-136600-apt_repository_tampering.xml` | 136600 | 136606 | 7 | 0 |
-| `rules/wazuh-blog-136700-linux_impact.xml` | 136700 | 136715 | 16 | 0 |
 
-**Totals:** 154 rule files, 3332 rules, 11 overrides of built-in rules.
+**Totals:** 149 rule files, 3306 rules, 11 overrides of built-in rules.
 
 ### Decoder Files
 
@@ -504,33 +499,33 @@ Rule counts exclude `overwrite="yes"` rules, which redefine built-in Wazuh rules
 - `decoders/Forcepoint.xml`
 - `decoders/Microsoft_Purview.xml`
 - `decoders/Proofpoint.xml`
+- `decoders/apt_repository_tampering_decoders.xml`
 - `decoders/auditd_decoders.xml`
 - `decoders/cisco-ise-decoders.xml`
 - `decoders/custom_azure.xml`
 - `decoders/decoder-linux-sysmon.xml`
 - `decoders/decoder-manager-logs.xml`
 - `decoders/decoder-synology.xml`
+- `decoders/dependency_track_decoders.xml`
+- `decoders/dns_tunneling_attacks_decoders.xml`
 - `decoders/fortigate-descoders.xml`
 - `decoders/frigidstealer_decoders.xml`
+- `decoders/hashicorp_vault_decoders.xml`
+- `decoders/langflow_cve_2026_33017_decoders.xml`
 - `decoders/local_decoder.xml`
+- `decoders/lynx_ransomware_decoders.xml`
 - `decoders/maltrail_decoders.xml`
+- `decoders/mariadb_server_decoders.xml`
 - `decoders/meraki_decoders.xml`
 - `decoders/mongodb-mongobleed-decoders.xml`
 - `decoders/naxsi-opnsense_decoders.xml`
 - `decoders/nextcloud_decoders.xml`
 - `decoders/pfsense-decoders.xml`
 - `decoders/pulse_agent_decoders.xml`
-- `decoders/wazuh-blog-apt_repository_tampering_decoders.xml`
-- `decoders/wazuh-blog-dependency_track_decoders.xml`
-- `decoders/wazuh-blog-dns_tunneling_attacks_decoders.xml`
-- `decoders/wazuh-blog-hashicorp_vault_decoders.xml`
-- `decoders/wazuh-blog-langflow_cve_2026_33017_decoders.xml`
-- `decoders/wazuh-blog-lynx_ransomware_decoders.xml`
-- `decoders/wazuh-blog-mariadb_server_decoders.xml`
-- `decoders/wazuh-blog-rapid_scada_decoders.xml`
-- `decoders/wazuh-blog-rogueplanet_decoders.xml`
-- `decoders/wazuh-blog-suid_sgid_binaries_decoders.xml`
-- `decoders/wazuh-blog-trivy_container_images_decoders.xml`
+- `decoders/rapid_scada_decoders.xml`
+- `decoders/rogueplanet_decoders.xml`
+- `decoders/suid_sgid_binaries_decoders.xml`
+- `decoders/trivy_container_images_decoders.xml`
 - `decoders/yara_decoders.xml`
 - `decoders/zz_json_catchall_decoders.xml`
 
@@ -544,7 +539,6 @@ Rule counts exclude `overwrite="yes"` rules, which redefine built-in Wazuh rules
 - `lists/cloudflare` (15 entries)
 - `lists/common-ports` (32 entries)
 - `lists/doge-big-balls-ransomware` (2 entries)
-- `lists/hashes` (199 entries)
 - `lists/hive/hive-3xk-ranges` (159 entries)
 - `lists/hive/hive-attacker-ips` (34 entries)
 - `lists/hive/hive-hassh` (2 entries)
@@ -565,7 +559,9 @@ Seed lists, installed only when missing (see [Deployment](#deployment)):
 
 - `seed-lists/Allowed_dnsresolvers`
 - `seed-lists/approved-transfer-media`
+- `seed-lists/aws-allowlist-enforced-accounts`
 - `seed-lists/aws_service_identities`
+- `seed-lists/false-positive-hashes`
 - `seed-lists/phishing_domains`
 - `seed-lists/phishing_ips`
 - `seed-lists/phishing_md5s`
@@ -573,6 +569,8 @@ Seed lists, installed only when missing (see [Deployment](#deployment)):
 - `seed-lists/protected-services`
 - `seed-lists/trusted-ips`
 - `seed-lists/trusted_aws_ips`
+- `seed-lists/usb-controlled-hosts`
+- `seed-lists/zeek-dns-monitored-networks`
 
 ### Other Files
 

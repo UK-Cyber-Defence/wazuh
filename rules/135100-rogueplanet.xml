@@ -1,0 +1,119 @@
+<!--
+  Defending against the RoguePlanet vulnerability with Wazuh
+  Source ......: Wazuh engineering blog, https://wazuh.com/blog/defending-against-the-rogueplanet-vulnerability-with-wazuh/
+  Published ...: 2026-07-02
+  Imported ....: 2026-12-01 (UTC) into the UK Cyber Defence public ruleset
+  Load order ..: loads by its ID-prefixed name. The rules were checked
+                 against every later-loading rule that shares a parent (see
+                 WAZUH_BLOG_COVERAGE.md).
+  Rule IDs ....: 135100 to 135199. Each rule is marked with its original
+                 blog rule ID. Parent references point to the renumbered rules,
+                 to stock Wazuh rules, or to the matching rules already in this
+                 repository. Rules the repository already had are not repeated.
+  Requires ....: the log collection, integration or agent configuration
+                 described in the article above.
+-->
+<group name="privilege_escalation,windows_defender,rogueplanet,sysmon,windows,">
+  <!-- Wazuh blog rule 100801 -->
+  <rule id="135100" level="10">
+    <if_group>sysmon_event1</if_group>
+    <field name="win.eventdata.image" type="pcre2">(?i)RoguePlanet\.exe$</field>
+    <description>RoguePlanet: Known exploit binary executed on the endpoint</description>
+    <mitre>
+      <id>T1068</id>
+    </mitre>
+  </rule>
+  <!-- Wazuh blog rule 100802 -->
+  <rule id="135101" level="14">
+    <if_group>sysmon_event_17</if_group>
+    <field name="win.eventdata.pipeName" type="pcre2">(?i)RoguePlanet</field>
+    <description>RoguePlanet: IOC detected, named pipe 'RoguePlanet' created</description>
+    <mitre>
+      <id>T1068</id>
+    </mitre>
+  </rule>
+  <!-- Wazuh blog rule 100803 -->
+  <rule id="135102" level="11">
+    <if_group>sysmon_event7</if_group>
+    <field name="win.eventdata.imageLoaded" type="pcre2">(?i)MpClient\.dll$</field>
+    <field name="win.eventdata.image" type="pcre2" negate="yes">(?i)(System32|SysWOW64|Program Files|ProgramData|WindowsApps|ossec-agent|Windows\\)</field>
+    <description>Untrusted process loaded Defender library MpClient.dll</description>
+    <mitre>
+      <id>T1068</id>
+      <id>T1036.005</id>
+    </mitre>
+  </rule>
+  <!-- Wazuh blog rule 100804 -->
+  <rule id="135103" level="13">
+    <if_sid>61604</if_sid>
+    <field name="win.eventdata.image" type="pcre2">(?i)MsMpEng\.exe$</field>
+    <field name="win.eventdata.targetFilename" type="pcre2">(?i)wdtest_temp</field>
+    <description>Microsoft Defender wrote files to a suspicious staging directory</description>
+    <mitre>
+      <id>T1068</id>
+      <id>T1574</id>
+    </mitre>
+  </rule>
+  <!-- Wazuh blog rule 100805 -->
+  <rule id="135104" level="11">
+    <if_group>sysmon_event7</if_group>
+    <field name="win.eventdata.image" type="pcre2">(?i)RoguePlanet\.exe$</field>
+    <field name="win.eventdata.imageLoaded" type="pcre2">(?i)taskschd\.dll$</field>
+    <description>RoguePlanet: Suspicious Task Scheduler interaction detected</description>
+    <mitre>
+      <id>T1068</id>
+      <id>T1053.005</id>
+    </mitre>
+  </rule>
+  <!-- Wazuh blog rule 100806 -->
+  <rule id="135105" level="12">
+    <if_sid>61615</if_sid>
+    <field name="win.eventdata.image" type="pcre2">(?i)wermgr\.exe$</field>
+    <field name="win.eventdata.targetObject" type="pcre2">(?i)S-1-5-18.*conhost</field>
+    <description>SYSTEM-level payload execution detected via wermgr.exe</description>
+    <mitre>
+      <id>T1068</id>
+      <id>T1036.005</id>
+    </mitre>
+  </rule>
+  <!-- Wazuh blog rule 100807 -->
+  <rule id="135106" level="15">
+    <if_group>sysmon_event1</if_group>
+    <if_matched_sid>135101</if_matched_sid>
+    <field name="win.eventdata.image" type="pcre2">(?i)(cmd|powershell)\.exe$</field>
+    <field name="win.eventdata.integrityLevel">System</field>
+    <field name="win.eventdata.parentImage" type="pcre2">(?i)conhost\.exe$</field>
+    <description>RoguePlanet: Full privilege escalation chain confirmed on this endpoint</description>
+    <mitre>
+      <id>T1068</id>
+      <id>T1059.003</id>
+    </mitre>
+  </rule>
+</group>
+
+<group name="rogueplanet,active_response,windows">
+  <!-- Wazuh blog rule 100820 -->
+  <!-- Base rule for PS1 script log entries -->
+  <rule id="135107" level="0">
+    <decoded_as>rogueplanet-ar-custom</decoded_as>
+    <description>RoguePlanet Active Response log entry</description>
+  </rule>
+  <!-- Wazuh blog rule 100821 -->
+  <rule id="135108" level="12">
+    <if_sid>135107</if_sid>
+    <field name="ar_message" type="pcre2">(?i)(killed:.*process terminated|deleted staging directory|killed SYSTEM shell)</field>
+    <description>RoguePlanet: Active response $(ar_message)</description>
+  </rule>
+  <!-- Wazuh blog rule 100822 -->
+  <rule id="135109" level="10">
+    <if_sid>135107</if_sid>
+    <field name="ar_message" type="pcre2">(?i)(failed to kill|failed to delete)</field>
+    <description>RoguePlanet: Active response $(ar_message) - manual intervention required</description>
+  </rule>
+  <!-- Wazuh blog rule 100823 -->
+  <rule id="135110" level="3">
+    <if_sid>135107</if_sid>
+    <field name="ar_message" type="pcre2">(?i)Active Response completed</field>
+    <description>RoguePlanet: Active response containment completed</description>
+  </rule>
+</group>

@@ -1,0 +1,25 @@
+<!--
+  Wazuh for CMMC compliance
+  Source ......: Wazuh engineering blog, https://wazuh.com/blog/wazuh-for-cmmc-compliance/
+  Published ...: 2025-06-24
+  Imported ....: 2026-12-01 (UTC) into the UK Cyber Defence public ruleset
+  Load order ..: loads by its ID-prefixed name. The rules were checked
+                 against every later-loading rule that shares a parent (see
+                 WAZUH_BLOG_COVERAGE.md).
+  Rule IDs ....: 131800 to 131899. Each rule is marked with its original
+                 blog rule ID. Parent references point to the renumbered rules,
+                 to stock Wazuh rules, or to the matching rules already in this
+                 repository. Rules the repository already had are not repeated.
+  Requires ....: the log collection, integration or agent configuration
+                 described in the article above.
+-->
+<group name="pam,syslog,">
+  <!-- Wazuh blog rule 120100 -->
+  <rule id="131800" level="10" frequency="5" timeframe="120">
+    <if_matched_sid>5503</if_matched_sid>
+    <description>Possible password guess on $(dstuser): five failed logins in a short period of time</description>
+    <mitre>
+      <id>T1110</id>
+    </mitre>
+  </rule>
+</group>

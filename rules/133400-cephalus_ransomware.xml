@@ -1,0 +1,57 @@
+<!--
+  Detecting and responding to Cephalus ransomware with Wazuh
+  Source ......: Wazuh engineering blog, https://wazuh.com/blog/detecting-and-responding-to-cephalus-ransomware-with-wazuh/
+  Published ...: 2025-12-26
+  Imported ....: 2026-12-01 (UTC) into the UK Cyber Defence public ruleset
+  Load order ..: loads by its ID-prefixed name. The rules were checked
+                 against every later-loading rule that shares a parent (see
+                 WAZUH_BLOG_COVERAGE.md).
+  Rule IDs ....: 133400 to 133499. Each rule is marked with its original
+                 blog rule ID. Parent references point to the renumbered rules,
+                 to stock Wazuh rules, or to the matching rules already in this
+                 repository. Rules the repository already had are not repeated.
+  Requires ....: the log collection, integration or agent configuration
+                 described in the article above.
+-->
+<group name="Cephalus,ransomware,malware,">
+  <!-- Wazuh blog rule 107011 -->
+<!-- Malware creates encryption key file -->
+  <rule id="133400" level="12">
+    <if_sid>61613</if_sid>
+    <field name="win.eventdata.image" type="pcre2">\.exe</field>
+    <field name="win.eventdata.targetFilename" type="pcre2">(?i)[C-Z]:\\\\Windows\\\\Temp\\\\encrypted_key.bin$</field>
+    <description>File $(win.eventdata.targetFilename) created. Potential Cephalus ransomware detected.</description>
+    <mitre>
+      <id>T1047</id>
+    </mitre>
+  </rule>
+  <!-- Wazuh blog rule 107012 -->
+<!-- Malware creates staging file -->
+  <rule id="133401" level="12">
+    <if_sid>61613</if_sid>
+    <field name="win.eventdata.image" type="pcre2">\.exe</field>
+    <field name="win.eventdata.targetFilename" type="pcre2">(?i)[C-Z]:\\\\Users\\\\Public\\\\Documents\\\\.system_cache$</field>
+    <description>File $(win.eventdata.targetFilename) created. Potential Cephalus ransomware detected.</description>
+    <mitre>
+      <id>T1047</id>
+    </mitre>
+  </rule>
+  <!-- Wazuh blog rule 107013 -->
+<!-- Malware creates ransom note file -->
+  <rule id="133402" level="12" timeframe="100" frequency="2">
+    <if_sid>61613</if_sid>
+    <field name="win.eventdata.image" type="pcre2">\.exe</field>
+    <field name="win.eventdata.targetFilename" type="pcre2">(?i)[C-Z]:.*.\\recover.txt</field>
+    <description>File $(win.eventdata.targetFilename) has been created in multiple directories. Potential Cephalus ransomware detected.</description>
+    <mitre>
+      <id>T1059</id>
+    </mitre>
+  </rule>
+  <!-- Wazuh blog rule 107015 -->
+<!-- Malware encrypts files across the system by appending .sss extension -->  
+  <rule id="133404" level="10">
+    <if_sid>550, 554</if_sid>
+    <field name="File" type="pcre2">\.sss$</field>
+    <description>File created with .sss extension. Potential Cephalus ransomware encryption activity detected.</description>
+  </rule>
+</group>

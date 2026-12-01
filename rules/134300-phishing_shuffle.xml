@@ -1,0 +1,56 @@
+<!--
+  Detecting phishing attacks with Wazuh and Shuffle
+  Source ......: Wazuh engineering blog, https://wazuh.com/blog/detecting-phishing-attacks-with-wazuh-and-shuffle/
+  Published ...: 2026-04-01
+  Imported ....: 2026-12-01 (UTC) into the UK Cyber Defence public ruleset
+  Load order ..: loads by its ID-prefixed name. The rules were checked
+                 against every later-loading rule that shares a parent (see
+                 WAZUH_BLOG_COVERAGE.md).
+  Rule IDs ....: 134300 to 134399. Each rule is marked with its original
+                 blog rule ID. Parent references point to the renumbered rules,
+                 to stock Wazuh rules, or to the matching rules already in this
+                 repository. Rules the repository already had are not repeated.
+  Requires ....: the log collection, integration or agent configuration
+                 described in the article above.
+-->
+<group name="phishing,">
+  <!-- Wazuh blog rule 110700 -->
+  <rule id="134300" level="0">
+    <decoded_as>json</decoded_as>
+    <field name="integration">shuffle-office365</field>
+    <if_sid>91531</if_sid>
+    <description>Shuffle-Office365 integration</description>
+  </rule>
+  <!-- Wazuh blog rule 110701 -->
+  <rule id="134301" level="10">
+    <decoded_as>json</decoded_as>
+    <if_sid>134300</if_sid>
+    <field name="data_type">url</field>
+    <list field="data" lookup="address_match_key">etc/lists/phishing_urls</list>
+    <description>Blacklisted URL in email from $(sender_email): $(data)</description>
+  </rule>
+  <!-- Wazuh blog rule 110702 -->
+  <rule id="134302" level="10">
+    <decoded_as>json</decoded_as>
+    <if_sid>134300</if_sid>
+    <field name="data_type">domain</field>
+    <list field="data" lookup="address_match_key">etc/lists/phishing_domains</list>
+    <description>Blacklisted domain in email from $(sender_email): $(data)</description>
+  </rule>
+  <!-- Wazuh blog rule 110703 -->
+  <rule id="134303" level="10">
+    <decoded_as>json</decoded_as>
+    <if_sid>134300</if_sid>
+    <field name="data_type">ip</field>
+    <list field="data" lookup="address_match_key">etc/lists/phishing_ips</list>
+    <description>Blacklisted IP in email from $(sender_email): $(data)</description>
+  </rule>
+  <!-- Wazuh blog rule 110704 -->
+  <rule id="134304" level="10">
+    <decoded_as>json</decoded_as>
+    <if_sid>134300</if_sid>
+    <field name="data_type">md5</field>
+    <list field="data" lookup="address_match_key">etc/lists/phishing_md5s</list>
+    <description>Blacklisted file hash in email from $(sender_email): $(data)</description>
+  </rule>
+</group>

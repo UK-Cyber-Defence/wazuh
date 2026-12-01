@@ -1,0 +1,82 @@
+<!--
+  Detecting common Windows privilege escalation techniques with Wazuh
+  Source ......: Wazuh engineering blog, https://wazuh.com/blog/detecting-common-windows-privilege-escalation-techniques-with-wazuh/
+  Published ...: 2026-09-24
+  Imported ....: 2026-12-01 (UTC) into the UK Cyber Defence public ruleset
+  Load order ..: loads by its ID-prefixed name. The rules were checked
+                 against every later-loading rule that shares a parent (see
+                 WAZUH_BLOG_COVERAGE.md).
+  Rule IDs ....: 136000 to 136099. Each rule is marked with its original
+                 blog rule ID. Parent references point to the renumbered rules,
+                 to stock Wazuh rules, or to the matching rules already in this
+                 repository. Rules the repository already had are not repeated.
+  Requires ....: the log collection, integration or agent configuration
+                 described in the article above.
+-->
+<group name="windows,privilege_escalation,">
+  <!-- Wazuh blog rule 111010 -->
+  <rule id="136000" level="10">
+    <if_group>sysmon_event_13</if_group>
+    <field name="win.eventdata.targetObject" type="pcre2">(?i)\\+Services\\+[^\\]+\\+ImagePath$</field>
+    <field name="win.eventdata.details" type="pcre2">^[^"]*\s[^"]*\.exe</field>
+    <description>Service ImagePath set to an unquoted path containing a space - vulnerable to path interception ($(win.eventdata.targetObject) = $(win.eventdata.details)).</description>
+    <options>no_full_log</options>
+    <mitre>
+      <id>T1574.009</id>
+    </mitre>
+  </rule>
+  <!-- Wazuh blog rule 111020 -->
+  <rule id="136001" level="12">
+    <if_group>sysmon_event_13</if_group>
+    <field name="win.eventdata.targetObject" type="pcre2">(?i)\\+Services\\+[^\\]+\\+(Parameters\\+)?(ImagePath|FailureCommand|ServiceDll)$</field>
+    <field name="win.eventdata.image" type="pcre2">(?i)^(?!.*\\+Windows\\+System32\\+services\.exe$).+$</field>
+    <description>Service registry value modified by a process other than services.exe - possible unauthorized service configuration change ($(win.eventdata.targetObject) set to $(win.eventdata.details) by $(win.eventdata.image), user $(win.eventdata.user)).</description>
+    <options>no_full_log</options>
+    <mitre>
+      <id>T1574.011</id>
+    </mitre>
+  </rule>
+  <!-- Wazuh blog rule 111030 -->
+  <rule id="136002" level="12">
+    <if_group>sysmon_event_13</if_group>
+    <field name="win.eventdata.targetObject" type="pcre2">(?i)Policies\\+Microsoft\\+Windows\\+Installer\\+AlwaysInstallElevated$</field>
+    <field name="win.eventdata.details" type="pcre2">0x00000001</field>
+    <description>AlwaysInstallElevated enabled - MSI packages can run with elevated privileges ($(win.eventdata.targetObject) set by $(win.eventdata.user)).</description>
+    <options>no_full_log</options>
+    <mitre>
+      <id>T1218.007</id>
+    </mitre>
+  </rule>
+  <!-- Wazuh blog rule 111031 -->
+  <rule id="136003" level="14" frequency="2" timeframe="600">
+    <if_matched_sid>136002</if_matched_sid>
+    <different_field>win.eventdata.targetObject</different_field>
+    <description>AlwaysInstallElevated enabled in two different registry locations (HKLM and a user hive) within 10 minutes - both required values are now set, so any user can install an MSI package with SYSTEM privileges.</description>
+    <options>no_full_log</options>
+    <mitre>
+      <id>T1218.007</id>
+    </mitre>
+  </rule>
+  <!-- Wazuh blog rule 111040 -->
+  <rule id="136004" level="10" frequency="2" timeframe="180">
+    <if_group>sysmon_event_11</if_group>
+    <field name="win.eventdata.targetFilename" type="pcre2">(?i)\.dll$</field>
+    <field name="win.eventdata.targetFilename" type="pcre2">(?i)^(?!.*\\+(Windows\\+System32|Windows\\+SysWOW64|Program Files|Program Files \(x86\)|ProgramData\\+Microsoft\\+Windows Defender)\\+).+$</field>
+    <description>DLL created outside common system and application directories - possible DLL hijacking activity ($(win.eventdata.targetFilename) by $(win.eventdata.user)).</description>
+    <options>no_full_log</options>
+    <mitre>
+      <id>T1574.001</id>
+    </mitre>
+  </rule>
+  <!-- Wazuh blog rule 111050 -->
+  <rule id="136005" level="12">
+    <if_group>sysmon_event7</if_group>
+    <field name="win.eventdata.user" type="pcre2">(?i)^NT AUTHORITY\\+SYSTEM$</field>
+    <field name="win.eventdata.image" type="pcre2">(?i)^(?!.*\\+(Windows|Program Files|Program Files \(x86\)|ProgramData\\+Microsoft\\+Windows Defender)\\+).+$</field>
+    <description>SYSTEM-privileged process running from a non-standard, potentially user-writable directory - possible exploitation of weak permissions on a scheduled task, service, or similar SYSTEM-run mechanism ($(win.eventdata.image)).</description>
+    <options>no_full_log</options>
+    <mitre>
+      <id>T1053.005</id>
+    </mitre>
+  </rule>
+</group>

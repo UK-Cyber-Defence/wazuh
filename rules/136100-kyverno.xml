@@ -1,0 +1,151 @@
+<!--
+  Monitoring Kyverno policy violations with Wazuh
+  Source ......: Wazuh engineering blog, https://wazuh.com/blog/monitoring-kyverno-policy-violations-with-wazuh/
+  Published ...: 2026-10-01
+  Imported ....: 2026-12-01 (UTC) into the UK Cyber Defence public ruleset
+  Load order ..: loads by its ID-prefixed name. The rules were checked
+                 against every later-loading rule that shares a parent (see
+                 WAZUH_BLOG_COVERAGE.md).
+  Rule IDs ....: 136100 to 136199. Each rule is marked with its original
+                 blog rule ID. Parent references point to the renumbered rules,
+                 to stock Wazuh rules, or to the matching rules already in this
+                 repository. Rules the repository already had are not repeated.
+  Requires ....: the log collection, integration or agent configuration
+                 described in the article above.
+-->
+<group name="kyverno,kubernetes,">
+  <!-- Wazuh blog rule 101900 -->
+  <rule id="136100" level="0">
+    <decoded_as>json</decoded_as>
+    <field name="kyverno.source">\.+</field>
+    <description>Kyverno policy telemetry event.</description>
+  </rule>
+  <!-- Wazuh blog rule 101901 -->
+  <rule id="136101" level="6">
+    <if_sid>136100</if_sid>
+    <field name="kyverno.source">^policyreport$</field>
+    <field name="kyverno.event_type">^violation$</field>
+    <field name="kyverno.result">^fail$</field>
+    <field name="kyverno.lifecycle" type="pcre2">^(new|recurrence)$</field>
+    <description>Kyverno Audit policy violation: policy $(kyverno.policy) failed on $(kyverno.resource_kind) $(kyverno.resource_name) in namespace $(kyverno.resource_namespace). Finding is $(kyverno.lifecycle).</description>
+    <group>kyverno_audit_violation,</group>
+  </rule>
+  <!-- Wazuh blog rule 101902 -->
+  <rule id="136102" level="10">
+    <if_sid>136100</if_sid>
+    <field name="kyverno.event_type">^rejected$</field>
+    <field name="kyverno.result">^fail$</field>
+    <description>Kyverno admission request refused by Deny policy $(kyverno.policy): $(kyverno.resource_kind) $(kyverno.resource_name) in $(kyverno.resource_namespace).</description>
+    <group>kyverno_admission_refused,</group>
+  </rule>
+  <!-- Wazuh blog rule 101903 -->
+  <rule id="136103" level="10" frequency="5" timeframe="300">
+    <if_matched_sid>136101</if_matched_sid>
+    <same_field>kyverno.resource_namespace</same_field>
+    <description>Kyverno repeat offender: 5 or more new or recurring policy violations received for namespace $(kyverno.resource_namespace) within 5 minutes.</description>
+    <group>kyverno_repeat_offender,</group>
+  </rule>
+  <!-- Wazuh blog rule 101904 -->
+  <rule id="136104" level="10">
+    <if_sid>550, 553, 554</if_sid>
+    <field name="file">^/opt/kyverno-policies</field>
+    <description>Kyverno policy file $(file) was added, modified, or deleted.</description>
+    <group>syscheck,kyverno_policy_change,</group>
+  </rule>
+  <!-- Wazuh blog rule 101905 -->
+  <rule id="136105" level="12">
+    <if_sid>136100</if_sid>
+    <field name="kyverno.event_type">^existing_resource_violation$</field>
+    <field name="kyverno.result">^fail$</field>
+    <field name="kyverno.lifecycle" type="pcre2">^(new|recurrence)$</field>
+    <description>Kyverno Deny policy $(kyverno.policy) has a failed report for existing $(kyverno.resource_kind) $(kyverno.resource_name) in $(kyverno.resource_namespace).</description>
+    <group>kyverno_existing_violation,</group>
+  </rule>
+  <!-- Wazuh blog rule 101906 -->
+  <rule id="136106" level="10">
+    <if_sid>136102</if_sid>
+    <field name="kyverno.policy">^restrict-image-registries$</field>
+    <field name="kyverno.result">^fail$</field>
+    <description>Registry policy validation failed for $(kyverno.resource_kind) $(kyverno.resource_name) in $(kyverno.resource_namespace).</description>
+    <mitre>
+      <id>T1610</id>
+    </mitre>
+    <group>kyverno_untrusted_image,</group>
+  </rule>
+  <!-- Wazuh blog rule 101907 -->
+  <rule id="136107" level="12">
+    <if_sid>136100</if_sid>
+    <field name="kyverno.event_type">^policy_downgraded$</field>
+    <description>Kyverno policy $(kyverno.policy) was downgraded from $(kyverno.previous_enforcement) to $(kyverno.enforcement). It no longer refuses admission requests.</description>
+    <mitre>
+      <id>T1562.001</id>
+    </mitre>
+    <group>kyverno_enforcement_weakened,</group>
+  </rule>
+  <!-- Wazuh blog rule 101908 -->
+  <rule id="136108" level="12">
+    <if_sid>136100</if_sid>
+    <field name="kyverno.event_type">^policy_removed$</field>
+    <description>Kyverno policy $(kyverno.policy) was removed from the cluster.</description>
+    <mitre>
+      <id>T1562.001</id>
+    </mitre>
+    <group>kyverno_enforcement_weakened,</group>
+  </rule>
+  <!-- Wazuh blog rule 101909 -->
+  <rule id="136109" level="10">
+    <if_sid>136100</if_sid>
+    <field name="kyverno.event_type">^exception_declared$</field>
+    <description>Kyverno PolicyException $(kyverno.exception_name) in namespace $(kyverno.exception_namespace) declares an exemption from policy $(kyverno.policy), expiring $(kyverno.expires_at).</description>
+    <group>kyverno_policy_exception,</group>
+  </rule>
+  <!-- Wazuh blog rule 101910 -->
+  <rule id="136110" level="6">
+    <if_sid>136100</if_sid>
+    <field name="kyverno.source">^clusterpolicyreport$</field>
+    <field name="kyverno.event_type">^violation$</field>
+    <field name="kyverno.result">^fail$</field>
+    <field name="kyverno.lifecycle" type="pcre2">^(new|recurrence)$</field>
+    <description>Kyverno Audit policy violation on a cluster-scoped resource: policy $(kyverno.policy) failed on $(kyverno.resource_kind) $(kyverno.resource_name).</description>
+    <group>kyverno_cluster_scoped,</group>
+  </rule>
+  <!-- Wazuh blog rule 101911 -->
+  <rule id="136111" level="12">
+    <if_sid>136100</if_sid>
+    <field name="kyverno.event_type">^policy_admission_disabled$</field>
+    <description>Kyverno policy $(kyverno.policy) stopped evaluating admission requests while its action stayed $(kyverno.enforcement).</description>
+    <mitre>
+      <id>T1562.001</id>
+    </mitre>
+    <group>kyverno_enforcement_weakened,</group>
+  </rule>
+  <!-- Wazuh blog rule 101912 -->
+  <rule id="136112" level="3">
+    <if_sid>136100</if_sid>
+    <field name="kyverno.event_type">^exception_expired$</field>
+    <description>Kyverno PolicyException $(kyverno.exception_name) in namespace $(kyverno.exception_namespace) expired at $(kyverno.expires_at).</description>
+    <group>kyverno_policy_exception,</group>
+  </rule>
+  <!-- Wazuh blog rule 101913 -->
+  <rule id="136113" level="3">
+    <if_sid>136100</if_sid>
+    <field name="kyverno.lifecycle">^reminder$</field>
+    <description>Kyverno finding still unresolved after 24 hours: policy $(kyverno.policy) on $(kyverno.resource_kind) $(kyverno.resource_name).</description>
+    <group>kyverno_reminder,</group>
+  </rule>
+  <!-- Wazuh blog rule 101914 -->
+  <rule id="136114" level="10">
+    <if_sid>136100</if_sid>
+    <field name="kyverno.result">^error$</field>
+    <field name="kyverno.lifecycle" type="pcre2">^(new|recurrence)$</field>
+    <description>Kyverno could not complete policy evaluation for $(kyverno.resource_kind) $(kyverno.resource_name) in $(kyverno.resource_namespace) under policy $(kyverno.policy).</description>
+    <group>kyverno_evaluation_error,</group>
+  </rule>
+  <!-- Wazuh blog rule 101915 -->
+  <rule id="136115" level="10">
+    <if_sid>136100</if_sid>
+    <field name="kyverno.event_type">^policy_replaced$</field>
+    <description>Kyverno policy $(kyverno.policy) was deleted and recreated with the same name.</description>
+    <group>kyverno_enforcement_weakened,</group>
+  </rule>
+</group>

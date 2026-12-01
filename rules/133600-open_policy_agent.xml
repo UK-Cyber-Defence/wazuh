@@ -1,0 +1,127 @@
+<!--
+  Monitoring access control violations with Open Policy Agent (OPA) and Wazuh
+  Source ......: Wazuh engineering blog, https://wazuh.com/blog/monitoring-access-control-violations-with-open-policy-agent-opa-and-wazuh/
+  Published ...: 2026-02-09
+  Imported ....: 2026-12-01 (UTC) into the UK Cyber Defence public ruleset
+  Load order ..: loads by its ID-prefixed name. The rules were checked
+                 against every later-loading rule that shares a parent (see
+                 WAZUH_BLOG_COVERAGE.md).
+  Rule IDs ....: 133600 to 133699. Each rule is marked with its original
+                 blog rule ID. Parent references point to the renumbered rules,
+                 to stock Wazuh rules, or to the matching rules already in this
+                 repository. Rules the repository already had are not repeated.
+  Requires ....: the log collection, integration or agent configuration
+                 described in the article above.
+-->
+<group name="opa,access_control,">
+  <!-- Wazuh blog rule 100100 -->
+  <!-- Specific Unauthorized reason detection -->
+  <rule id="133600" level="3">
+    <decoded_as>json</decoded_as>
+    <field name="type">openpolicyagent.org/decision_logs</field>
+    <description>[OPA] Decision log event.</description>
+  </rule>
+  <!-- Wazuh blog rule 100101 -->
+  <rule id="133601" level="10">
+    <if_sid>133600</if_sid>
+    <field name="result.decision.allow">false</field>
+    <field name="result.decision.reason">admin_access_denied</field>
+    <description>[OPA] Failed admin access attempt detected.</description>
+    <options>no_full_log</options>
+    <mitre>
+      <id>T1078</id>
+    </mitre>
+  </rule>
+  <!-- Wazuh blog rule 100102 -->
+  <!-- Unauthorized API access based on role/method -->
+  <rule id="133602" level="10">
+    <if_sid>133600</if_sid>
+    <field name="path">api_access</field>
+    <field name="result.decision.allow">false</field>
+    <field name="result.decision.reason">api_not_authorized</field>
+    <description>[OPA] Unauthorized API call detected: Role or method not allowed.</description>
+    <options>no_full_log</options>
+    <mitre>
+      <id>T1190</id>
+    </mitre>
+  </rule>
+  <!-- Wazuh blog rule 100103 -->
+  <!-- Repeated unauthorized API access attempts by the same user -->
+  <rule id="133603" level="14" frequency="3" timeframe="100">
+    <if_matched_sid>133602</if_matched_sid>
+    <same_field>input.user.role</same_field>
+    <description>[OPA] Repeated unauthorized API calls by the same role detected.</description>
+    <options>no_full_log</options>
+    <mitre>
+      <id>T1190</id>
+    </mitre>
+  </rule>
+  <!-- Wazuh blog rule 100104 -->
+  <!-- Non-admin access to sensitive endpoint detected by OPA -->
+  <rule id="133604" level="12">
+    <if_sid>133600</if_sid>
+    <field name="path">api_access</field>
+    <field name="result.decision.allow">false</field>
+    <field name="result.decision.reason">sensitive_endpoint_blocked</field>
+    <description>[OPA] Non-admin access to sensitive endpoint detected.</description>
+    <options>no_full_log</options>
+    <mitre>
+      <id>T1078</id>
+    </mitre>
+  </rule>
+  <!-- Wazuh blog rule 100105 -->
+  <!-- Access attempt from untrusted device -->
+  <rule id="133605" level="12">
+    <if_sid>133600</if_sid>
+    <field name="path">device_access</field>
+    <field name="result.decision.allow">false</field>
+    <field name="result.decision.reason">device_not_trusted</field>
+    <description>[OPA] Access attempt from untrusted device detected.</description>
+    <options>no_full_log</options>
+    <mitre>
+      <id>T1078</id>
+    </mitre>
+  </rule>
+  <!-- Wazuh blog rule 100106 -->
+  <!-- Access attempt from IP address not in the allow list -->
+  <rule id="133606" level="10">
+    <if_sid>133600</if_sid>
+    <field name="path">ip_allowlist</field>
+    <field name="result.decision.allow">false</field>
+    <field name="result.decision.reason">ip_not_allowed</field>
+    <description>[OPA] Access attempt from IP address not included in the allowed list detected.</description>
+    <options>no_full_log</options>
+  </rule>
+  <!-- Wazuh blog rule 100107 -->
+  <!-- Repeated access attempts from the same disallowed IP -->
+  <rule id="133607" level="14" frequency="3" timeframe="100">
+    <if_matched_sid>133606</if_matched_sid>
+    <same_field>input.ip</same_field>
+    <description>[OPA] Repeated access attempts from the same disallowed IP address detected.</description>
+    <options>no_full_log</options>
+    <mitre>
+      <id>T1078</id>
+    </mitre>
+  </rule>
+</group>
+
+<group name="syscheck,opa_syscheck,">
+  <!-- Wazuh blog rule 100110 -->
+  <rule id="133608" level="7">
+    <if_sid>550</if_sid>
+    <field name="file">/opt/opa/policies/</field>
+    <description>OPA policy modified. Review and validate.</description>
+  </rule>
+  <!-- Wazuh blog rule 100111 -->
+  <rule id="133609" level="7">
+    <if_sid>553</if_sid>
+    <field name="file">/opt/opa/policies/</field>
+    <description>OPA policy deleted. Review and validate.</description>
+  </rule>
+  <!-- Wazuh blog rule 100112 -->
+  <rule id="133610" level="7">
+    <if_sid>554</if_sid>
+    <field name="file">/opt/opa/policies/</field>
+    <description>OPA policy created. Review and validate.</description>
+  </rule>
+</group>
