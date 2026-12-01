@@ -18,13 +18,15 @@ A blog rule was left out when this repository, the private client repository or 
 
 ## Load Order
 
-Wazuh reads rule files in name order and uses the first child rule that matches. The new files load after the `1xxxxx` files and before the `2xxxxx` to `9xxxxx` files, `local_rules.xml` and the private `client_rules.xml`. Every new rule was checked against every later-loading rule that shares its parent, in three ways, on a Wazuh 4.14.11 manager:
+Wazuh reads rule files in name order. When an event matches a rule, Wazuh tries that rule's children with the level-0 children first, then the others from the highest level down, and load order only decides between children of the same level (corrected on 2026-12-01: this section previously said that the first matching child in load order wins). The new files load after the `1xxxxx` files and before the `2xxxxx` to `9xxxxx` files, `local_rules.xml` and the private `client_rules.xml`. Every new rule was checked against every later-loading rule that shares its parent, in three ways, on a Wazuh 4.14.11 manager:
 
 1. **Pairwise.** For each of the 1,280 pairs, test events were generated from each rule's conditions and checked against the other rule.
 2. **Existing rules.** Events built from the conditions of the 147 later-loading rules that share a parent with a new rule were run through the manager.
 3. **New rules.** Three events per new rule (651 in all) were run through the manager.
 
 The second and third tests compare results with the earlier layout, in which the new files loaded last. After the changes below, all 780 events give the same result in both layouts.
+
+Re-check on 2026-12-01. The rule loader used for these tests missed rules that follow a per-rule `<group>` tag, and the tests only covered rules that load after the blog files, although a higher-level blog rule can also take events from a rule in an earlier file. The check was repeated with the corrected tool against all 1,801 existing rules that share a parent with a blog rule, comparing the ruleset with and without the blog files. 1,711 of the 1,715 events that could be generated gave the same result. The other four are DLL files created outside the usual system and application folders, which stock rules 92217 and 92227 reported at level 6 and rule 136004 (Windows privilege escalation) now reports at level 10. See [`SOCFORTRESS_SYNC.md`](SOCFORTRESS_SYNC.md#testing).
 
 - The new rules that repeated an existing detection were removed (listed above). Loaded earlier, they would have replaced the maintained version.
 - The OpenCTI article's catch-all rule for every Sysmon DNS query (blog 100025) was not included. It would have turned every DNS query into an alert ahead of this ruleset's DNS rules.

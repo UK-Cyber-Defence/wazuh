@@ -787,12 +787,7 @@
       <options>no_full_log</options>
    </rule>
 
-  <rule id="900019" level="1">
-      <if_group>sysmon_event_1</if_group>
-      <field name="win.eventdata.image">^C:\\\\Program Files\\\\socfortress\\\\chainsaw\\\\chainsaw.exe$|^C:\\\\Program Files\\\\Git</field>    
-      <description>Exclude Socfortress</description>
-      <options>no_full_log</options>
-   </rule>
+   <!-- Rule 900019 removed 2026-12-01: it used if_group sysmon_event_1, a group no rule carries, so it never fired; rule 890016 has the same logic under sysmon_event1. -->
 
   <rule id="900020" level="1">
       <if_group>chainsaw</if_group>
@@ -801,12 +796,7 @@
       <options>no_full_log</options>
    </rule>
 
-  <rule id="900021" level="1">
-      <if_group>sysmon_event_1</if_group>
-      <field name="win.eventdata.currentDirectory">^C:\\\\Program Files\\\\socfortress\\\\chainsaw\\\\sigma</field>    
-      <description>Exclude Socfortress</description>
-      <options>no_full_log</options>
-   </rule>
+   <!-- Rule 900021 removed 2026-12-01: it used if_group sysmon_event_1, a group no rule carries, so it never fired; rule 890018 has the same logic under sysmon_event1. -->
 
   <rule id="900022" level="1">
       <if_group>sysmon_event7</if_group>

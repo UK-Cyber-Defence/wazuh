@@ -29,8 +29,11 @@
   <prematch>^tasklist: </prematch>
 </decoder>
 
+<!-- Case-sensitive (PCRE2) since 2026-12-01: OS_Match ignores case, so this decoder also claimed the SOCFortress
+     scanner's "wazuh-yara: info: ..." lines, which then ended at level-0 rule 999900 and never reached
+     yara_decoders.xml and rules 200100-200103. -->
 <decoder name="YARA_decoder">
-  <prematch>wazuh-YARA:</prematch>
+  <prematch type="pcre2">^wazuh-YARA:</prematch>
 </decoder>
 
 <decoder name="YARA_child">

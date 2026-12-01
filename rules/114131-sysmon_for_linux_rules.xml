@@ -9,7 +9,7 @@
 <group name="linux,sysmon,">
     <rule id="114131" level="3">
         <decoded_as>sysmon-linux</decoded_as>
-        <field name="system.eventID">.+</field>
+        <field name="system.eventID">\.+</field>
         <description>Sysmon For Linux Event</description>
         <mitre>
          <id>T1204</id>
@@ -114,3 +114,54 @@
 
 </group>
 
+<!--
+  Imported 2026-12-01 (UTC) from socfortress/Wazuh-Rules (MIT), https://github.com/socfortress/Wazuh-Rules, "Sysmon Linux/200150-sysmon_for_linux_rules.xml".
+  Upstream 200200-200202 lower the Wazuh and Zabbix agents' own network, file-create and file-delete events
+  to level 1; renumbered 114139-114141 under this feed's 114133, 114136 and 114138.
+-->
+<group name="linux,sysmon,">
+
+  <!-- Upstream 200200 -->
+  <!--Overrides-->
+  <!--EventID = 3. Discrad events if Image = /var/ossec/bin/wazuh-agentd or Image = /usr/sbin/zabbix_agentd-->
+      <rule id="114139" level="1">
+          <if_sid>114133</if_sid>
+          <field name="eventdata.image">wazuh-agentd$|zabbix_agentd$</field>
+          <description>Sysmon - Event 3: Network connection by $(eventdata.image)</description>
+          <group>sysmon_event3</group>
+          <mitre>
+           <id>T1107</id>
+           <id>T1485</id>
+          </mitre>
+          <options>no_full_log</options>
+      </rule>
+
+  <!-- Upstream 200201 -->
+  <!--EventID = 11. Discrad events if Image = /var/ossec/bin/wazuh-agentd-->
+      <rule id="114140" level="1">
+          <if_sid>114136</if_sid>
+          <field name="eventdata.image">wazuh-agentd$</field>
+          <description>Sysmon - Event 11: FileCreate by $(eventdata.image)</description>
+          <group>sysmon_event_11</group>
+          <mitre>
+           <id>T1107</id>
+           <id>T1485</id>
+          </mitre>
+          <options>no_full_log</options>
+      </rule>
+
+  <!-- Upstream 200202 -->
+  <!--EventID = 23. Discrad events if Image = /var/ossec/bin/wazuh-agentd-->
+      <rule id="114141" level="1">
+          <if_sid>114138</if_sid>
+          <field name="eventdata.image">wazuh-agentd$</field>
+          <description>Sysmon - Event 23: FileDelete (A file delete was detected) by $(eventdata.image)</description>
+          <group>sysmon_event_23</group>
+          <mitre>
+           <id>T1107</id>
+           <id>T1485</id>
+          </mitre>
+          <options>no_full_log</options>
+      </rule>
+
+</group>

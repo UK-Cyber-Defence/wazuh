@@ -112,3 +112,665 @@
     <description>Powershell Information EventLog</description>
   </rule>
 </group>
+
+<!--
+  PowerShell script-block detections, imported 2026-12-01 (UTC) from socfortress/Wazuh-Rules (MIT), https://github.com/socfortress/Wazuh-Rules,
+  "Windows Powershell/100535-win_powershell_rules.xml". Upstream numbers them 100551-100559 and 101300-101349,
+  which collide with rules in this feed, so they are renumbered 101400-101458 in upstream order (each rule
+  names its upstream ID). They are children of stock 91802 (script block events 4104), like 101306.
+  Wazuh tries the children of a rule from the highest level down, so these level-10 rules are tried before
+  101306 (level 3). The not_match_key list check keeps script blocks in the malicious-powershell list on
+  their existing path (91802 -> 101306 -> 101308, level 12).
+-->
+<group name="windows,windows_powershell,">
+
+  <!-- Upstream 100551 -->
+  <rule id="101400" level="10">
+    <if_sid>91802</if_sid>
+    <!-- Skips script blocks in the malicious-powershell list, so that they still reach 101306 and 101308 (level 12). -->
+    <list field="win.eventdata.scriptBlockText" lookup="not_match_key">etc/lists/malicious-powershell</list>
+    <field name="win.eventdata.scriptBlockText" type="pcre2">(?i)\bIEX\b</field>
+    <options>no_full_log</options>
+    <description>Powershell script: IEX execution detected</description>
+    <mitre><id>T1059.001</id></mitre>
+  </rule>
+
+  <!-- Upstream 100552 -->
+  <rule id="101401" level="10">
+    <if_sid>91802</if_sid>
+    <!-- Skips script blocks in the malicious-powershell list, so that they still reach 101306 and 101308 (level 12). -->
+    <list field="win.eventdata.scriptBlockText" lookup="not_match_key">etc/lists/malicious-powershell</list>
+    <field name="win.eventdata.scriptBlockText" type="pcre2">(?i)Invoke-Expression</field>
+    <options>no_full_log</options>
+    <description>Powershell script: Invoke-Expression detected</description>
+    <mitre><id>T1059.001</id></mitre>
+  </rule>
+
+  <!-- Upstream 100553 -->
+  <rule id="101402" level="10">
+    <if_sid>91802</if_sid>
+    <!-- Skips script blocks in the malicious-powershell list, so that they still reach 101306 and 101308 (level 12). -->
+    <list field="win.eventdata.scriptBlockText" lookup="not_match_key">etc/lists/malicious-powershell</list>
+    <field name="win.eventdata.scriptBlockText" type="pcre2">(?i)Invoke-WebRequest</field>
+    <options>no_full_log</options>
+    <description>Powershell script: Invoke-WebRequest detected</description>
+    <mitre><id>T1105</id></mitre>
+  </rule>
+
+  <!-- Upstream 100554 -->
+  <rule id="101403" level="10">
+    <if_sid>91802</if_sid>
+    <!-- Skips script blocks in the malicious-powershell list, so that they still reach 101306 and 101308 (level 12). -->
+    <list field="win.eventdata.scriptBlockText" lookup="not_match_key">etc/lists/malicious-powershell</list>
+    <field name="win.eventdata.scriptBlockText" type="pcre2">(?i)\biwr\b</field>
+    <options>no_full_log</options>
+    <description>Powershell script: iwr alias detected</description>
+    <mitre><id>T1105</id></mitre>
+  </rule>
+
+  <!-- Upstream 100555 -->
+  <rule id="101404" level="10">
+    <if_sid>91802</if_sid>
+    <!-- Skips script blocks in the malicious-powershell list, so that they still reach 101306 and 101308 (level 12). -->
+    <list field="win.eventdata.scriptBlockText" lookup="not_match_key">etc/lists/malicious-powershell</list>
+    <field name="win.eventdata.scriptBlockText" type="pcre2">(?i)Start-BitsTransfer</field>
+    <options>no_full_log</options>
+    <description>Powershell script: Start-BitsTransfer detected (BITS job abuse)</description>
+    <mitre><id>T1197</id></mitre>
+  </rule>
+
+  <!-- Upstream 100556 -->
+  <rule id="101405" level="10">
+    <if_sid>91802</if_sid>
+    <!-- Skips script blocks in the malicious-powershell list, so that they still reach 101306 and 101308 (level 12). -->
+    <list field="win.eventdata.scriptBlockText" lookup="not_match_key">etc/lists/malicious-powershell</list>
+    <field name="win.eventdata.scriptBlockText" type="pcre2">(?i)New-Object\s+(System\.)?Net\.WebClient</field>
+    <options>no_full_log</options>
+    <description>Powershell script: Net.WebClient object creation detected</description>
+    <mitre><id>T1105</id></mitre>
+  </rule>
+
+  <!-- Upstream 100557 -->
+  <rule id="101406" level="10">
+    <if_sid>91802</if_sid>
+    <!-- Skips script blocks in the malicious-powershell list, so that they still reach 101306 and 101308 (level 12). -->
+    <list field="win.eventdata.scriptBlockText" lookup="not_match_key">etc/lists/malicious-powershell</list>
+    <field name="win.eventdata.scriptBlockText" type="pcre2">(?i)(DownloadString|DownloadFile|DownloadData)</field>
+    <options>no_full_log</options>
+    <description>Powershell script: Download method detected</description>
+    <mitre><id>T1105</id></mitre>
+  </rule>
+
+  <!-- Upstream 100558 -->
+  <rule id="101407" level="10">
+    <if_sid>91802</if_sid>
+    <!-- Skips script blocks in the malicious-powershell list, so that they still reach 101306 and 101308 (level 12). -->
+    <list field="win.eventdata.scriptBlockText" lookup="not_match_key">etc/lists/malicious-powershell</list>
+    <field name="win.eventdata.scriptBlockText" type="pcre2">(?i)FromBase64String</field>
+    <options>no_full_log</options>
+    <description>Powershell script: FromBase64String detected</description>
+    <mitre><id>T1027</id></mitre>
+  </rule>
+
+  <!-- Upstream 100559 -->
+  <rule id="101408" level="10">
+    <if_sid>91802</if_sid>
+    <!-- Skips script blocks in the malicious-powershell list, so that they still reach 101306 and 101308 (level 12). -->
+    <list field="win.eventdata.scriptBlockText" lookup="not_match_key">etc/lists/malicious-powershell</list>
+    <field name="win.eventdata.scriptBlockText" type="pcre2">(?i)powershell(\.exe)?\s+-enc</field>
+    <options>no_full_log</options>
+    <description>Powershell script: Encoded command flag detected</description>
+    <mitre><id>T1027</id></mitre>
+  </rule>
+
+  <!-- Upstream 101300 -->
+  <rule id="101409" level="10">
+    <if_sid>91802</if_sid>
+    <!-- Skips script blocks in the malicious-powershell list, so that they still reach 101306 and 101308 (level 12). -->
+    <list field="win.eventdata.scriptBlockText" lookup="not_match_key">etc/lists/malicious-powershell</list>
+    <field name="win.eventdata.scriptBlockText" type="pcre2">(?i)gnirtS46esaBmorF</field>
+    <options>no_full_log</options>
+    <description>Powershell script: Reversed FromBase64String detected (obfuscation)</description>
+    <mitre><id>T1027</id></mitre>
+  </rule>
+
+  <!-- Upstream 101301 -->
+  <rule id="101410" level="10">
+    <if_sid>91802</if_sid>
+    <!-- Skips script blocks in the malicious-powershell list, so that they still reach 101306 and 101308 (level 12). -->
+    <list field="win.eventdata.scriptBlockText" lookup="not_match_key">etc/lists/malicious-powershell</list>
+    <field name="win.eventdata.scriptBlockText" type="pcre2">(?i)(Set-ExecutionPolicy\s+Bypass|-ExecutionPolicy\s+Bypass)</field>
+    <options>no_full_log</options>
+    <description>Powershell script: ExecutionPolicy Bypass detected</description>
+    <mitre><id>T1059.001</id></mitre>
+  </rule>
+
+  <!-- Upstream 101302 -->
+  <rule id="101411" level="10">
+    <if_sid>91802</if_sid>
+    <!-- Skips script blocks in the malicious-powershell list, so that they still reach 101306 and 101308 (level 12). -->
+    <list field="win.eventdata.scriptBlockText" lookup="not_match_key">etc/lists/malicious-powershell</list>
+    <field name="win.eventdata.scriptBlockText" type="pcre2">(?i)mimikatz</field>
+    <options>no_full_log</options>
+    <description>Powershell script: Mimikatz keyword detected</description>
+    <mitre><id>T1003.001</id></mitre>
+  </rule>
+
+  <!-- Upstream 101303 -->
+  <rule id="101412" level="10">
+    <if_sid>91802</if_sid>
+    <!-- Skips script blocks in the malicious-powershell list, so that they still reach 101306 and 101308 (level 12). -->
+    <list field="win.eventdata.scriptBlockText" lookup="not_match_key">etc/lists/malicious-powershell</list>
+    <field name="win.eventdata.scriptBlockText" type="pcre2">(?i)SEKURLSA</field>
+    <options>no_full_log</options>
+    <description>Powershell script: SEKURLSA (Mimikatz module) detected</description>
+    <mitre><id>T1003.001</id></mitre>
+  </rule>
+
+  <!-- Upstream 101304 -->
+  <rule id="101413" level="10">
+    <if_sid>91802</if_sid>
+    <!-- Skips script blocks in the malicious-powershell list, so that they still reach 101306 and 101308 (level 12). -->
+    <list field="win.eventdata.scriptBlockText" lookup="not_match_key">etc/lists/malicious-powershell</list>
+    <field name="win.eventdata.scriptBlockText" type="pcre2">(?i)kerberos::(ptt|golden)</field>
+    <options>no_full_log</options>
+    <description>Powershell script: Kerberos ticket manipulation detected</description>
+    <mitre><id>T1550.003</id></mitre>
+  </rule>
+
+  <!-- Upstream 101305 -->
+  <rule id="101414" level="10">
+    <if_sid>91802</if_sid>
+    <!-- Skips script blocks in the malicious-powershell list, so that they still reach 101306 and 101308 (level 12). -->
+    <list field="win.eventdata.scriptBlockText" lookup="not_match_key">etc/lists/malicious-powershell</list>
+    <field name="win.eventdata.scriptBlockText" type="pcre2">(?i)(Get-PassHash|LSASecret|Get-VaultCredential|-dumpcr)</field>
+    <options>no_full_log</options>
+    <description>Powershell script: Credential dumping cmdlet detected</description>
+    <mitre><id>T1003</id></mitre>
+  </rule>
+
+  <!-- Upstream 101306 -->
+  <rule id="101415" level="10">
+    <if_sid>91802</if_sid>
+    <!-- Skips script blocks in the malicious-powershell list, so that they still reach 101306 and 101308 (level 12). -->
+    <list field="win.eventdata.scriptBlockText" lookup="not_match_key">etc/lists/malicious-powershell</list>
+    <field name="win.eventdata.scriptBlockText" type="pcre2">(?i)Get-GPPPassword</field>
+    <options>no_full_log</options>
+    <description>Powershell script: GPP Password extraction detected</description>
+    <mitre><id>T1552.006</id></mitre>
+  </rule>
+
+  <!-- Upstream 101307 -->
+  <rule id="101416" level="10">
+    <if_sid>91802</if_sid>
+    <!-- Skips script blocks in the malicious-powershell list, so that they still reach 101306 and 101308 (level 12). -->
+    <list field="win.eventdata.scriptBlockText" lookup="not_match_key">etc/lists/malicious-powershell</list>
+    <field name="win.eventdata.scriptBlockText" type="pcre2">(?i)Invoke-(Shellcode|ReflectivePEInjection|DllInjection|PSInject)</field>
+    <options>no_full_log</options>
+    <description>Powershell script: Code injection cmdlet detected</description>
+    <mitre><id>T1055</id></mitre>
+  </rule>
+
+  <!-- Upstream 101308 -->
+  <rule id="101417" level="10">
+    <if_sid>91802</if_sid>
+    <!-- Skips script blocks in the malicious-powershell list, so that they still reach 101306 and 101308 (level 12). -->
+    <list field="win.eventdata.scriptBlockText" lookup="not_match_key">etc/lists/malicious-powershell</list>
+    <field name="win.eventdata.scriptBlockText" type="pcre2">(?i)Invoke-(DCSync|Mimikittenz|PowerDump|NinjaCopy|CredentialInjection)</field>
+    <options>no_full_log</options>
+    <description>Powershell script: Credential theft cmdlet detected</description>
+    <mitre><id>T1003</id></mitre>
+  </rule>
+
+  <!-- Upstream 101309 -->
+  <rule id="101418" level="10">
+    <if_sid>91802</if_sid>
+    <!-- Skips script blocks in the malicious-powershell list, so that they still reach 101306 and 101308 (level 12). -->
+    <list field="win.eventdata.scriptBlockText" lookup="not_match_key">etc/lists/malicious-powershell</list>
+    <field name="win.eventdata.scriptBlockText" type="pcre2">(?i)Invoke-(BypassUAC|PsUaCme|WScriptBypassUAC)</field>
+    <options>no_full_log</options>
+    <description>Powershell script: UAC bypass cmdlet detected</description>
+    <mitre><id>T1548.002</id></mitre>
+  </rule>
+
+  <!-- Upstream 101310 -->
+  <rule id="101419" level="10">
+    <if_sid>91802</if_sid>
+    <!-- Skips script blocks in the malicious-powershell list, so that they still reach 101306 and 101308 (level 12). -->
+    <list field="win.eventdata.scriptBlockText" lookup="not_match_key">etc/lists/malicious-powershell</list>
+    <field name="win.eventdata.scriptBlockText" type="pcre2">(?i)Invoke-(PsExec|WinEnum|SMBScanner|ARPScan|PortScan)</field>
+    <options>no_full_log</options>
+    <description>Powershell script: Lateral movement/recon cmdlet detected</description>
+    <mitre><id>T1021</id></mitre>
+  </rule>
+
+  <!-- Upstream 101311 -->
+  <rule id="101420" level="10">
+    <if_sid>91802</if_sid>
+    <!-- Skips script blocks in the malicious-powershell list, so that they still reach 101306 and 101308 (level 12). -->
+    <list field="win.eventdata.scriptBlockText" lookup="not_match_key">etc/lists/malicious-powershell</list>
+    <field name="win.eventdata.scriptBlockText" type="pcre2">(?i)Invoke-(Inveigh|InveighRelay|PowerShellTCP|PoshRat)</field>
+    <options>no_full_log</options>
+    <description>Powershell script: Network attack/C2 cmdlet detected</description>
+    <mitre><id>T1557</id></mitre>
+  </rule>
+
+  <!-- Upstream 101312 -->
+  <rule id="101421" level="10">
+    <if_sid>91802</if_sid>
+    <!-- Skips script blocks in the malicious-powershell list, so that they still reach 101306 and 101308 (level 12). -->
+    <list field="win.eventdata.scriptBlockText" lookup="not_match_key">etc/lists/malicious-powershell</list>
+    <field name="win.eventdata.scriptBlockText" type="pcre2">(?i)Invoke-(AllChecks|UserHunter|BackdoorLNK|ShellCommand)</field>
+    <options>no_full_log</options>
+    <description>Powershell script: Post-exploitation cmdlet detected</description>
+    <mitre><id>T1059.001</id></mitre>
+  </rule>
+
+  <!-- Upstream 101313 -->
+  <rule id="101422" level="10">
+    <if_sid>91802</if_sid>
+    <!-- Skips script blocks in the malicious-powershell list, so that they still reach 101306 and 101308 (level 12). -->
+    <list field="win.eventdata.scriptBlockText" lookup="not_match_key">etc/lists/malicious-powershell</list>
+    <field name="win.eventdata.scriptBlockText" type="pcre2">(?i)(PowerView|PowerUp|PowerBreach|nishang)</field>
+    <options>no_full_log</options>
+    <description>Powershell script: Offensive framework keyword detected</description>
+    <mitre><id>T1059.001</id></mitre>
+  </rule>
+
+  <!-- Upstream 101314 -->
+  <rule id="101423" level="10">
+    <if_sid>91802</if_sid>
+    <!-- Skips script blocks in the malicious-powershell list, so that they still reach 101306 and 101308 (level 12). -->
+    <list field="win.eventdata.scriptBlockText" lookup="not_match_key">etc/lists/malicious-powershell</list>
+    <field name="win.eventdata.scriptBlockText" type="pcre2">(?i)AmsiBypass</field>
+    <options>no_full_log</options>
+    <description>Powershell script: AMSI bypass attempt detected</description>
+    <mitre><id>T1562.001</id></mitre>
+  </rule>
+
+  <!-- Upstream 101315 -->
+  <rule id="101424" level="10">
+    <if_sid>91802</if_sid>
+    <!-- Skips script blocks in the malicious-powershell list, so that they still reach 101306 and 101308 (level 12). -->
+    <list field="win.eventdata.scriptBlockText" lookup="not_match_key">etc/lists/malicious-powershell</list>
+    <field name="win.eventdata.scriptBlockText" type="pcre2">(?i)Get-(ChromeDump|FoxDump|ClipboardContents|Keystrokes)</field>
+    <options>no_full_log</options>
+    <description>Powershell script: Browser/input data theft cmdlet detected</description>
+    <mitre><id>T1555.003</id></mitre>
+  </rule>
+
+  <!-- Upstream 101316 -->
+  <rule id="101425" level="10">
+    <if_sid>91802</if_sid>
+    <!-- Skips script blocks in the malicious-powershell list, so that they still reach 101306 and 101308 (level 12). -->
+    <list field="win.eventdata.scriptBlockText" lookup="not_match_key">etc/lists/malicious-powershell</list>
+    <field name="win.eventdata.scriptBlockText" type="pcre2">(?i)Get-(Screenshot|TimedScreenshot)</field>
+    <options>no_full_log</options>
+    <description>Powershell script: Screen capture cmdlet detected</description>
+    <mitre><id>T1113</id></mitre>
+  </rule>
+
+  <!-- Upstream 101317 -->
+  <rule id="101426" level="10">
+    <if_sid>91802</if_sid>
+    <!-- Skips script blocks in the malicious-powershell list, so that they still reach 101306 and 101308 (level 12). -->
+    <list field="win.eventdata.scriptBlockText" lookup="not_match_key">etc/lists/malicious-powershell</list>
+    <field name="win.eventdata.scriptBlockText" type="pcre2">(?i)(VolumeShadowCopyTools|copy-vss)</field>
+    <options>no_full_log</options>
+    <description>Powershell script: Volume Shadow Copy access detected</description>
+    <mitre><id>T1003.003</id></mitre>
+  </rule>
+
+  <!-- Upstream 101318 -->
+  <rule id="101427" level="10">
+    <if_sid>91802</if_sid>
+    <!-- Skips script blocks in the malicious-powershell list, so that they still reach 101306 and 101308 (level 12). -->
+    <list field="win.eventdata.scriptBlockText" lookup="not_match_key">etc/lists/malicious-powershell</list>
+    <field name="win.eventdata.scriptBlockText" type="pcre2">(?i)(get-netdomaintrust|get-netforesttrust|get-addomain|get-adgroupmember|get-domainuser)</field>
+    <options>no_full_log</options>
+    <description>Powershell script: Active Directory enumeration detected</description>
+    <mitre><id>T1087.002</id></mitre>
+  </rule>
+
+  <!-- Upstream 101319 -->
+  <rule id="101428" level="10">
+    <if_sid>91802</if_sid>
+    <!-- Skips script blocks in the malicious-powershell list, so that they still reach 101306 and 101308 (level 12). -->
+    <list field="win.eventdata.scriptBlockText" lookup="not_match_key">etc/lists/malicious-powershell</list>
+    <field name="win.eventdata.scriptBlockText" type="pcre2">(?i)get-localgroup</field>
+    <options>no_full_log</options>
+    <description>Powershell script: Local group enumeration detected</description>
+    <mitre><id>T1069.001</id></mitre>
+  </rule>
+
+  <!-- Upstream 101320 -->
+  <rule id="101429" level="10">
+    <if_sid>91802</if_sid>
+    <!-- Skips script blocks in the malicious-powershell list, so that they still reach 101306 and 101308 (level 12). -->
+    <list field="win.eventdata.scriptBlockText" lookup="not_match_key">etc/lists/malicious-powershell</list>
+    <field name="win.eventdata.scriptBlockText" type="pcre2">(?i)CreateInstance\([^)]*GetTypeFromCLSID</field>
+    <options>no_full_log</options>
+    <description>Powershell script: COM CLSID object execution detected</description>
+    <mitre><id>T1546.015</id></mitre>
+  </rule>
+
+  <!-- Upstream 101321 -->
+  <rule id="101430" level="10">
+    <if_sid>91802</if_sid>
+    <!-- Skips script blocks in the malicious-powershell list, so that they still reach 101306 and 101308 (level 12). -->
+    <list field="win.eventdata.scriptBlockText" lookup="not_match_key">etc/lists/malicious-powershell</list>
+    <field name="win.eventdata.scriptBlockText" type="pcre2">(?i)Software\\Classes\\CLSID\\.*InProcServer32</field>
+    <options>no_full_log</options>
+    <description>Powershell script: COM InProcServer32 hijacking detected</description>
+    <mitre><id>T1546.015</id></mitre>
+  </rule>
+
+  <!-- Upstream 101322 -->
+  <rule id="101431" level="10">
+    <if_sid>91802</if_sid>
+    <!-- Skips script blocks in the malicious-powershell list, so that they still reach 101306 and 101308 (level 12). -->
+    <list field="win.eventdata.scriptBlockText" lookup="not_match_key">etc/lists/malicious-powershell</list>
+    <field name="win.eventdata.scriptBlockText" type="pcre2">(?i)(Add-Persistence|Add-RegBackdoor|Add-ScrnSaveBackdoor|Install-SSP)</field>
+    <options>no_full_log</options>
+    <description>Powershell script: Persistence mechanism cmdlet detected</description>
+    <mitre><id>T1547</id></mitre>
+  </rule>
+
+  <!-- Upstream 101323 -->
+  <rule id="101432" level="10">
+    <if_sid>91802</if_sid>
+    <!-- Skips script blocks in the malicious-powershell list, so that they still reach 101306 and 101308 (level 12). -->
+    <list field="win.eventdata.scriptBlockText" lookup="not_match_key">etc/lists/malicious-powershell</list>
+    <field name="win.eventdata.scriptBlockText" type="pcre2">(?i)Enable-PSRemoting</field>
+    <options>no_full_log</options>
+    <description>Powershell script: Enable-PSRemoting detected</description>
+    <mitre><id>T1059.001</id></mitre>
+  </rule>
+
+  <!-- Upstream 101324 -->
+  <rule id="101433" level="10">
+    <if_sid>91802</if_sid>
+    <!-- Skips script blocks in the malicious-powershell list, so that they still reach 101306 and 101308 (level 12). -->
+    <list field="win.eventdata.scriptBlockText" lookup="not_match_key">etc/lists/malicious-powershell</list>
+    <field name="win.eventdata.scriptBlockText" type="pcre2">(?i)Invoke-Command</field>
+    <options>no_full_log</options>
+    <description>Powershell script: Invoke-Command (remote execution) detected</description>
+    <mitre><id>T1059.001</id></mitre>
+  </rule>
+
+  <!-- Upstream 101325 -->
+  <rule id="101434" level="10">
+    <if_sid>91802</if_sid>
+    <!-- Skips script blocks in the malicious-powershell list, so that they still reach 101306 and 101308 (level 12). -->
+    <list field="win.eventdata.scriptBlockText" lookup="not_match_key">etc/lists/malicious-powershell</list>
+    <field name="win.eventdata.scriptBlockText" type="pcre2">(?i)(WMIMethod|RemoteWMI|PowerShellWmi|wmicommand)</field>
+    <options>no_full_log</options>
+    <description>Powershell script: WMI-based remote execution detected</description>
+    <mitre><id>T1047</id></mitre>
+  </rule>
+
+  <!-- Upstream 101326 -->
+  <rule id="101435" level="10">
+    <if_sid>91802</if_sid>
+    <!-- Skips script blocks in the malicious-powershell list, so that they still reach 101306 and 101308 (level 12). -->
+    <list field="win.eventdata.scriptBlockText" lookup="not_match_key">etc/lists/malicious-powershell</list>
+    <field name="win.eventdata.scriptBlockText" type="pcre2">(?i)(Invoke-CIMMethod|New-CimSession)</field>
+    <options>no_full_log</options>
+    <description>Powershell script: CIM method/session detected (lateral movement)</description>
+    <mitre><id>T1047</id></mitre>
+  </rule>
+
+  <!-- Upstream 101327 -->
+  <rule id="101436" level="10">
+    <if_sid>91802</if_sid>
+    <!-- Skips script blocks in the malicious-powershell list, so that they still reach 101306 and 101308 (level 12). -->
+    <list field="win.eventdata.scriptBlockText" lookup="not_match_key">etc/lists/malicious-powershell</list>
+    <field name="win.eventdata.scriptBlockText" type="pcre2">(?i)Invoke-WmiExec</field>
+    <options>no_full_log</options>
+    <description>Powershell script: Invoke-WmiExec detected (pass-the-hash)</description>
+    <mitre><id>T1047</id></mitre>
+  </rule>
+
+  <!-- Upstream 101328 -->
+  <rule id="101437" level="10">
+    <if_sid>91802</if_sid>
+    <!-- Skips script blocks in the malicious-powershell list, so that they still reach 101306 and 101308 (level 12). -->
+    <list field="win.eventdata.scriptBlockText" lookup="not_match_key">etc/lists/malicious-powershell</list>
+    <field name="win.eventdata.scriptBlockText" type="pcre2">(?i)WSMan:\\localhost\\Client\\TrustedHosts</field>
+    <options>no_full_log</options>
+    <description>Powershell script: TrustedHosts modification detected (DarkGate)</description>
+    <mitre><id>T1021.006</id></mitre>
+  </rule>
+
+  <!-- Upstream 101329 -->
+  <rule id="101438" level="10">
+    <if_sid>91802</if_sid>
+    <!-- Skips script blocks in the malicious-powershell list, so that they still reach 101306 and 101308 (level 12). -->
+    <list field="win.eventdata.scriptBlockText" lookup="not_match_key">etc/lists/malicious-powershell</list>
+    <field name="win.eventdata.scriptBlockText" type="pcre2">(?i)(GZipStream|::Decompress|IO\.Compression)</field>
+    <options>no_full_log</options>
+    <description>Powershell script: Compression/decompression detected (payload staging)</description>
+    <mitre><id>T1027</id></mitre>
+  </rule>
+
+  <!-- Upstream 101330 -->
+  <rule id="101439" level="10">
+    <if_sid>91802</if_sid>
+    <!-- Skips script blocks in the malicious-powershell list, so that they still reach 101306 and 101308 (level 12). -->
+    <list field="win.eventdata.scriptBlockText" lookup="not_match_key">etc/lists/malicious-powershell</list>
+    <field name="win.eventdata.scriptBlockText" type="pcre2">(?i)IO\.StreamReader</field>
+    <options>no_full_log</options>
+    <description>Powershell script: StreamReader usage detected (stream data processing)</description>
+    <mitre><id>T1059.001</id></mitre>
+  </rule>
+
+  <!-- Upstream 101331 -->
+  <rule id="101440" level="10">
+    <if_sid>91802</if_sid>
+    <!-- Skips script blocks in the malicious-powershell list, so that they still reach 101306 and 101308 (level 12). -->
+    <list field="win.eventdata.scriptBlockText" lookup="not_match_key">etc/lists/malicious-powershell</list>
+    <field name="win.eventdata.scriptBlockText" type="pcre2">(?i)IO\.MemoryStream</field>
+    <options>no_full_log</options>
+    <description>Powershell script: MemoryStream usage detected (in-memory execution)</description>
+    <mitre><id>T1059.001</id></mitre>
+  </rule>
+
+  <!-- Upstream 101332 -->
+  <rule id="101441" level="10">
+    <if_sid>91802</if_sid>
+    <!-- Skips script blocks in the malicious-powershell list, so that they still reach 101306 and 101308 (level 12). -->
+    <list field="win.eventdata.scriptBlockText" lookup="not_match_key">etc/lists/malicious-powershell</list>
+    <field name="win.eventdata.scriptBlockText" type="pcre2">(?i)(Reflection\.Assembly\]::Load|Reflection\.Assembly\.Load|UnsafeLoadFrom|\.LoadFrom\(|\.LoadModule\(|\.LoadWithPartialName|ReflectionOnlyLoad)</field>
+    <options>no_full_log</options>
+    <description>Powershell script: .NET Assembly reflection loading detected (Empire/Cobalt Strike)</description>
+    <mitre><id>T1059.001</id></mitre>
+  </rule>
+
+  <!-- Upstream 101333 -->
+  <rule id="101442" level="10">
+    <if_sid>91802</if_sid>
+    <!-- Skips script blocks in the malicious-powershell list, so that they still reach 101306 and 101308 (level 12). -->
+    <list field="win.eventdata.scriptBlockText" lookup="not_match_key">etc/lists/malicious-powershell</list>
+    <field name="win.eventdata.scriptBlockText" type="pcre2">(?i)AssemblyBuilderAccess</field>
+    <options>no_full_log</options>
+    <description>Powershell script: Dynamic assembly building detected</description>
+    <mitre><id>T1620</id></mitre>
+  </rule>
+
+  <!-- Upstream 101334 -->
+  <rule id="101443" level="10">
+    <if_sid>91802</if_sid>
+    <!-- Skips script blocks in the malicious-powershell list, so that they still reach 101306 and 101308 (level 12). -->
+    <list field="win.eventdata.scriptBlockText" lookup="not_match_key">etc/lists/malicious-powershell</list>
+    <field name="win.eventdata.scriptBlockText" type="pcre2">(?i)GetProcAddress</field>
+    <options>no_full_log</options>
+    <description>Powershell script: GetProcAddress API call detected (fileless injection)</description>
+    <mitre><id>T1055</id></mitre>
+  </rule>
+
+  <!-- Upstream 101335 -->
+  <rule id="101444" level="10">
+    <if_sid>91802</if_sid>
+    <!-- Skips script blocks in the malicious-powershell list, so that they still reach 101306 and 101308 (level 12). -->
+    <list field="win.eventdata.scriptBlockText" lookup="not_match_key">etc/lists/malicious-powershell</list>
+    <field name="win.eventdata.scriptBlockText" type="pcre2">(?i)DisableRealtimeMonitoring</field>
+    <options>no_full_log</options>
+    <description>Powershell script: Attempt to disable Defender real-time monitoring</description>
+    <mitre><id>T1562.001</id></mitre>
+  </rule>
+
+  <!-- Upstream 101336 -->
+  <rule id="101445" level="10">
+    <if_sid>91802</if_sid>
+    <!-- Skips script blocks in the malicious-powershell list, so that they still reach 101306 and 101308 (level 12). -->
+    <list field="win.eventdata.scriptBlockText" lookup="not_match_key">etc/lists/malicious-powershell</list>
+    <field name="win.eventdata.scriptBlockText" type="pcre2">(?i)Set-MpPreference.*(Disable|PUAProtection|CloudBlockLevel)</field>
+    <options>no_full_log</options>
+    <description>Powershell script: Windows Defender configuration tampering detected</description>
+    <mitre><id>T1562.001</id></mitre>
+  </rule>
+
+  <!-- Upstream 101337 -->
+  <rule id="101446" level="10">
+    <if_sid>91802</if_sid>
+    <!-- Skips script blocks in the malicious-powershell list, so that they still reach 101306 and 101308 (level 12). -->
+    <list field="win.eventdata.scriptBlockText" lookup="not_match_key">etc/lists/malicious-powershell</list>
+    <field name="win.eventdata.scriptBlockText" type="pcre2">(?i)(Add-MpPreference|Set-MpPreference).*-exclusion</field>
+    <options>no_full_log</options>
+    <description>Powershell script: Windows Defender exclusion being added (AV evasion)</description>
+    <mitre><id>T1562.001</id></mitre>
+  </rule>
+
+  <!-- Upstream 101338 -->
+  <rule id="101447" level="10">
+    <if_sid>91802</if_sid>
+    <!-- Skips script blocks in the malicious-powershell list, so that they still reach 101306 and 101308 (level 12). -->
+    <list field="win.eventdata.scriptBlockText" lookup="not_match_key">etc/lists/malicious-powershell</list>
+    <field name="win.eventdata.scriptBlockText" type="pcre2">(?i)rmdir.*Microsoft\\Windows Defender</field>
+    <options>no_full_log</options>
+    <description>Powershell script: Attempt to remove Windows Defender directory (WhisperGate)</description>
+    <mitre><id>T1562.001</id></mitre>
+  </rule>
+
+  <!-- Upstream 101339 -->
+  <rule id="101448" level="10">
+    <if_sid>91802</if_sid>
+    <!-- Skips script blocks in the malicious-powershell list, so that they still reach 101306 and 101308 (level 12). -->
+    <list field="win.eventdata.scriptBlockText" lookup="not_match_key">etc/lists/malicious-powershell</list>
+    <field name="win.eventdata.scriptBlockText" type="pcre2">(?i)(shellcode|injection|backdoor)</field>
+    <options>no_full_log</options>
+    <description>Powershell script: Suspicious keyword (shellcode/injection/backdoor)</description>
+    <mitre><id>T1055</id></mitre>
+  </rule>
+
+  <!-- Upstream 101340 -->
+  <rule id="101449" level="10">
+    <if_sid>91802</if_sid>
+    <!-- Skips script blocks in the malicious-powershell list, so that they still reach 101306 and 101308 (level 12). -->
+    <list field="win.eventdata.scriptBlockText" lookup="not_match_key">etc/lists/malicious-powershell</list>
+    <field name="win.eventdata.scriptBlockText" type="pcre2">(?i)(comsvcs|lsass|rundll32)</field>
+    <options>no_full_log</options>
+    <description>Powershell script: Suspicious process/DLL reference detected</description>
+    <mitre><id>T1003.001</id></mitre>
+  </rule>
+
+  <!-- Upstream 101341 -->
+  <rule id="101450" level="10">
+    <if_sid>91802</if_sid>
+    <!-- Skips script blocks in the malicious-powershell list, so that they still reach 101306 and 101308 (level 12). -->
+    <list field="win.eventdata.scriptBlockText" lookup="not_match_key">etc/lists/malicious-powershell</list>
+    <field name="win.eventdata.scriptBlockText" type="pcre2">(?i)(ngrok|beacon|Rc4ByteStream|BackupPrivilege)</field>
+    <options>no_full_log</options>
+    <description>Powershell script: C2/exploitation keyword detected</description>
+    <mitre><id>T1059.001</id></mitre>
+  </rule>
+
+  <!-- Upstream 101342 -->
+  <rule id="101451" level="10">
+    <if_sid>91802</if_sid>
+    <!-- Skips script blocks in the malicious-powershell list, so that they still reach 101306 and 101308 (level 12). -->
+    <list field="win.eventdata.scriptBlockText" lookup="not_match_key">etc/lists/malicious-powershell</list>
+    <field name="win.eventdata.scriptBlockText" type="pcre2">(?i)(socket|xmlhttp|internetexplorer\.application)</field>
+    <options>no_full_log</options>
+    <description>Powershell script: Network object creation detected</description>
+    <mitre><id>T1071.001</id></mitre>
+  </rule>
+
+  <!-- Upstream 101343 -->
+  <rule id="101452" level="10">
+    <if_sid>91802</if_sid>
+    <!-- Skips script blocks in the malicious-powershell list, so that they still reach 101306 and 101308 (level 12). -->
+    <list field="win.eventdata.scriptBlockText" lookup="not_match_key">etc/lists/malicious-powershell</list>
+    <field name="win.eventdata.scriptBlockText" type="pcre2">(?i)syswow64</field>
+    <options>no_full_log</options>
+    <description>Powershell script: SysWOW64 reference detected (32-bit evasion)</description>
+    <mitre><id>T1059.001</id></mitre>
+  </rule>
+
+  <!-- Upstream 101344 -->
+  <rule id="101453" level="10">
+    <if_sid>91802</if_sid>
+    <!-- Skips script blocks in the malicious-powershell list, so that they still reach 101306 and 101308 (level 12). -->
+    <list field="win.eventdata.scriptBlockText" lookup="not_match_key">etc/lists/malicious-powershell</list>
+    <field name="win.eventdata.scriptBlockText" type="pcre2">(?i)\x24doit</field>
+    <options>no_full_log</options>
+    <description>Powershell script: doit variable detected (exploit scripts)</description>
+    <mitre><id>T1059.001</id></mitre>
+  </rule>
+
+  <!-- Upstream 101345 -->
+  <rule id="101454" level="10">
+    <if_sid>91802</if_sid>
+    <!-- Skips script blocks in the malicious-powershell list, so that they still reach 101306 and 101308 (level 12). -->
+    <list field="win.eventdata.scriptBlockText" lookup="not_match_key">etc/lists/malicious-powershell</list>
+    <field name="win.eventdata.scriptBlockText" type="pcre2">(?i)Enable-WindowsOptionalFeature.*SMB1Protocol</field>
+    <options>no_full_log</options>
+    <description>Powershell script: SMB1Protocol feature being enabled (ransomware lateral movement)</description>
+    <mitre><id>T1027.005</id></mitre>
+  </rule>
+
+  <!-- Upstream 101346 -->
+  <rule id="101455" level="10">
+    <if_sid>91802</if_sid>
+    <!-- Skips script blocks in the malicious-powershell list, so that they still reach 101306 and 101308 (level 12). -->
+    <list field="win.eventdata.scriptBlockText" lookup="not_match_key">etc/lists/malicious-powershell</list>
+    <field name="win.eventdata.scriptBlockText" type="pcre2">(?i)MSF\.Powershell</field>
+    <options>no_full_log</options>
+    <description>Powershell script: Metasploit Meterpreter module detected</description>
+    <mitre><id>T1059.001</id></mitre>
+  </rule>
+
+  <!-- Upstream 101347 -->
+  <rule id="101456" level="10">
+    <if_sid>91802</if_sid>
+    <!-- Skips script blocks in the malicious-powershell list, so that they still reach 101306 and 101308 (level 12). -->
+    <list field="win.eventdata.scriptBlockText" lookup="not_match_key">etc/lists/malicious-powershell</list>
+    <field name="win.eventdata.scriptBlockText" type="pcre2">(?i)(system\.net\.webclient|system\.net\.webrequest).*IO\.MemoryStream</field>
+    <options>no_full_log</options>
+    <description>Powershell script: Web download to memory stream (fileless malware staging)</description>
+    <mitre><id>T1027.011</id></mitre>
+  </rule>
+
+  <!-- Upstream 101348 -->
+  <rule id="101457" level="10">
+    <if_sid>91802</if_sid>
+    <!-- Skips script blocks in the malicious-powershell list, so that they still reach 101306 and 101308 (level 12). -->
+    <list field="win.eventdata.scriptBlockText" lookup="not_match_key">etc/lists/malicious-powershell</list>
+    <field name="win.eventdata.scriptBlockText" type="pcre2">(?i)(start-service|stop-service)</field>
+    <options>no_full_log</options>
+    <description>Powershell script: Service start/stop command detected</description>
+    <mitre><id>T1059.001</id></mitre>
+  </rule>
+
+  <!-- Upstream 101349 -->
+  <rule id="101458" level="10">
+    <if_sid>91802</if_sid>
+    <!-- Skips script blocks in the malicious-powershell list, so that they still reach 101306 and 101308 (level 12). -->
+    <list field="win.eventdata.scriptBlockText" lookup="not_match_key">etc/lists/malicious-powershell</list>
+    <field name="win.eventdata.scriptBlockText" type="pcre2">(?i)(-version\s+2|powershell\s+-version)</field>
+    <options>no_full_log</options>
+    <description>Powershell script: PowerShell downgrade attack detected</description>
+    <mitre><id>T1059.001</id></mitre>
+  </rule>
+
+</group>
