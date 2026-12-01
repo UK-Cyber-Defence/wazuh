@@ -166,7 +166,7 @@ Detects activity from the attacker infrastructure recorded by the UK Cyber Defen
 | `lists/hive/hive-attacker-ips` | 34 | Inbound attacker addresses and /24 prefixes: RDP, SSH, SIP and Redis attackers, including the Ayosoft and Banatsync ranges |
 | `lists/hive/hive-3xk-ranges` | 159 | 3xK Tech GmbH (AS200373) /24 prefixes from the November 2026 Cisco ASA VPN reconnaissance wave |
 | `lists/hive/hive-payload-hosts` | 12 | Hosts that served malware payloads to intruders, matched as outbound destinations |
-| `lists/hive/hive-malware-sha256` | 5 | SHA-256 hashes of files dropped or fetched by intruders |
+| `lists/hive/hive-malware-sha256` | 4 | SHA-256 hashes of files dropped or fetched by intruders |
 | `lists/hive/hive-hassh` | 2 | SSH client fingerprints (HASSH), including the mdrfckr botnet client |
 | `lists/hive/hive-tollfraud-numbers` | 19 | Numbers dialled in SIP toll-fraud test calls, for PBX call barring |
 
@@ -217,7 +217,7 @@ The six lists must be declared in `ossec.conf` on **every** node that analyses e
 
 `tools/test-hive-rules.py` runs 39 checks on a **test** manager (positive matches, clean traffic, preserved severity and brute-force correlation). Windows events are injected into the analysis queue and read back from `archives.json`, so they need `<logall_json>yes</logall_json>`; use `--no-windows` elsewhere.
 
-The lists are regenerated with each monthly Hive Threat Analysis. Entries not seen for 90 days are dropped.
+The lists are regenerated with each monthly Hive Threat Analysis. Entries not seen for 90 days are dropped. Hashes of content-free files must be left out when the malware list is regenerated: the sensor records failed downloads, and the SHA-256 of an empty or newline-only file matches countless harmless files on monitored hosts (on 2026-12-01 the newline hash, `01ba4719…`, was removed after it caused false positives in `999050`). As a safeguard, `999050` and `999051` ignore the hashes of eight content-free files (empty, `\n`, `\r\n`, `\n\n`, a space, a space and newline, a tab and newline, and a single NUL byte) even if a regenerated list contains them.
 
 #### MITRE ATT&CK Coverage
 
@@ -557,7 +557,7 @@ Rule counts exclude `overwrite="yes"` rules, which redefine built-in Wazuh rules
 - `lists/hive/hive-3xk-ranges` (159 entries)
 - `lists/hive/hive-attacker-ips` (34 entries)
 - `lists/hive/hive-hassh` (2 entries)
-- `lists/hive/hive-malware-sha256` (5 entries)
+- `lists/hive/hive-malware-sha256` (4 entries)
 - `lists/hive/hive-payload-hosts` (12 entries)
 - `lists/hive/hive-tollfraud-numbers` (19 entries)
 - `lists/known-scanners` (12 entries)
