@@ -269,13 +269,15 @@ CDB lists are referenced from `ossec.conf` by path (for example `etc/lists/known
 
 `deploy.sh` installs list files but does not edit `ossec.conf`. `tools/declare-lists.sh` adds any missing `<list>` declarations to the `<ruleset>` block for lists in `lists/` or `seed-lists/`, tests the configuration (restoring `ossec.conf` if the test fails) and restarts the manager. The cluster never copies `ossec.conf`, so run it on **every** node, workers included.
 
-Declare new lists **before** deploying the rules that use them. A rule whose list is not declared is dropped, and `deploy.sh` rolls back any deployment that drops a rule. Declaring a list before its file arrives is harmless:
+Declare new lists **before** deploying the rules that use them. A rule whose list is not declared is dropped, so `deploy.sh` checks the declarations before it changes anything: if a list the rules use is not declared, it stops and prints the command below. Declaring a list before its file arrives is harmless; `declare-lists.sh` reports such a list as not on the manager yet, and `deploy.sh` installs it:
 
 ```bash
 sudo ./wazuh/tools/declare-lists.sh --dry-run lists seed-lists   # show what would be added
 sudo ./wazuh/tools/declare-lists.sh --no-restart lists seed-lists   # on the master and on each worker
 sudo ./wazuh/deploy.sh                                                 # then deploy on the master
 ```
+
+To retire a list, delete its `<list>` line from `ossec.conf` on every node and check the configuration with `wazuh-analysisd -t`. While a list is still declared, `deploy.sh` keeps its file on the manager and says so; once the declaration has gone, the next deployment removes the file.
 
 ## Prerequisites
 
