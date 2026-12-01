@@ -149,8 +149,24 @@ if (( rc != 0 )) || grep -Eq 'ERROR|CRITICAL' "${out}"; then
     restore
     die "configuration test failed - ossec.conf restored, manager not restarted"
 fi
-# Report rules that still cannot load a list (for example a list never deployed).
-grep -E '\(7616\)|\(1103\)' "${out}" | head -n 10 | while IFS= read -r l; do log "  warning: ${l#*WARNING: }"; done || true
+# A list declared here but not yet on this manager is expected before the
+# first deployment: deploy.sh installs it on the master and the cluster copies
+# it to the workers. Say so, and report any other list problem as a warning.
+notyet=0
+: > "${WORK_DIR}/notyet"
+while IFS= read -r l; do
+    f="$(sed -n -e "s#.*(1103): Could not open file '\([^']*\)'.*#\1#p" \
+               -e "s#.*(7616): List '\([^']*\)' could not be loaded.*#\1#p" <<< "${l}")"
+    if [[ -n "${f}" ]] && grep -qxF -- "${f}" "${WANTED}" && [[ ! -e "${OSSEC_DIR}/${f}" ]]; then
+        grep -qxF -- "${f}" "${WORK_DIR}/notyet" || {
+            log "  ${f} is declared but not on this manager yet - deploy.sh installs it"
+            printf '%s\n' "${f}" >> "${WORK_DIR}/notyet"
+        }
+        notyet=1
+    else
+        log "  warning: ${l#*WARNING: }"
+    fi
+done < <(grep -E '\(7616\)|\(1103\)' "${out}" || true)
 log "configuration test passed"
 trap - ERR
 
@@ -166,5 +182,9 @@ if (( RESTART )); then
     systemctl restart "${SERVICE}" || log "CRITICAL: ${SERVICE} failed to restart after restore - investigate now"
     exit 3
 else
-    log "restart skipped (--no-restart); restart ${SERVICE} to load the lists"
+    if (( notyet )); then
+        log "restart skipped (--no-restart); run deploy.sh on the master next, which installs the lists and restarts ${SERVICE}"
+    else
+        log "restart skipped (--no-restart); restart ${SERVICE} to load the lists"
+    fi
 fi

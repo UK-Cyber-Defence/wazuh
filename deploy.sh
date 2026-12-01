@@ -20,6 +20,10 @@
 #  environment maintains on the manager) are installed only if the file does
 #  not exist yet. They are never overwritten or removed.
 #
+#  Every list the rules use must be declared in ossec.conf on every node
+#  first (tools/declare-lists.sh). The script checks this before changing
+#  anything and stops with the command to run if a declaration is missing.
+#
 #  Files this script installs are recorded in a manifest. On the next run,
 #  any file it installed previously that is no longer in the repository is
 #  removed from the manager. Files it did not install are never touched,
@@ -60,7 +64,7 @@ die()  { log "ERROR: $*"; exit 1; }
 run()  { if (( DRY_RUN )); then log "dry-run: $*"; else "$@"; fi; }
 
 usage() {
-    sed -n '2,27p' "$0" | sed 's/^# \{0,1\}//'
+    sed -n '2,31p' "$0" | sed 's/^# \{0,1\}//'
     exit "${1:-0}"
 }
 
@@ -269,6 +273,9 @@ baseline_ruleset() {
     if [[ -s "${WORK_DIR}/drops.before" ]]; then
         log "before deployment the manager already reports $(wc -l < "${WORK_DIR}/drops.before") dropped rule/list warning(s):"
         while IFS= read -r l; do log "  ${l}"; done < "${WORK_DIR}/drops.before"
+        if grep -Eq "'etc/lists/[^']*'" "${WORK_DIR}/drops.before"; then
+            log "warnings for lists that are not on the manager yet are expected: this deployment installs them"
+        fi
     fi
 }
 
@@ -304,6 +311,33 @@ restart_manager() {
     return 1
 }
 
+# Every CDB list the rules use must be declared in ossec.conf before the
+# ruleset is installed, or analysisd drops those rules and the deployment is
+# rolled back. Check first, so that nothing is changed if one is missing.
+check_list_declarations() {
+    local referenced="${WORK_DIR}/lists-referenced" declared="${WORK_DIR}/lists-declared"
+    local missing="${WORK_DIR}/lists-undeclared" l rel where
+    find "${SRC_DIR}/rules" -maxdepth 1 -type f -name '*.xml' -print0 |
+        xargs -0 -r sed -e 's/<!--.*-->//g' |
+        { grep -o '<list[[:space:]][^>]*>[^<]*</list>' || true; } |
+        sed 's#.*>[[:space:]]*\([^<[:space:]]*\)[[:space:]]*</list>$#\1#' | sort -u > "${referenced}"
+    sed -n 's#^[[:space:]]*<list>[[:space:]]*\([^<[:space:]]*\)[[:space:]]*</list>.*#\1#p' "${OSSEC_CONF}" |
+        sort -u > "${declared}"
+    comm -23 "${referenced}" "${declared}" > "${missing}"
+    [[ -s "${missing}" ]] || return 0
+
+    while IFS= read -r l; do
+        rel="${l#etc/}"
+        if [[ -f "${SRC_DIR}/seed-${rel}" ]]; then where="seed-${rel}"
+        elif [[ -f "${SRC_DIR}/${rel}" ]]; then where="${rel}"
+        else where="not in this repository"; fi
+        log "list used by the rules but not declared in ossec.conf: ${l} (${where})"
+    done < "${missing}"
+    log "declare the lists on EVERY node (master and each worker), then run this script again:"
+    log "  sudo ${SRC_DIR}/tools/declare-lists.sh --no-restart lists seed-lists"
+    die "undeclared lists - nothing was changed"
+}
+
 # ------------------------------------------------------------------- main ----
 main() {
     trap cleanup EXIT
@@ -314,6 +348,7 @@ main() {
     WORK_DIR="$(mktemp -d)"
 
     validate_sources
+    check_list_declarations
     baseline_ruleset
     backup
     deploy
