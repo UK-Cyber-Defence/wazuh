@@ -1,0 +1,44 @@
+<!--
+  Detecting defense evasion techniques with Wazuh
+  Source ......: Wazuh engineering blog, https://wazuh.com/blog/detecting-defense-evasion-techniques-with-wazuh/
+  Published ...: 2025-08-26
+  Imported ....: 2026-12-01 (UTC) into the UK Cyber Defence public ruleset
+  Load order ..: loads by its ID-prefixed name. The rules were checked
+                 against every later-loading rule that shares a parent (see
+                 WAZUH_BLOG_COVERAGE.md).
+  Rule IDs ....: 132500 to 132599. Each rule is marked with its original
+                 blog rule ID. Parent references point to the renumbered rules,
+                 to stock Wazuh rules, or to the matching rules already in this
+                 repository. Rules the repository already had are not repeated.
+  Requires ....: the log collection, integration or agent configuration
+                 described in the article above.
+-->
+<group name="windows">
+  <!-- Wazuh blog rule 110001 -->
+  <rule id="132500" level="5">
+    <if_sid>61603</if_sid>
+    <field name="win.eventdata.commandLine" type="pcre2">(bitsadmin)(?=.*(/transfer|/download|/priority))</field>
+    <description>Suspicious download and execution with BITS job on $(win.system.computer)</description>
+    <mitre>
+      <id>T1197</id>
+    </mitre>
+  </rule>
+  <!-- Wazuh blog rule 110002 -->
+  <rule id="132501" level="5">
+    <if_sid>61603</if_sid>
+    <field name="win.eventdata.commandLine" type="pcre2">(mshta)(?=.*(exec|close))</field>
+    <description>Suspicious execution of a remote script with MSHTA on $(win.system.computer)</description>
+    <mitre>
+      <id>T1218.005</id>
+    </mitre>
+  </rule>
+  <!-- Wazuh blog rule 110003 -->
+  <rule id="132502" level="5">
+    <if_sid>61603</if_sid>
+    <field name="win.eventdata.commandLine" type="pcre2">(regsvr32)(?=.*(/s|/u|/i|scrobj))</field>
+    <description>Suspicious remote code execution with Regsvr32 on $(win.system.computer)</description>
+    <mitre>
+      <id>T1218.010</id>
+    </mitre>
+  </rule>
+</group>

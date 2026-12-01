@@ -1,0 +1,155 @@
+<!--
+  Enhancing threat intelligence with Wazuh and Criminal IP integration
+  Source ......: Wazuh engineering blog, https://wazuh.com/blog/enhancing-threat-intelligence-with-wazuh-and-criminal-ip-integration/
+  Published ...: 2025-01-23
+  Imported ....: 2026-12-01 (UTC) into the UK Cyber Defence public ruleset
+  Load order ..: loads by its ID-prefixed name. The rules were checked
+                 against every later-loading rule that shares a parent (see
+                 WAZUH_BLOG_COVERAGE.md).
+  Rule IDs ....: 130400 to 130499. Each rule is marked with its original
+                 blog rule ID. Parent references point to the renumbered rules,
+                 to stock Wazuh rules, or to the matching rules already in this
+                 repository. Rules the repository already had are not repeated.
+  Requires ....: the log collection, integration or agent configuration
+                 described in the article above.
+-->
+<group name="criminalip,">
+  <!-- Wazuh blog rule 100623 -->
+  <!-- Main Criminal IP Rule -->
+
+  <rule id="130400" level="2">
+    <decoded_as>json</decoded_as>
+    <field name="integration">criminalip</field>
+    <description>Criminal IP Events</description>
+  </rule>
+  <!-- Wazuh blog rule 100624 -->
+  <!-- VPN Detection Rule -->
+
+  <rule id="130401" level="6">
+    <if_sid>130400</if_sid>
+    <field name="criminalip.is_vpn">true</field>
+    <description>IP address associated with a VPN service detected: $(criminalip.ip)</description>
+  </rule>
+  <!-- Wazuh blog rule 100625 -->
+  <!-- TOR Detection Rule -->
+
+  <rule id="130402" level="10">
+    <if_sid>130400</if_sid>
+    <field name="criminalip.is_tor">true</field>
+    <description>IP address associated with TOR network detected: $(criminalip.ip)</description>
+  </rule>
+  <!-- Wazuh blog rule 100626 -->
+  <!-- Proxy Detection Rule -->
+
+  <rule id="130403" level="5">
+    <if_sid>130400</if_sid>
+    <field name="criminalip.is_proxy">true</field>
+    <description>IP address associated with a Proxy server detected: $(criminalip.ip)</description>
+  </rule>
+  <!-- Wazuh blog rule 100627 -->
+  <!-- Dark Web Activity Rule -->
+
+  <rule id="130404" level="8">
+    <if_sid>130400</if_sid>
+    <field name="criminalip.is_darkweb">true</field>
+    <description>IP address associated with Dark web activity detected: $(criminalip.ip)</description>
+  </rule>
+  <!-- Wazuh blog rule 100628 -->
+  <!-- Critical Score Rule -->
+
+  <rule id="130405" level="8">
+    <if_sid>130400</if_sid>
+    <field name="criminalip.score_inbound">Critical</field>
+    <description>Critical risk score for IP address: $(criminalip.ip)</description>
+  </rule>
+  <!-- Wazuh blog rule 100629 -->
+  <!-- Dangerous Score Rule -->
+
+  <rule id="130406" level="9">
+    <if_sid>130400</if_sid>
+    <field name="criminalip.score_inbound">Dangerous</field>
+    <description>Dangerous risk score for IP address: $(criminalip.ip)</description>
+  </rule>
+  <!-- Wazuh blog rule 100630 -->
+  <!-- Moderate Score Rule -->
+
+  <rule id="130407" level="6">
+    <if_sid>130400</if_sid>
+    <field name="criminalip.score_inbound">Moderate</field>
+    <description>Moderate risk score for IP address: $(criminalip.ip)</description>
+  </rule>
+  <!-- Wazuh blog rule 100631 -->
+  <!-- Low Score Rule -->
+
+  <rule id="130408" level="3">
+    <if_sid>130400</if_sid>
+    <field name="criminalip.score_inbound">Low</field>
+    <description>Low risk score for IP address: $(criminalip.ip)</description>
+  </rule>
+  <!-- Wazuh blog rule 100633 -->
+  <!-- Hosting Detection Rule -->
+
+  <rule id="130409" level="5">
+    <if_sid>130400</if_sid>
+    <field name="criminalip.is_hosting">true</field>
+    <description>IP address associated with a Hosting service detected: $(criminalip.ip)</description>
+  </rule>
+  <!-- Wazuh blog rule 100634 -->
+  <!-- Cloud Service Detection Rule -->
+
+  <rule id="130410" level="4">
+    <if_sid>130400</if_sid>
+    <field name="criminalip.is_cloud">true</field>
+    <description>IP address associated with Cloud service detected : $(criminalip.ip)</description>
+  </rule>
+  <!-- Wazuh blog rule 100636 -->
+  <!-- Scanner Activity Detection Rule -->
+
+  <rule id="130411" level="7">
+    <if_sid>130400</if_sid>
+    <field name="criminalip.is_scanner">true</field>
+    <description>IP address associated with scanner activity detected: $(criminalip.ip)</description>
+  </rule>
+  <!-- Wazuh blog rule 100638 -->
+<!-- Mobile Network Detection Rule, This rule may cause high false positives and can be uncommented based on user preference 
+
+  <rule id="100637" level="4">
+    <if_sid>100623</if_sid>
+    <field name="criminalip.is_mobile">true</field>
+    <description>IP address associated with a Mobile network detected: $(criminalip.ip)</description>
+  </rule>
+
+ -->
+
+  <!-- Anonymous VPN Detection Rule -->
+
+  <rule id="130412" level="5">
+    <if_sid>130400</if_sid>
+    <field name="criminalip.is_anonymous_vpn">true</field>
+    <description>IP address associated with an Anonymous VPN detected: $(criminalip.ip)</description>
+  </rule>
+  <!-- Wazuh blog rule 100640 -->
+  <!-- Error: Missing Parameter -->
+
+  <rule id="130413" level="5">
+    <if_sid>130400</if_sid>
+    <field name="full_log">.*Missing Parameter.*</field>
+    <description>CriminalIP API error: Missing parameter in request</description>
+  </rule>
+  <!-- Wazuh blog rule 100641 -->
+  <!-- Error: Invalid IP Address -->
+
+  <rule id="130414" level="5">
+    <if_sid>130400</if_sid>
+    <field name="full_log">.*Invalid IP Address.*</field>
+    <description>CriminalIP API error: Invalid IP address format</description>
+  </rule>
+  <!-- Wazuh blog rule 100642 -->
+  <!-- Error: Internal Server Error -->
+
+  <rule id="130415" level="7">
+    <if_sid>130400</if_sid>
+    <field name="full_log">.*Internal Server Error.*</field>
+    <description>CriminalIP API error: Internal server error encountered</description>
+  </rule>
+</group>

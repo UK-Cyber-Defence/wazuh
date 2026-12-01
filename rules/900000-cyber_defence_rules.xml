@@ -36,7 +36,7 @@
     12. Customer reductions [customer] per customer ..... 920001 to 920018
     13. Attack / web / exfil detections .......... 890500 to 890612
     14. Checkpoint firewall reductions ........... 920100 to 920101
-    15. Threat intelligence (Yeti, MISP, AV) ..... 942001 to 942007
+    15. Threat intelligence (Yeti, MISP, AV) ..... 942001 to 942008
     16. DLL sideload detections .................. 942050 to 942052
     17. Snyk integration ......................... 96600 to 96601
     18. Cisco ISE ................................ 999099 to 999101
@@ -480,15 +480,14 @@
       </mitre>
     </rule>
 
-  <rule id="910121" level="0">
-      <if_sid>60109,60154</if_sid>
-      <description>Crypto24 admin-creation indicator (parent)</description>
-      <options>no_full_log</options>
-    </rule>
+    <!-- 910121 removed 2026-12-01: it was a level-0 child of 60109 and 60154 with no
+       conditions, so every Windows account creation and every Administrators
+       group change ended at level 0 and raised no alert. 910122 now counts the
+       stock 60109 alerts directly. -->
 
   <rule id="910122" level="12" frequency="5" timeframe="300">
-      <if_matched_sid>910121</if_matched_sid>
-      <description>Possible Crypto24 initial access: 5+ new admin / local-admin accounts created in 5 minutes</description>
+      <if_matched_sid>60109</if_matched_sid>
+      <description>Possible Crypto24 initial access: 5+ user accounts created or enabled in 5 minutes</description>
       <options>no_full_log</options>
     </rule>
 
@@ -3100,6 +3099,13 @@
           <group>pci_dss_10.2.4,pci_dss_10.2.5,</group>
           <options>no_full_log</options>
       </rule>
+  <!-- Wazuh blog rule 100503: https://wazuh.com/blog/integrating-wazuh-with-yeti-platform/ (added 2026-12-01) -->
+  <rule id="942008" level="12">
+    <if_sid>942001</if_sid>
+    <field name="yeti.info.source" type="pcre2">\w</field>
+    <description>"Yeti Alert - " $(yeti.info.source) has detected a potential malicious activity </description>
+    <options>no_full_log</options>
+  </rule>
 
   <rule id="942004" level="10">
         <field name="integration">misp</field>
@@ -3277,21 +3283,25 @@
       <description>$(parameters.program): Error removing threat $(parameters.alert.syscheck.path) whose MD5 hash appears in a malware blacklist.</description>
     </rule>
 
+  <!-- 999604-999606 (updated 2026-12-01): known false positives for the suspicious svchost/taskhost
+       rules. They previously looked up etc/lists/hashes, which held known-MALWARE hashes. They now use
+       the seed list etc/lists/false-positive-hashes. A CDB lookup compares the whole field, so each key
+       must be the complete Sysmon Hashes value copied from the alert (for example SHA1=...,MD5=...,SHA256=...,IMPHASH=...). -->
   <rule id="999604" level="7">
       <if_sid>61634</if_sid>
-      <list field="hashes" lookup="match_key">etc/lists/hashes</list>
+      <list field="hashes" lookup="match_key">etc/lists/false-positive-hashes</list>
       <description>A process was flagged as malicious, but is in the false positive list.</description>
     </rule>
 
   <rule id="999605" level="7">
       <if_sid>61634</if_sid>
-      <list field="win.eventdata.hashes" lookup="match_key">etc/lists/hashes</list>
+      <list field="win.eventdata.hashes" lookup="match_key">etc/lists/false-positive-hashes</list>
       <description>A process was flagged as malicious, but is in the false positive list.</description>
     </rule>
 
   <rule id="999606" level="7">
       <if_sid>61618</if_sid>
-      <list field="win.eventdata.hashes" lookup="match_key">etc/lists/hashes</list>
+      <list field="win.eventdata.hashes" lookup="match_key">etc/lists/false-positive-hashes</list>
       <description>A process was flagged as malicious, but is in the false positive list.</description>
     </rule>
 

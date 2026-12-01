@@ -1,0 +1,147 @@
+<!--
+  Monitoring Rapid SCADA with Wazuh
+  Source ......: Wazuh engineering blog, https://wazuh.com/blog/monitoring-rapid-scada-with-wazuh/
+  Published ...: 2025-04-16
+  Imported ....: 2026-12-01 (UTC) into the UK Cyber Defence public ruleset
+  Load order ..: loads by its ID-prefixed name. The rules were checked
+                 against every later-loading rule that shares a parent (see
+                 WAZUH_BLOG_COVERAGE.md).
+  Rule IDs ....: 131300 to 131399. Each rule is marked with its original
+                 blog rule ID. Parent references point to the renumbered rules,
+                 to stock Wazuh rules, or to the matching rules already in this
+                 repository. Rules the repository already had are not repeated.
+  Requires ....: the log collection, integration or agent configuration
+                 described in the article above.
+-->
+<group name="syscheck,rapid_scada,">
+  <!-- Wazuh blog rule 110051 -->
+  <rule id="131300" level="0">
+    <if_sid>550</if_sid>
+    <field name="file">:\\Program Files\\SCADA\\\w+</field>
+    <description>Rapid SCADA: File modified.</description>
+  </rule>
+  <!-- Wazuh blog rule 110052 -->
+  <!-- Alert only when file content changes, not just metadata -->
+  <rule id="131301" level="7">
+    <if_sid>131300</if_sid>
+    <field name="file">:\\Program Files\\SCADA\\\w+</field>
+    <field name="changed_content" negate="yes">^No content changes were found for this file\.$</field>
+    <description>Rapid SCADA: File modified - $(file).</description>
+    <mitre>
+      <id>T1565.001</id>
+    </mitre>
+  </rule>
+  <!-- Wazuh blog rule 110053 -->
+  <rule id="131302" level="7">
+    <if_sid>553</if_sid>
+    <field name="file">:\\Program Files\\SCADA\\\w+</field>
+    <description>Rapid SCADA: File deleted - $(file).</description>
+    <mitre>
+      <id>T1070.004</id>
+      <id>T1485</id>
+    </mitre>
+  </rule>
+  <!-- Wazuh blog rule 110054 -->
+  <rule id="131303" level="7">
+    <if_sid>554</if_sid>
+    <field name="file">:\\Program Files\\SCADA\\\w+</field>
+    <description>Rapid SCADA: File added - $(file).</description>
+  </rule>
+  <!-- Wazuh blog rule 110055 -->
+  <rule id="131304" level="10">
+    <if_sid>131301</if_sid>
+    <field name="file">config\.xml$</field>
+    <description>Rapid SCADA: Configuration file modified - $(file).</description>
+    <mitre>
+      <id>T1565.001</id>
+    </mitre>
+  </rule>
+  <!-- Wazuh blog rule 110056 -->
+  <rule id="131305" level="10">
+    <if_sid>131302</if_sid>
+    <field name="file">config\.xml$</field>
+    <description>Rapid SCADA: Configuration file deleted - $(file).</description>
+    <mitre>
+      <id>T1070.004</id>
+      <id>T1485</id>
+    </mitre>
+  </rule>
+  <!-- Wazuh blog rule 110057 -->
+  <rule id="131306" level="10">
+    <if_sid>131303</if_sid>
+    <field name="file">config\.xml$</field>
+    <description>Rapid SCADA: Configuration file added - $(file).</description>
+  </rule>
+  <!-- Wazuh blog rule 110058 -->
+  <rule id="131307" level="10">
+    <if_sid>131301</if_sid>
+    <field name="file">user\.dat$|role\.dat$|roleref\.dat$</field>
+    <description>Rapid SCADA: User account manipulation - $(file) modified.</description>
+    <mitre>
+      <id>T1098</id>
+    </mitre>
+  </rule>
+  <!-- Wazuh blog rule 110059 -->
+  <rule id="131308" level="10">
+    <if_sid>131302</if_sid>
+    <field name="file">user\.dat$|role\.dat$|roleref\.dat$</field>
+    <description>Rapid SCADA: User account manipulation - $(file) deleted.</description>
+    <mitre>
+      <id>T1098</id>
+    </mitre>
+  </rule>
+  <!-- Wazuh blog rule 110060 -->
+  <rule id="131309" level="10">
+    <if_sid>131303</if_sid>
+    <field name="file">user\.dat$|role\.dat$|roleref\.dat$</field>
+    <description>Rapid SCADA: User account manipulation - $(file) created.</description>
+    <mitre>
+      <id>T1098</id>
+    </mitre>
+  </rule>
+</group>
+
+<group name="rapid_scada,">
+  <!-- Wazuh blog rule 110061 -->
+  <rule id="131310" level="3">
+    <decoded_as>rapid-scada-no-ip</decoded_as>
+    <location type="pcre2">ScadaServer\.log$|ScadaAgent\.log$|ScadaWeb\.log$|ScadaComm\.log$</location>
+    <description>Rapid SCADA: $(status) - $(message).</description>
+  </rule>
+  <!-- Wazuh blog rule 110062 -->
+  <rule id="131311" level="5">
+    <if_sid>131310</if_sid>
+    <status>^ERR$</status>
+    <description>Rapid SCADA: $(status) - $(message).</description>
+  </rule>
+  <!-- Wazuh blog rule 110063 -->
+  <rule id="131312" level="3">
+    <decoded_as>rapid-scada-ip</decoded_as>
+    <location type="pcre2">ScadaServer\.log$|ScadaAgent\.log$|ScadaWeb\.log$|ScadaComm\.log$</location>
+    <description>Rapid SCADA: $(status) - $(message) $(srcip).</description>
+  </rule>
+  <!-- Wazuh blog rule 110064 -->
+  <rule id="131313" level="5">
+    <if_sid>131312</if_sid>
+    <status>^ERR$</status>
+    <description>Rapid SCADA: $(status) - $(message) $(srcip).</description>
+  </rule>
+  <!-- Wazuh blog rule 110065 -->
+  <rule id="131314" level="5">
+    <if_sid>131313</if_sid>
+    <field name="message">Unsuccessful login attempt for user</field>
+    <description>Rapid SCADA: $(status) - $(message) $(srcip).</description>
+    <mitre>
+      <id>T1110</id>
+    </mitre>
+  </rule>
+  <!-- Wazuh blog rule 110066 -->
+  <rule id="131315" level="10" frequency="8" timeframe="120">
+    <if_matched_sid>131314</if_matched_sid>
+    <same_source_ip />
+    <description>Rapid SCADA: Brute force (multiple failed logins).</description>
+    <mitre>
+      <id>T1110</id>
+    </mitre>
+  </rule>
+</group>

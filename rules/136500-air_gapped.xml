@@ -1,0 +1,73 @@
+<!--
+  Detecting threats in an air-gapped environment with Wazuh
+  Source ......: Wazuh engineering blog, https://wazuh.com/blog/detecting-threats-in-an-air-gapped-environment-with-wazuh/
+  Published ...: 2026-11-05
+  Imported ....: 2026-12-01 (UTC) into the UK Cyber Defence public ruleset
+  Load order ..: loads by its ID-prefixed name. The rules were checked
+                 against every later-loading rule that shares a parent (see
+                 WAZUH_BLOG_COVERAGE.md).
+  Rule IDs ....: 136500 to 136599. Each rule is marked with its original
+                 blog rule ID. Parent references point to the renumbered rules,
+                 to stock Wazuh rules, or to the matching rules already in this
+                 repository. Rules the repository already had are not repeated.
+  Requires ....: the log collection, integration or agent configuration
+                 described in the article above.
+-->
+<group name="airgap,usb,windows,">
+  <!-- Wazuh blog rule 100100 -->
+  <rule id="136500" level="3">
+    <if_sid>60227</if_sid>
+    <field name="win.eventdata.className">^DiskDrive$</field>
+    <list field="win.eventdata.deviceId" lookup="match_key">etc/lists/approved-transfer-media</list>
+    <description>Approved transfer drive $(win.eventdata.deviceDescription) connected to $(win.system.computer).</description>
+    <options>no_full_log</options>
+  </rule>
+  <!-- Wazuh blog rule 100101 -->
+  <rule id="136501" level="12">
+    <if_sid>60227</if_sid>
+    <field name="win.eventdata.className">^DiskDrive$</field>
+    <list field="win.eventdata.deviceId" lookup="not_match_key">etc/lists/approved-transfer-media</list>
+    <!-- Opt-in: fires only for hosts where only approved transfer media may be connected (etc/lists/usb-controlled-hosts). -->
+    <list field="win.system.computer" lookup="match_key">etc/lists/usb-controlled-hosts</list>
+    <description>Unapproved storage device $(win.eventdata.deviceDescription) connected to $(win.system.computer).</description>
+    <options>no_full_log</options>
+    <mitre>
+      <id>T1091</id>
+      <id>T1052.001</id>
+    </mitre>
+  </rule>
+</group>
+
+<group name="airgap,syscheck,">
+  <!-- Wazuh blog rule 100102 -->
+  <rule id="136502" level="5">
+    <if_sid>554</if_sid>
+    <field name="file">^/srv/airgap-import/</field>
+    <description>File added to the air gap import directory: $(file).</description>
+    <mitre>
+      <id>T1105</id>
+    </mitre>
+  </rule>
+  <!-- Wazuh blog rule 100103 -->
+  <rule id="136503" level="5">
+    <if_sid>550</if_sid>
+    <field name="file">^/srv/airgap-import/</field>
+    <description>File modified in the air gap import directory: $(file).</description>
+    <mitre>
+      <id>T1105</id>
+    </mitre>
+  </rule>
+</group>
+
+<group name="airgap,network,">
+  <!-- Wazuh blog rule 100105 -->
+  <rule id="136504" level="10">
+    <if_sid>530</if_sid>
+    <match>ossec: output: 'airgap network interfaces'</match>
+    <check_diff />
+    <description>Network interface list changed: a network adapter was added, removed, or changed state.</description>
+    <mitre>
+      <id>T1200</id>
+    </mitre>
+  </rule>
+</group>

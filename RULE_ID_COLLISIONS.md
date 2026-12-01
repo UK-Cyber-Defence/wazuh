@@ -71,7 +71,7 @@ Five InvisibleFerret rules in `900000-cyber_defence_rules.xml` (999506 to 999510
 
 ### Decoders and Lists
 
-`decoders/Synology.xml` was identical to `decoders/decoder-synology.xml` and has been removed. Four FortiGate decoders repeated within `decoders/fortigate-descoders.xml` have been removed. `lists/malicious-ioc/malware-hashes` was removed in the clean-up as a copy of `lists/hashes`, and restored on 2026-12-01. It is the list Wazuh itself ships for stock rule 99901 (`0999-malicious-ioc-rules.xml`, a FIM check for known malware hashes), which `ossec.conf` declares by default. On 2026-12-01 the SHA-256 hashes published on the Wazuh engineering blog were added to it, so the two lists are no longer identical.
+`decoders/Synology.xml` was identical to `decoders/decoder-synology.xml` and has been removed. Four FortiGate decoders repeated within `decoders/fortigate-descoders.xml` have been removed. `lists/malicious-ioc/malware-hashes` was removed in the clean-up as a copy of `lists/hashes`, and restored on 2026-12-01. It is the list Wazuh itself ships for stock rule 99901 (`0999-malicious-ioc-rules.xml`, a FIM check for known malware hashes), which `ossec.conf` declares by default. On 2026-12-01 the SHA-256 hashes published on the Wazuh engineering blog were added to it. On the same day `lists/hashes` was retired: rules 999604 to 999606 used it as a false-positive list, although it held known-malware hashes. They now use the seed list `false-positive-hashes`.
 
 ## Effect on Alerting
 

@@ -1,0 +1,65 @@
+<!--
+  Detecting DNS spoofing attacks with Wazuh
+  Source ......: Wazuh engineering blog, https://wazuh.com/blog/detecting-dns-spoofing-attacks-with-wazuh/
+  Published ...: 2026-05-07
+  Imported ....: 2026-12-01 (UTC) into the UK Cyber Defence public ruleset
+  Load order ..: loads by its ID-prefixed name. The rules were checked
+                 against every later-loading rule that shares a parent (see
+                 WAZUH_BLOG_COVERAGE.md).
+  Rule IDs ....: 134700 to 134799. Each rule is marked with its original
+                 blog rule ID. Parent references point to the renumbered rules,
+                 to stock Wazuh rules, or to the matching rules already in this
+                 repository. Rules the repository already had are not repeated.
+  Requires ....: the log collection, integration or agent configuration
+                 described in the article above.
+-->
+<group name="dns_spoofing,">
+  <!-- Wazuh blog rule 101000 -->
+<!-- Base rule - only real DNS events (child of your existing 100901) -->
+  <rule id="134700" level="2">
+    <if_sid>132701</if_sid>
+    <description>Zeek: DNS transaction analyzed</description>
+  </rule>
+  <!-- Wazuh blog rule 101001 -->
+  <!-- 1. Conflicting answers for the same query -->
+  <rule id="134701" level="10" frequency="3" timeframe="60">
+    <if_matched_sid>134700</if_matched_sid>
+    <same_field>query</same_field>
+    <different_field>answers</different_field>
+    <description>Zeek: DNS Cache Poisoning - Conflicting answers for $(query) (real vs spoofed)</description>
+  </rule>
+  <!-- Wazuh blog rule 101002 -->
+<!-- 2. Low TTL from unexpected resolver (DNS Spoofing) -->
+  <rule id="134702" level="9">
+    <if_sid>134700</if_sid>
+    <field name="TTLs" type="pcre2">^\[?[0-5]?[0-9](?:\.\d+)?(?:[,\]]|$)</field>   <!-- First TTL below 60 seconds (anchored; the article pattern matched any TTL) -->
+    <list field="id.resp_h" lookup="not_address_match_key">etc/lists/Allowed_dnsresolvers</list>
+    <!-- Opt-in: fires only for client networks whose resolvers are listed in Allowed_dnsresolvers (etc/lists/zeek-dns-monitored-networks). -->
+    <list field="id.orig_h" lookup="address_match_key">etc/lists/zeek-dns-monitored-networks</list>
+    <description>Zeek: Possible DNS Spoofing - Low TTL ($(TTLs)) from unexpected resolver ($(id.resp_h)) for $(query)</description>
+    <mitre>
+      <id>T1565.002</id>
+    </mitre>
+  </rule>
+  <!-- Wazuh blog rule 101003 -->
+<!-- 3. Authoritative Answer (AA=true) from untrusted source -->
+  <rule id="134703" level="8">
+    <if_sid>134700</if_sid>
+    <field name="AA">true</field>
+    <list field="id.resp_h" lookup="not_address_match_key">etc/lists/Allowed_dnsresolvers</list>
+    <!-- Opt-in: fires only for client networks whose resolvers are listed in Allowed_dnsresolvers (etc/lists/zeek-dns-monitored-networks). -->
+    <list field="id.orig_h" lookup="address_match_key">etc/lists/zeek-dns-monitored-networks</list>
+    <description>Zeek: Suspicious Authoritative Answer (AA=true) from untrusted IP ($(id.resp_h)) for $(query)</description>
+  </rule>
+  <!-- Wazuh blog rule 101004 -->
+<!-- 4. Alert when /etc/hosts is modified -->
+  <rule id="134704" level="6">
+    <if_sid>550</if_sid>      
+    <field name="file">^/etc/hosts$</field>
+    <description>informational: /etc/hosts file was modified - Possible DNS spoofing or local redirection</description>
+    <mitre>
+      <id>T1565.002</id>  
+      <id>T1070.004</id>   
+    </mitre>
+  </rule>
+</group>

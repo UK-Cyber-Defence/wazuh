@@ -1,0 +1,52 @@
+<!--
+  Integrating Wazuh with DefectDojo for DevSecOps
+  Source ......: Wazuh engineering blog, https://wazuh.com/blog/integrating-wazuh-with-defectdojo-for-devsecops/
+  Published ...: 2024-12-24
+  Imported ....: 2026-12-01 (UTC) into the UK Cyber Defence public ruleset
+  Load order ..: loads by its ID-prefixed name. The rules were checked
+                 against every later-loading rule that shares a parent (see
+                 WAZUH_BLOG_COVERAGE.md).
+  Rule IDs ....: 130200 to 130299. Each rule is marked with its original
+                 blog rule ID. Parent references point to the renumbered rules,
+                 to stock Wazuh rules, or to the matching rules already in this
+                 repository. Rules the repository already had are not repeated.
+  Requires ....: the log collection, integration or agent configuration
+                 described in the article above.
+-->
+<group name="defectdojo,">
+  <!-- Wazuh blog rule 100009 -->
+  <rule id="130200" level="0">
+    <decoded_as>json</decoded_as>
+    <field name="service">wazuh_devsecops</field>
+    <description>DefectDojo results.</description>
+    <options>no_full_log</options>
+  </rule>
+  <!-- Wazuh blog rule 100010 -->
+  <rule id="130201" level="5">
+    <if_sid>130200</if_sid>
+    <field name="severity">Low</field>
+    <description>DefectDojo: - $(title)</description>
+    <options>no_full_log</options>  
+  </rule>
+  <!-- Wazuh blog rule 100011 -->
+  <rule id="130202" level="7">
+    <if_sid>130200</if_sid>
+    <field name="severity">Medium</field>
+    <description>DefectDojo: - $(title)</description>
+    <options>no_full_log</options>
+  </rule>
+  <!-- Wazuh blog rule 100012 -->
+  <rule id="130203" level="12">
+    <if_sid>130200</if_sid>
+    <field name="severity">High</field>
+    <description>DefectDojo: - $(title)</description>
+    <options>no_full_log</options>
+  </rule>
+  <!-- Wazuh blog rule 100013 -->
+  <rule id="130204" level="14">
+    <if_sid>130200</if_sid>
+    <field name="severity">Critical</field>
+    <description>DefectDojo: - $(title)</description>
+    <options>no_full_log</options>
+  </rule>
+</group>

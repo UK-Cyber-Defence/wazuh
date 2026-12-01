@@ -1,0 +1,73 @@
+<!--
+  Cloud native security with Wazuh and Falco
+  Source ......: Wazuh engineering blog, https://wazuh.com/blog/cloud-native-security-with-wazuh-and-falco/
+  Published ...: 2025-03-25
+  Imported ....: 2026-12-01 (UTC) into the UK Cyber Defence public ruleset
+  Load order ..: loads by its ID-prefixed name. The rules were checked
+                 against every later-loading rule that shares a parent (see
+                 WAZUH_BLOG_COVERAGE.md).
+  Rule IDs ....: 131200 to 131299. Each rule is marked with its original
+                 blog rule ID. Parent references point to the renumbered rules,
+                 to stock Wazuh rules, or to the matching rules already in this
+                 repository. Rules the repository already had are not repeated.
+  Requires ....: the log collection, integration or agent configuration
+                 described in the article above.
+-->
+<group name="falco,">
+  <!-- Wazuh blog rule 100600 -->
+  <rule id="131200" level="0">
+    <decoded_as>json</decoded_as>
+    <field name="output_fields.wazuh_integration">falco</field>
+    <description>Falco: run-time security logs.</description>
+    <options>no_full_log</options>
+  </rule>
+  <!-- Wazuh blog rule 100601 -->
+  <rule id="131201" level="4">
+    <if_sid>131200</if_sid>
+    <field name="priority">Info</field>
+    <description>"Falco Alert - " $(output)</description>
+    <options>no_full_log</options>
+  </rule>
+  <!-- Wazuh blog rule 100602 -->
+  <rule id="131202" level="6">
+    <if_sid>131200</if_sid>
+    <field name="priority">Notice</field>
+    <description>"Falco Alert - " $(output)</description>
+    <options>no_full_log</options>
+  </rule>
+  <!-- Wazuh blog rule 100603 -->
+  <rule id="131203" level="8">
+    <if_sid>131200</if_sid>
+    <field name="priority">Warning</field>
+    <description>"Falco Alert - " $(output)</description>
+    <options>no_full_log</options>
+  </rule>
+  <!-- Wazuh blog rule 100604 -->
+  <rule id="131204" level="10">
+    <if_sid>131200</if_sid>
+    <field name="priority">Error</field>
+    <description>"Falco Alert - " $(output)</description>
+    <options>no_full_log</options>
+  </rule>
+  <!-- Wazuh blog rule 100605 -->
+  <rule id="131205" level="12">
+    <if_sid>131200</if_sid>
+    <field name="priority">Critical</field>
+    <description>"Falco Alert - " $(output)</description>
+    <options>no_full_log</options>
+  </rule>
+  <!-- Wazuh blog rule 100606 -->
+  <rule id="131206" level="14">
+    <if_sid>131200</if_sid>
+    <field name="priority">Alert</field>
+    <description>"Falco Alert - " $(output)</description>
+    <options>no_full_log</options>
+  </rule>
+  <!-- Wazuh blog rule 100607 -->
+  <rule id="131207" level="16">
+    <if_sid>131200</if_sid>
+    <field name="priority">Emergency</field>
+    <description>"Falco Alert - " $(output)</description>
+    <options>no_full_log</options>
+  </rule>
+</group>

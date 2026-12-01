@@ -1,0 +1,116 @@
+<!--
+  Monitoring MongoDB Atlas with Wazuh
+  Source ......: Wazuh engineering blog, https://wazuh.com/blog/monitoring-mongodb-atlas-with-wazuh/
+  Published ...: 2026-05-28
+  Imported ....: 2026-12-01 (UTC) into the UK Cyber Defence public ruleset
+  Load order ..: loads by its ID-prefixed name. The rules were checked
+                 against every later-loading rule that shares a parent (see
+                 WAZUH_BLOG_COVERAGE.md).
+  Rule IDs ....: 134800 to 134899. Each rule is marked with its original
+                 blog rule ID. Parent references point to the renumbered rules,
+                 to stock Wazuh rules, or to the matching rules already in this
+                 repository. Rules the repository already had are not repeated.
+  Requires ....: the log collection, integration or agent configuration
+                 described in the article above.
+-->
+<group name="MongoDB_Atlas,">
+  <!-- Wazuh blog rule 100600 -->
+  <rule id="134800" level="1">
+    <if_sid>80200</if_sid>
+    <field name="aws.service.name">mongodb</field>
+    <description>MongoDB Atlas logs grouped.</description>
+  </rule>
+  <!-- Wazuh blog rule 100601 -->
+  <rule id="134801" level="1">
+    <field name="links">cloud.mongodb.com/api/atlas</field>
+    <description>MongoDB Atlas logs grouped.</description>
+  </rule>
+</group>
+
+<group name="MongoDB_Atlas,authentication,">
+  <!-- Wazuh blog rule 100602 -->
+  <rule id="134802" level="10" frequency="3" timeframe="120">
+    <if_matched_sid>134800</if_matched_sid>
+    <field name="aws.log">"codeName":"Unauthorized"</field>
+    <description>MongoDB Atlas: Multiple attempts to run unauthorized activity.</description>
+  </rule>
+  <!-- Wazuh blog rule 100603 -->
+  <rule id="134803" level="10" frequency="3" timeframe="120">
+    <if_matched_sid>134800</if_matched_sid>
+    <field name="aws.log">Failed to authenticate</field>
+    <field name="aws.log">!mms-automation</field>
+    <description>MongoDB Atlas: Multiple failed authentication attempts.</description>
+    <mitre>
+      <id>T1110</id>
+    </mitre>
+  </rule>
+</group>
+
+<group name="MongoDB_Atlas,impact,">
+  <!-- Wazuh blog rule 100604 -->
+  <rule id="134804" level="15">
+    <if_sid>134800</if_sid>
+    <field name="aws.log">"msg":"dropDatabase"</field>
+    <description>MongoDB Atlas: database dropped.</description>
+    <mitre>
+      <id>T1485</id>
+    </mitre>
+  </rule>
+  <!-- Wazuh blog rule 100605 -->
+  <rule id="134805" level="14">
+    <if_sid>134800</if_sid>
+    <field name="aws.log">"dropCollection"</field>
+    <description>MongoDB Atlas: Collection dropped.</description>
+    <mitre>
+      <id>T1485</id>
+    </mitre>
+  </rule>
+</group>
+
+<group name="MongoDB_Atlas,persistence,">
+  <!-- Wazuh blog rule 100606 -->
+  <rule id="134806" level="8">
+    <if_sid>134801</if_sid>
+    <field name="eventTypeName">MONGODB_USER_ADDED</field>
+    <description>MongoDB Atlas: New database user created.</description>
+    <mitre>
+      <id>T1136</id>
+    </mitre>
+  </rule>
+  <!-- Wazuh blog rule 100607 -->
+  <rule id="134807" level="8">
+    <if_sid>134801</if_sid>
+    <field name="eventTypeName">NETWORK_PERMISSION_ENTRY_ADDED</field>
+    <description>MongoDB Atlas: New network $(whitelistEntry) added to IP access list.</description>
+    <mitre>
+      <id>T1562</id>
+    </mitre>
+  </rule>
+  <!-- Wazuh blog rule 100608 -->
+  <rule id="134808" level="8">
+    <if_sid>134801</if_sid>
+    <field name="eventTypeName">NETWORK_PERMISSION_ENTRY_REMOVED</field>
+    <description>MongoDB Atlas: IP access list removed/modified.</description>
+    <mitre>
+      <id>T1562</id>
+    </mitre>
+  </rule>
+  <!-- Wazuh blog rule 100609 -->
+  <rule id="134809" level="8">
+    <if_sid>134801</if_sid>
+    <field name="eventTypeName">SERVICE_ACCOUNT_CREATED</field>
+    <description>MongoDB Atlas: Service account $(clientId) created.</description>
+    <mitre>
+      <id>T1562</id>
+    </mitre>
+  </rule>
+  <!-- Wazuh blog rule 100610 -->
+  <rule id="134810" level="8">
+    <if_sid>134801</if_sid>
+    <field name="eventTypeName">SERVICE_ACCOUNT_ADDED_TO_GROUP</field>
+    <description>MongoDB Atlas: Service account $(clientId) added to group $(groupId).</description>
+    <mitre>
+      <id>T1562</id>
+    </mitre>
+  </rule>
+</group>
