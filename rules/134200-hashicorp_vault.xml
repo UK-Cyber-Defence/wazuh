@@ -89,7 +89,7 @@
   <rule id="134210" level="3">
     <if_sid>134208</if_sid>
     <field name="type">response</field>
-    <field name="data.error" negate="yes">.+</field>
+    <field name="data.error" negate="yes">\.+</field>
     <description>[Vault audit] Successful response on path ($(request.path)) by $(auth.display_name).</description>
   </rule>
   <!-- Wazuh blog rule 100613 -->
@@ -97,7 +97,7 @@
   <rule id="134211" level="7">
     <if_sid>134208</if_sid>
     <field name="type">response</field>
-    <field name="data.error">.+</field>
+    <field name="data.error">\.+</field>
     <description>[Vault audit] Request on path ($(request.path)) by $(auth.display_name) failed.</description>
   </rule>
   <!-- Wazuh blog rule 100614 -->

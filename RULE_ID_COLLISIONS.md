@@ -1,6 +1,6 @@
 # Duplicate Check and Clean-up Record
 
-**Last checked:** 2026-11-30 (UTC)
+**Last checked:** 2026-12-01 (UTC), after the SOCFortress sync (158 rule files, 4,163 rules across both repositories)
 **Result:** no duplicate rule IDs, no duplicate rules, decoders or list entries, and no rule that chains to a rule loaded after it.
 
 Run the check before every commit and after every synchronisation from the live manager. Include the private repository when you have it, because Wazuh loads both together:
@@ -9,7 +9,7 @@ Run the check before every commit and after every synchronisation from the live 
 python3 tools/check-duplicates.py . ../wazuh-private
 ```
 
-The script exits non-zero if it finds a rule ID defined more than once, a rule identical to an earlier rule with the same parent (Wazuh stops at the first child rule that matches, so the later copy can never fire), a rule chaining to a rule that loads after it, a decoder defined more than once, or a repeated CDB list key or list file.
+The script exits non-zero if it finds a rule ID defined more than once, a rule identical to an earlier rule with the same parent (both have the same level, and Wazuh breaks ties between children of the same level in load order, so the later copy can never fire), a rule chaining to a rule that loads after it, a decoder defined more than once, or a repeated CDB list key or list file.
 
 ## What the Clean-up on 2026-11-30 Changed
 
@@ -77,8 +77,12 @@ Five InvisibleFerret rules in `900000-cyber_defence_rules.xml` (999506 to 999510
 
 Apart from the changes below, every rule that could fire on the live cluster still fires with the same logic, level and description. Some alerts will now carry a different rule ID, because the copy that was loading first has been removed in favour of the maintained copy. This affects Sysmon Event 22 (now 121101 to 121103, previously 104169 to 104171), Sysmon Event 6 (now 121201, previously 114177), the MISP rules (now 942004 to 942006, previously 101330 to 101332), the SOCFortress additions (now 800114 and 800115, previously 104177 and 104178) and Cisco Meraki (now 102601 to 102603, previously 100001, 100010 and 100011). Dashboards, reports or Pulse queries that filter on the old IDs need the new ones.
 
-Three changes alter alerting. The six InvisibleFerret and Defender rules (999506 to 999510 and 900074) that could not fire before can now fire. The old Meraki catch-all, rule 100000, has gone. It matched every JSON-decoded event on the manager and labelled it "Generic Meraki event". Its replacement, 102600, requires a Meraki field, so JSON events from other sources may now reach their own rules and raise alerts that were previously absorbed. Rule 800100 (ETW tampering) has gone. It was attached to the wrong parent, and 800114 covers the same detection under the correct one.
+Three changes alter alerting. The six InvisibleFerret and Defender rules (999506 to 999510 and 900074) that could not fire before can now fire. (Correction, 2026-12-01: the five InvisibleFerret rules still could not fire, because the Linux Sysmon root rule 114131 they depend on never matched. That fault is fixed in the SOCFortress sync; see [`SOCFORTRESS_SYNC.md`](SOCFORTRESS_SYNC.md#faults-found-in-existing-rules-and-fixed).) The old Meraki catch-all, rule 100000, has gone. It matched every JSON-decoded event on the manager and labelled it "Generic Meraki event". Its replacement, 102600, requires a Meraki field, so JSON events from other sources may now reach their own rules and raise alerts that were previously absorbed. Rule 800100 (ETW tampering) has gone. It was attached to the wrong parent, and 800114 covers the same detection under the correct one.
 
 ## Remaining Overlap to Review
 
 `decoders/CEF_decoders.xml` and `decoders/maltrail_decoders.xml` both define a parent decoder named `CEF` with different matching and different child decoders. This is not an identical duplicate, so it has been left in place. Consolidate it once the Maltrail rules have been tested against both decoders.
+
+## SOCFortress Sync on 2026-12-01
+
+The rules imported from the SOCFortress repository use IDs that were free in both repositories. Where the upstream ID was already in use here, the rule was renumbered: upstream PowerShell rules 100551 to 100559 and 101300 to 101349 are 101400 to 101458, upstream 101177 (XCopy Archiving) is 101283, and upstream 200200 to 200202 are 114139 to 114141. Exclusions 900019 and 900021 were removed: they used the group `sysmon_event_1`, which no rule carries, and 890016 and 890018 already hold the same logic under the correct group `sysmon_event1`. Details are in [`SOCFORTRESS_SYNC.md`](SOCFORTRESS_SYNC.md).

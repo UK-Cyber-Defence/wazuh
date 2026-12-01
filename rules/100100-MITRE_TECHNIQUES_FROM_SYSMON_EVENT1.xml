@@ -9373,3 +9373,23 @@
 		<group>sysmon_event1,</group>
 	</rule>
 </group>
+
+<!--
+  Imported 2026-12-01 (UTC) from socfortress/Wazuh-Rules (MIT), https://github.com/socfortress/Wazuh-Rules, Windows_Sysmon/100100-MITRE_TECHNIQUES_FROM_SYSMON_EVENT1.xml.
+  Upstream 101177 (XCopy Archiving) is renumbered 101283: in this feed 101177 is "xcopy Web Shell to IIS Path".
+-->
+<group name="windows,sysmon,">
+
+  <!-- Upstream 101177 -->
+  <rule id="101283" level="10">
+  	<if_sid>92032</if_sid>
+  	<field name="win.eventdata.ruleName">^technique_id=T1505.003,technique_name=XCopy Archiving$</field>
+  	<description>Sysmon - Event 1: Process creation $(win.eventdata.description)</description>
+  	<mitre>
+  		<id>T1505</id>
+  	</mitre>
+  	<options>no_full_log</options>
+  	<group>sysmon_event1,</group>
+  </rule>
+
+</group>

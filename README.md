@@ -27,10 +27,10 @@ Detects security-relevant events from Forcepoint appliances including blocked tr
 
 | Level | Meaning | Count |
 |-------|---------|-------|
-| 0 | Base rule (internal grouping) | 66 |
-| 13 | Very high-severity event | 739 |
-| 14 | Critical event | 85 |
-| 15 | Maximum-severity event | 56 |
+| 0 | Base rule (internal grouping) | 1 |
+| 13 | Very high-severity event | 2 |
+| 14 | Critical event | 1 |
+| 15 | Maximum-severity event | 1 |
 
 ---
 
@@ -231,6 +231,10 @@ All 97 Wazuh engineering blog articles published between 2024-12-01 and 2026-11-
 
 Each rule needs the log source or agent configuration its article describes. Rules that alert when something is not on an allowlist (AWS console logins and access keys, USB disks on controlled hosts, Zeek DNS answers) are opt-in. They fire only for AWS accounts, hosts or client networks listed in the matching enrolment list in `seed-lists/`, so they stay silent until each allowlist has been filled in and the account, host or network has been enrolled.
 
+### SOCFortress Rules
+
+Much of this ruleset began as the [SOCFortress ruleset](https://github.com/socfortress/Wazuh-Rules). It was compared rule by rule with the current SOCFortress repository on 2026-12-01, and the 792 rules that were missing have been imported. They comprise the Agentic AI Attacks detections (IDs 210000 to 213999, from [ThreatDefence agentic-attack-detections](https://github.com/ThreatDefence/agentic-attack-detections)), PingCastle findings (700400), Sysmon sensor health (200600, in `rules/sysmon_sensor_health_rules.xml`), ETW autologger tampering in the Sysmon Event 12 to 14 files, 59 PowerShell script-block detections (101400 to 101458), one Sysmon Event 1 rule (101283) and three Linux Sysmon noise rules (114139 to 114141). [`SOCFORTRESS_SYNC.md`](SOCFORTRESS_SYNC.md) records the comparison, what each rule needs on the endpoint or log source, the changes made on import, and four faults in existing rules that the testing found and fixed. The most significant is that the Linux Sysmon chain (114131) had never fired; Linux hosts running Sysmon for Linux will start to alert once this version is deployed.
+
 ## Deployment
 
 `deploy.sh` installs this repository onto a Wazuh manager. Run it on the cluster **master** node only; the master replicates `etc/rules`, `etc/decoders` and `etc/lists` to the workers.
@@ -282,6 +286,7 @@ sudo ./wazuh/deploy.sh                                                 # then de
 - Microsoft Purview audit log ingestion via the Wazuh Office 365 module or syslog forwarding for Purview rules
 - Forcepoint syslog forwarding configured for Forcepoint rules
 - Proofpoint TAP API integration or syslog forwarding configured for Proofpoint rules
+- Sysmon for Linux, Suricata with the ThreatDefence ruleset, the SOCFortress YARA scan, Apache or Nginx access logs, the PingCastle active response and the Sysmon watchdog for the corresponding SOCFortress rules (see [`SOCFORTRESS_SYNC.md`](SOCFORTRESS_SYNC.md#what-each-import-needs))
 
 ## Severity Levels
 
@@ -289,21 +294,21 @@ Rule levels across all files in `rules/`, using the standard Wazuh level meaning
 
 | Level | Meaning | Count |
 |-------|---------|-------|
-| 0 | Ignored / base rule | 66 |
-| 1 | None | 234 |
+| 0 | Ignored / base rule | 69 |
+| 1 | None | 235 |
 | 2 | System low priority notification | 9 |
-| 3 | Successful or authorised event | 650 |
-| 4 | System low priority error | 18 |
-| 5 | User-generated error | 182 |
-| 6 | Low-relevance attack | 50 |
-| 7 | "Bad word" match | 73 |
-| 8 | First-time seen event | 176 |
-| 9 | Error from invalid source | 16 |
-| 10 | Multiple user-generated errors | 528 |
+| 3 | Successful or authorised event | 666 |
+| 4 | System low priority error | 19 |
+| 5 | User-generated error | 186 |
+| 6 | Low-relevance attack | 54 |
+| 7 | "Bad word" match | 221 |
+| 8 | First-time seen event | 178 |
+| 9 | Error from invalid source | 17 |
+| 10 | Multiple user-generated errors | 963 |
 | 11 | Integrity checking warning | 13 |
-| 12 | High-importance event | 409 |
-| 13 | Unusual error (high importance) | 739 |
-| 14 | High-importance security event | 85 |
+| 12 | High-importance event | 580 |
+| 13 | Unusual error (high importance) | 740 |
+| 14 | High-importance security event | 88 |
 | 15 | Severe attack | 56 |
 | 16 | — | 13 |
 
@@ -328,7 +333,9 @@ Before committing, run the duplicate check against both repositories. It must re
 python3 tools/check-duplicates.py . ../wazuh-private
 ```
 
-IDs 130000 to 136799 are used by the Wazuh blog files, 100 per article; 136800 to 149999 are free for future blog articles. Wazuh reads rule files in name order and uses the first child rule that matches, so a new file loads ahead of every file whose name sorts after it. Check new rules against later-loading rules that share a parent before adding them, as described in [`WAZUH_BLOG_COVERAGE.md`](WAZUH_BLOG_COVERAGE.md#load-order). FIM rules that check a file's hash against a malware list belong in `100001-fim_malware_hash_checks.xml`, so they load before every path-based FIM rule.
+IDs 130000 to 136799 are used by the Wazuh blog files, 100 per article; 136800 to 149999 are free for future blog articles. IDs 210000 to 219999 are reserved for the SOCFortress Agentic AI Attacks files, 200600 to 200699 for Sysmon sensor health, and 101400 to 101458 hold the renumbered SOCFortress PowerShell script-block rules.
+
+Wazuh reads rule files in name order, and a rule can only name a parent that has already loaded. When an event matches a rule, Wazuh tries that rule's children with the level-0 children first, then the others from the highest level down; load order only decides between children of the same level. A new rule can therefore take events from an existing rule in any file if its level is higher, and from a rule in a later file if the levels are equal. Before adding rules, test them against every existing rule that shares a parent, as described in [`SOCFORTRESS_SYNC.md`](SOCFORTRESS_SYNC.md#testing). In Wazuh's default regex syntax (OS_Regex) an unescaped `.` is a literal dot: use `\.+` or PCRE2 to mean any characters. FIM rules that check a file's hash against a malware list belong in `100001-fim_malware_hash_checks.xml`, so they load before every path-based FIM rule.
 
 When a file replaces an older one, delete the older file in the same commit and add its manager path to `retired.txt`, so `deploy.sh` removes it from the manager. Leaving superseded copies deployed is how the duplicates removed on 2026-11-30 built up.
 
@@ -352,8 +359,8 @@ Rule counts exclude `overwrite="yes"` rules, which redefine built-in Wazuh rules
 | `rules/100070-win_logonsessions_rules.xml` | 100070 | 100070 | 1 | 0 |
 | `rules/100080-alienvault.xml` | 100080 | 100080 | 1 | 0 |
 | `rules/100099-Modsecurity.xml` | 100099 | 100099 | 1 | 0 |
-| `rules/100100-MITRE_TECHNIQUES_FROM_SYSMON_EVENT1.xml` | 100100 | 101282 | 860 | 0 |
-| `rules/101300-win_powershell_rules.xml` | 101300 | 101311 | 12 | 0 |
+| `rules/100100-MITRE_TECHNIQUES_FROM_SYSMON_EVENT1.xml` | 100100 | 101283 | 861 | 0 |
+| `rules/101300-win_powershell_rules.xml` | 101300 | 101458 | 71 | 0 |
 | `rules/101320-domain_stats_rules.xml` | 101320 | 101325 | 6 | 0 |
 | `rules/101335-opencti.xml` | 101335 | 101337 | 3 | 0 |
 | `rules/101340-maltrail.xml` | 101340 | 101344 | 5 | 0 |
@@ -377,11 +384,11 @@ Rule counts exclude `overwrite="yes"` rules, which redefine built-in Wazuh rules
 | `rules/109101-MITRE_TECHNIQUES_FROM_SYSMON_EVENT10.xml` | 109101 | 109113 | 13 | 0 |
 | `rules/110010-impacket.xml` | 110010 | 110011 | 2 | 0 |
 | `rules/110101-MITRE_TECHNIQUES_FROM_SYSMON_EVENT11.xml` | 110101 | 110123 | 17 | 0 |
-| `rules/111101-MITRE_TECHNIQUES_FROM_SYSMON_EVENT12.xml` | 111101 | 111148 | 48 | 0 |
-| `rules/112101-MITRE_TECHNIQUES_FROM_SYSMON_EVENT13.xml` | 112101 | 112168 | 68 | 0 |
-| `rules/113101-MITRE_TECHNIQUES_FROM_SYSMON_EVENT14.xml` | 113101 | 113141 | 41 | 0 |
+| `rules/111101-MITRE_TECHNIQUES_FROM_SYSMON_EVENT12.xml` | 111101 | 111152 | 52 | 0 |
+| `rules/112101-MITRE_TECHNIQUES_FROM_SYSMON_EVENT13.xml` | 112101 | 112172 | 72 | 0 |
+| `rules/113101-MITRE_TECHNIQUES_FROM_SYSMON_EVENT14.xml` | 113101 | 113143 | 43 | 0 |
 | `rules/114101-MITRE_TECHNIQUES_FROM_SYSMON_EVENT15.xml` | 114101 | 114102 | 2 | 0 |
-| `rules/114131-sysmon_for_linux_rules.xml` | 114131 | 114200 | 9 | 0 |
+| `rules/114131-sysmon_for_linux_rules.xml` | 114131 | 114200 | 12 | 0 |
 | `rules/116101-MITRE_TECHNIQUES_FROM_SYSMON_EVENT17.xml` | 116101 | 116106 | 6 | 0 |
 | `rules/117101-MITRE_TECHNIQUES_FROM_SYSMON_EVENT18.xml` | 117101 | 117106 | 6 | 0 |
 | `rules/117631-Data_Loss_Prevention.xml` | 107150 | 117821 | 200 | 0 |
@@ -476,21 +483,29 @@ Rule counts exclude `overwrite="yes"` rules, which redefine built-in Wazuh rules
 | `rules/201000-pentest-tools.xml` | 201000 | 201000 | 1 | 0 |
 | `rules/201010-ad_inventory.xml` | 201010 | 201011 | 2 | 0 |
 | `rules/201015-software.xml` | 201015 | 201015 | 1 | 0 |
+| `rules/210000-agentic_ai_suricata.xml` | 210000 | 210002 | 3 | 0 |
+| `rules/210100-agentic_ai_aws.xml` | 210100 | 210111 | 8 | 0 |
+| `rules/210200-agentic_ai_yara.xml` | 210200 | 210201 | 2 | 0 |
+| `rules/211000-agentic_ai_windows.xml` | 211000 | 211234 | 235 | 0 |
+| `rules/212000-agentic_ai_linux.xml` | 212000 | 212343 | 344 | 0 |
+| `rules/213000-agentic_ai_web.xml` | 213000 | 213085 | 86 | 0 |
 | `rules/300001-win_sigma_rules_builtin.xml` | 300001 | 300007 | 7 | 0 |
 | `rules/300100-cisco_secure_endpoint.xml` | 300100 | 300102 | 3 | 0 |
 | `rules/400200-open-audit.xml` | 400201 | 400225 | 24 | 0 |
 | `rules/500010-manager_logs.xml` | 500010 | 500010 | 1 | 0 |
 | `rules/600000-active_response.xml` | 600000 | 600002 | 3 | 0 |
 | `rules/700000-tetragon.xml` | 700001 | 700341 | 295 | 0 |
+| `rules/700400-pingcastle.xml` | 700400 | 700420 | 16 | 0 |
 | `rules/701001-mongobleed.xml` | 701001 | 701011 | 4 | 0 |
 | `rules/800000-malware.xml` | 800001 | 800210 | 38 | 0 |
 | `rules/800114-socfortress_added.xml` | 800114 | 800115 | 2 | 0 |
 | `rules/800750-pulse_agent_rules.xml` | 800750 | 800760 | 11 | 0 |
-| `rules/900000-cyber_defence_rules.xml` | 96600 | 999956 | 447 | 8 |
+| `rules/900000-cyber_defence_rules.xml` | 96600 | 999956 | 445 | 8 |
 | `rules/999000-hive_indicators.xml` | 999000 | 999070 | 31 | 0 |
 | `rules/local_rules.xml` | 100200 | 100417 | 32 | 0 |
+| `rules/sysmon_sensor_health_rules.xml` | 200600 | 200666 | 25 | 0 |
 
-**Totals:** 149 rule files, 3306 rules, 11 overrides of built-in rules.
+**Totals:** 157 rule files, 4096 rules, 11 overrides of built-in rules.
 
 ### Decoder Files
 
@@ -579,16 +594,20 @@ Seed lists, installed only when missing (see [Deployment](#deployment)):
 | `deploy.sh` | Installs the ruleset on the Wazuh manager, tests it and rolls back on failure |
 | `retired.txt` | Manager paths of superseded files that `deploy.sh` removes |
 | `tools/check-duplicates.py` | Duplicate and load-order check to run before committing |
+| `tools/compare-upstream.py` | Compares an upstream ruleset such as SOCFortress with this one, matching rules by content |
 | `tools/declare-lists.sh` | Adds missing CDB list declarations to `ossec.conf`; run on every node |
 | `tools/hive-parents.py` | Builds and checks the Hive rules' parent lists so they never lower severity or hide events from correlations |
 | `tools/test-hive-rules.py` | Regression tests for the Hive rules, for a test manager |
 | `seed-lists/` | Allowlists and feed-filled lists that `deploy.sh` installs only when missing |
+| `SOCFORTRESS_SYNC.md` | Comparison with the SOCFortress ruleset on 2026-12-01: what was imported, changed and fixed, and how it was tested |
 | `WAZUH_BLOG_COVERAGE.md` | Review of the Wazuh engineering blog (December 2024 to November 2026) against this ruleset |
 | `RULE_ID_COLLISIONS.md` | Result of the last duplicate check and the record of the 2026-11-30 clean-up |
 
 ## Licence
 
 This project is open source. See the repository for licence details.
+
+Rules imported from [socfortress/Wazuh-Rules](https://github.com/socfortress/Wazuh-Rules) are used under the MIT licence, and the Agentic AI Attacks rules derive from [ThreatDefence agentic-attack-detections](https://github.com/ThreatDefence/agentic-attack-detections), also MIT licensed. The imported files keep their upstream headers and credits.
 
 ## Author
 
