@@ -24,6 +24,12 @@ import os
 import re
 import sys
 
+# Identical list files kept deliberately. lists/malicious-ioc/malware-hashes
+# duplicates lists/hashes but stays because ossec.conf declares it and rule
+# 99901, which is not yet in this repository, looks it up. Remove this entry
+# once that rule uses etc/lists/hashes and the declaration has gone.
+ALLOWED_IDENTICAL_LISTS = {frozenset({'lists/hashes', 'lists/malicious-ioc/malware-hashes'})}
+
 COMMENT = re.compile(r'<!--.*?-->', re.S)
 RULE = re.compile(r'<rule\b([^>]*)>(.*?)</rule>', re.S)
 PARENTS = re.compile(r'<(if_sid|if_matched_sid)>([^<]*)</\1>')
@@ -84,7 +90,8 @@ def main(dirs):
             digests[hashlib.sha256(data).hexdigest()].append(os.path.relpath(path, d))
             keys = collections.Counter(line.split(':', 1)[0] for line in data.decode('utf-8', 'replace').splitlines() if line.strip())
             problems += [f"list {os.path.relpath(path, d)}: key {k} defined {n} times" for k, n in keys.items() if n > 1]
-    problems += [f"identical lists: {', '.join(p)}" for p in digests.values() if len(p) > 1]
+    problems += [f"identical lists: {', '.join(p)}" for p in digests.values()
+                 if len(p) > 1 and frozenset(p) not in ALLOWED_IDENTICAL_LISTS]
     print(f"checked {len(files)} rule files, {len(rules)} rules, {len(decoders)} distinct decoders")
     for p in problems:
         print('  ' + p)

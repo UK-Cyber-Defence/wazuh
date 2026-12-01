@@ -195,6 +195,11 @@ remove_file() {   # $1 = path relative to OSSEC_DIR
     [[ "${rel}" =~ ^etc/(rules|decoders|lists)/[A-Za-z0-9._/-]+$ && "${rel}" != *..* ]] ||
         { log "skipping unsafe removal path: ${rel}"; return 0; }
     [[ -f "${OSSEC_DIR}/${rel}" ]] || return 0
+    if [[ "${rel}" == etc/lists/* ]] &&
+       grep -Eq "<list>[[:space:]]*${rel%.cdb}[[:space:]]*</list>" "${OSSEC_CONF}"; then
+        log "WARNING: keeping ${rel} - ossec.conf still declares ${rel%.cdb}; remove the declaration first"
+        return 0
+    fi
     log "remove ${rel}"
     (( DRY_RUN )) && return 0
     rm -f -- "${OSSEC_DIR:?}/${rel}"
@@ -233,6 +238,26 @@ deploy() {
 }
 
 # --------------------------------------------------------------- validate ----
+# Warnings that mean a rule or list was silently dropped: a declared list
+# file that cannot be opened (1103), a rule ignored because its list could
+# not be loaded (7616), or any other rule or option that "will be ignored".
+readonly DROP_PATTERN='\((1103|7616)\)|will be ignored|could not be loaded'
+
+# The drop warnings the manager produces, without timestamps, one per line.
+drop_warnings() {   # $1 = output file
+    "${ANALYSISD}" -t > "${1}.raw" 2>&1 || true
+    grep -E "${DROP_PATTERN}" "${1}.raw" | sed 's/^.*wazuh-analysisd: //' | sort -u > "${1}" || true
+}
+
+baseline_ruleset() {
+    (( DRY_RUN )) && return 0
+    drop_warnings "${WORK_DIR}/drops.before"
+    if [[ -s "${WORK_DIR}/drops.before" ]]; then
+        log "before deployment the manager already reports $(wc -l < "${WORK_DIR}/drops.before") dropped rule/list warning(s):"
+        while IFS= read -r l; do log "  ${l}"; done < "${WORK_DIR}/drops.before"
+    fi
+}
+
 validate_ruleset() {
     local out="${WORK_DIR}/analysisd-test.log" rc=0 warns
     log "testing configuration with wazuh-analysisd -t"
@@ -242,7 +267,16 @@ validate_ruleset() {
         grep -E 'ERROR|CRITICAL' "${out}" | head -n 25 | while IFS= read -r l; do log "  ${l}"; done
         return 1
     fi
-    log "configuration test passed (${warns} warning lines; see 'wazuh-analysisd -t' for detail)"
+    # A deployment must not cause any rule or list to be dropped that was
+    # loading before it.
+    drop_warnings "${WORK_DIR}/drops.after"
+    comm -13 "${WORK_DIR}/drops.before" "${WORK_DIR}/drops.after" > "${WORK_DIR}/drops.new"
+    if [[ -s "${WORK_DIR}/drops.new" ]]; then
+        log "this deployment would cause rules or lists to be dropped:"
+        while IFS= read -r l; do log "  ${l}"; done < "${WORK_DIR}/drops.new"
+        return 1
+    fi
+    log "configuration test passed (${warns} warning lines, no new dropped rules or lists)"
 }
 
 restart_manager() {
@@ -266,6 +300,7 @@ main() {
     WORK_DIR="$(mktemp -d)"
 
     validate_sources
+    baseline_ruleset
     backup
     deploy
 

@@ -241,8 +241,8 @@ The script:
 2. Rejects symlinks, special files, unsafe file names and non-XML files in `rules/` or `decoders/`.
 3. Backs up `etc/rules`, `etc/decoders` and `etc/lists` to `/var/ossec/backup/ruleset-deploy/` (root only, last 20 kept).
 4. Installs only the files that have changed, atomically, as `wazuh:wazuh` mode `0660` (the Wazuh default, which keeps API and dashboard rule editing working).
-5. Removes files it installed on a previous run that are no longer in the repository, and any file listed in `retired.txt` (the superseded and duplicate files removed from this repository). It never removes any other file.
-6. Runs `wazuh-analysisd -t`. On any error it rolls back to the backup and stops.
+5. Removes files it installed on a previous run that are no longer in the repository, and any file listed in `retired.txt` (the superseded and duplicate files removed from this repository). It never removes any other file, and it never removes a list that `ossec.conf` still declares.
+6. Runs `wazuh-analysisd -t`. It rolls back to the backup and stops on any error, or if the deployment causes a rule or list that was loading before to be dropped (warnings 1103 and 7616). Drops that were already present before the run are reported but do not stop it.
 7. Restarts `wazuh-manager` and checks it is active, rolling back if it does not come back. Use `--no-restart` to skip this step.
 
 Each run is logged with UTC timestamps to `/var/log/wazuh-ruleset-deploy.log`, and a lock stops two deployments overlapping.
