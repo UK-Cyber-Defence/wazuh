@@ -16,6 +16,10 @@
 #      sudo ./wazuh/deploy.sh --no-restart
 #      sudo ./wazuh-private/deploy.sh
 #
+#  Lists in seed-lists/ (allowlists and feed-filled lists that each
+#  environment maintains on the manager) are installed only if the file does
+#  not exist yet. They are never overwritten or removed.
+#
 #  Files this script installs are recorded in a manifest. On the next run,
 #  any file it installed previously that is no longer in the repository is
 #  removed from the manager. Files it did not install are never touched,
@@ -56,7 +60,7 @@ die()  { log "ERROR: $*"; exit 1; }
 run()  { if (( DRY_RUN )); then log "dry-run: $*"; else "$@"; fi; }
 
 usage() {
-    sed -n '2,23p' "$0" | sed 's/^# \{0,1\}//'
+    sed -n '2,27p' "$0" | sed 's/^# \{0,1\}//'
     exit "${1:-0}"
 }
 
@@ -122,7 +126,7 @@ preflight() {
 # clone. Symlinks, devices and path tricks are rejected outright.
 validate_sources() {
     local comp f rel bad=0
-    for comp in "${COMPONENTS[@]}"; do
+    for comp in "${COMPONENTS[@]}" seed-lists; do
         [[ -d "${SRC_DIR}/${comp}" ]] || continue
         if find "${SRC_DIR}/${comp}" \( -type l -o \( ! -type f ! -type d \) \) -print -quit | grep -q .; then
             die "${comp}/ contains symlinks or special files - refusing to deploy"
@@ -132,7 +136,7 @@ validate_sources() {
             if [[ ! "${rel}" =~ ^[A-Za-z0-9._/-]+$ || "${rel}" == *..* ]]; then
                 log "unsafe file name: ${rel}"; bad=1
             fi
-            if [[ "${comp}" != lists && "${rel}" != *.xml ]]; then
+            if [[ "${comp}" != lists && "${comp}" != seed-lists && "${rel}" != *.xml ]]; then
                 log "non-XML file in ${comp}/: ${rel}"; bad=1
             fi
         done < <(find "${SRC_DIR}/${comp}" -type f -print0)
@@ -218,6 +222,16 @@ deploy() {
         done < <(find "${SRC_DIR}/${comp}" -type f -print0 | sort -z)
     done
     sort -u -o "${new}" "${new}"
+
+    # Seed lists: install once, never overwrite (each environment maintains them).
+    if [[ -d "${SRC_DIR}/seed-lists" ]]; then
+        while IFS= read -r -d '' f; do
+            rel="etc/lists/${f#"${SRC_DIR}/seed-lists/"}"
+            if [[ -e "${OSSEC_DIR}/${rel}" ]]; then continue; fi
+            log "seed ${rel} (first install only - maintain it on the manager)"
+            install_file "${f}" "${rel}"
+        done < <(find "${SRC_DIR}/seed-lists" -type f ! -name '*.cdb' -print0 | sort -z)
+    fi
 
     # Files this repository installed last time but no longer contains.
     if [[ -f "${MANIFEST}" ]]; then

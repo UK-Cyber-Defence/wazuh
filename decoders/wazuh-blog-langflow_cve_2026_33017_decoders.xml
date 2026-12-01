@@ -1,0 +1,16 @@
+<!--
+  Detecting Langflow CVE-2026-33017 exploitation with Wazuh
+  Source ......: Wazuh engineering blog, https://wazuh.com/blog/detecting-cve-2026-33017-exploitation-in-langflow-with-wazuh/
+  Published ...: 2026-08-20
+  Imported ....: 2026-12-01 (UTC); used by rules/wazuh-blog-135600-langflow_cve_2026_33017.xml
+-->
+
+<decoder name="langflow-nginx-rce">
+  <prematch type="pcre2">^\d+\.\d+\.\d+\.\d+ - \[\S+ \S+\] "\S+ \S+ \S+" \d+ \d+ body=</prematch>
+</decoder>
+
+<decoder name="langflow-nginx-rce">
+  <parent>langflow-nginx-rce</parent>
+  <regex type="pcre2">^(\S+) - \[(\S+ \S+)\] "(\S+) (\S+) \S+" (\d+) (\d+) body="(.*)"$</regex>
+  <order>srcip, timestamp, http_method, http_uri, http_status, http_size, http_body</order>
+</decoder>

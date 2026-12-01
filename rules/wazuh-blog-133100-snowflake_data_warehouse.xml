@@ -1,0 +1,74 @@
+<!--
+  Monitoring Snowflake data warehouse with Wazuh
+  Source ......: Wazuh engineering blog, https://wazuh.com/blog/monitoring-snowflake-data-warehouse-with-wazuh/
+  Published ...: 2025-11-17
+  Imported ....: 2026-12-01 (UTC) into the UK Cyber Defence public ruleset
+  Load order ..: the wazuh-blog- prefix makes this file load after every other
+                 rule file, so existing rules and suppressions keep precedence.
+  Rule IDs ....: 133100 to 133199. Each rule is marked with its original
+                 blog rule ID. Parent references point to the renumbered rules,
+                 to stock Wazuh rules, or to the matching rules already in this
+                 repository. Rules the repository already had are not repeated.
+  Requires ....: the log collection, integration or agent configuration
+                 described in the article above.
+-->
+<group name="snowflake">
+  <!-- Wazuh blog rule 110100 -->
+  <rule id="133100" level="0">
+    <decoded_as>json</decoded_as>
+    <field name="SOURCE">snowflake</field>
+    <description>Logs from Snowflake</description>
+  </rule>
+  <!-- Wazuh blog rule 110101 -->
+<!-- Rule to detect failed login attempts -->
+  <rule id="133101" level="10">
+    <if_sid>133100</if_sid>
+    <field name="EVENT_TYPE" type="pcre2">(?i)LOGIN</field>
+    <field name="IS_SUCCESS" type="pcre2">(?i)NO</field>
+    <description>Snowflake: Failed login attempt by $(USER_NAME)</description>
+    <mitre>
+      <id>T1110</id>
+    </mitre>
+  </rule>
+  <!-- Wazuh blog rule 110102 -->
+<!-- Rule to detect admins with no MFA configured --> 
+  <rule id="133102" level="10">
+    <if_sid>133100</if_sid>
+    <field name="TITLE">admin_no_mfa</field>
+    <description>Snowflake: The admin user $(LOGIN_NAME) does not have MFA configured</description>
+    <mitre>
+      <id>T1110</id>
+    </mitre>
+  </rule>
+  <!-- Wazuh blog rule 110103 -->
+<!-- Rule to detect network policy changes -->
+  <rule id="133103" level="10">
+    <if_sid>133100</if_sid>
+    <field name="TITLE">made the following Network Policy change</field>
+    <description>Snowflake: The user $(USER_NAME) performed the following network operation $(QUERY_TYPE)</description>
+  </rule>
+  <!-- Wazuh blog rule 110104 -->
+<!-- Rule to detect an admin role granted to a user --> 
+  <rule id="133104" level="10">
+    <if_sid>133100</if_sid>
+    <field name="TITLE" type="pcre2">granted the .* role on</field>
+    <description>Snowflake: Admin role granted to user</description>
+    <mitre>
+      <id>TA0004</id>
+    </mitre>
+  </rule>
+  <!-- Wazuh blog rule 110105 -->
+<!-- Rule to detect when a DB is modified -->  
+  <rule id="133105" level="10">
+    <if_sid>133100</if_sid>
+    <field name="TITLE" type="pcre2">executed DB query</field>
+    <description>Snowflake: The user $(USER_NAME) performed the action $(QUERY_TYPE) on a database</description>
+  </rule>
+  <!-- Wazuh blog rule 110106 -->
+<!-- Rule to detect when a Schema is modified -->  
+  <rule id="133106" level="10">
+    <if_sid>133100</if_sid>
+    <field name="TITLE" type="pcre2">executed schema query</field>
+    <description>Snowflake: The user $(USER_NAME) performed the action $(QUERY_TYPE) on a schema</description>
+  </rule>
+</group>

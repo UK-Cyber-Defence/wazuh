@@ -1,0 +1,4 @@
+wazuh-agent:protected
+wazuh-agent.service:protected
+auditd:protected
+auditd.service:protected

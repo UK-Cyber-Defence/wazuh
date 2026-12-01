@@ -9,8 +9,9 @@
 #               ossec.conf is restored automatically if the test fails.
 #
 #  Usage      : sudo ./tools/declare-lists.sh [--dry-run] [--no-restart] PATH...
-#               PATH is a list file or folder in this repository, for example
-#                   sudo ./wazuh/tools/declare-lists.sh lists/hive
+#               PATH is a list file or folder under lists/ or seed-lists/ in
+#               this repository, for example
+#                   sudo ./wazuh/tools/declare-lists.sh lists/hive seed-lists
 #
 #  Run on EVERY node that analyses events: the cluster master, each worker
 #  and any standalone manager. The cluster copies etc/lists from the master to
@@ -44,7 +45,7 @@ die() { log "ERROR: $*"; exit 1; }
 cleanup() { [[ -n "${WORK_DIR}" && -d "${WORK_DIR}" ]] && rm -rf -- "${WORK_DIR}"; return 0; }
 
 usage() {
-    sed -n '2,22p' "${BASH_SOURCE[0]}" | sed 's/^#  \{0,1\}//'
+    sed -n '2,23p' "${BASH_SOURCE[0]}" | sed 's/^#  \{0,1\}//'
     exit "${1:-0}"
 }
 
@@ -81,7 +82,7 @@ WANTED="${WORK_DIR}/wanted"
 : > "${WANTED}"
 for t in "${TARGETS[@]}"; do
     t="${t#./}"; t="${t%/}"
-    [[ "${t}" =~ ^lists(/[A-Za-z0-9._-]+)*$ && "${t}" != *..* ]] || die "not a path under lists/: ${t}"
+    [[ "${t}" =~ ^(seed-)?lists(/[A-Za-z0-9._-]+)*$ && "${t}" != *..* ]] || die "not a path under lists/ or seed-lists/: ${t}"
     src="${SRC_DIR}/${t}"
     [[ -e "${src}" ]] || die "no such list file or folder in the repository: ${t}"
     if find "${src}" \( -type l -o \( ! -type f ! -type d \) \) -print -quit | grep -q .; then
@@ -89,6 +90,7 @@ for t in "${TARGETS[@]}"; do
     fi
     while IFS= read -r -d '' f; do
         rel="${f#"${SRC_DIR}/"}"
+        rel="${rel#seed-}"      # seed-lists/x is installed as etc/lists/x
         [[ "${rel}" =~ ^lists/[A-Za-z0-9._/-]+$ && "${rel}" != *.cdb ]] || continue
         printf 'etc/%s\n' "${rel}" >> "${WANTED}"
     done < <(find "${src}" -type f -print0)

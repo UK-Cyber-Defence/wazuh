@@ -1,0 +1,16 @@
+<!--
+  Container image security with Wazuh and Trivy
+  Source ......: Wazuh engineering blog, https://wazuh.com/blog/container-image-security-with-wazuh-and-trivy/
+  Published ...: 2025-02-28
+  Imported ....: 2026-12-01 (UTC); used by rules/wazuh-blog-130900-trivy_container_images.xml
+-->
+
+<decoder name="trivy-decoder">
+  <prematch>^Trivy:</prematch>
+</decoder>
+
+<decoder name="trivy-decoder-fields">
+  <parent>trivy-decoder</parent>
+  <regex offset="after_parent">"(\.+)","(\.+)","(\.+)","(\.+)","(\.+)","(\.+)"</regex>
+  <order>image, package, version, vulnerability_id, severity, description</order>
+</decoder>

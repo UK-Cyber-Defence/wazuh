@@ -1,0 +1,24 @@
+<!--
+  Defending against the RoguePlanet vulnerability with Wazuh
+  Source ......: Wazuh engineering blog, https://wazuh.com/blog/defending-against-the-rogueplanet-vulnerability-with-wazuh/
+  Published ...: 2026-07-02
+  Imported ....: 2026-12-01 (UTC); used by rules/wazuh-blog-135100-rogueplanet.xml
+-->
+
+<!-- Base decoder: matches any RoguePlanet-ActiveResponse log entry -->
+<decoder name="rogueplanet-ar-custom">
+  <prematch>RoguePlanet-ActiveResponse:</prematch>
+</decoder>
+
+<decoder name="rogueplanet-ar-custom-fields">
+  <parent>rogueplanet-ar-custom</parent>
+  <regex type="pcre2">^\[[^\]]+\] \[(\w+)\] RoguePlanet-ActiveResponse: (.+)$</regex>
+  <order>ar_level,ar_message</order>
+</decoder>
+
+<!-- PID decoder: extracts process ID from kill events -->
+<decoder name="rogueplanet-ar-custom-pid">
+  <parent>rogueplanet-ar-custom</parent>
+  <regex type="pcre2">PID:\s*(\d+)</regex>
+  <order>ar_pid</order>
+</decoder>

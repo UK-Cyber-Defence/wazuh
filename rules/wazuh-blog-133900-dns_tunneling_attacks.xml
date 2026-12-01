@@ -1,0 +1,78 @@
+<!--
+  Detecting DNS tunneling attacks with Wazuh
+  Source ......: Wazuh engineering blog, https://wazuh.com/blog/detecting-dns-tunneling-attacks-with-wazuh/
+  Published ...: 2026-03-05
+  Imported ....: 2026-12-01 (UTC) into the UK Cyber Defence public ruleset
+  Load order ..: the wazuh-blog- prefix makes this file load after every other
+                 rule file, so existing rules and suppressions keep precedence.
+  Rule IDs ....: 133900 to 133999. Each rule is marked with its original
+                 blog rule ID. Parent references point to the renumbered rules,
+                 to stock Wazuh rules, or to the matching rules already in this
+                 repository. Rules the repository already had are not repeated.
+  Requires ....: the log collection, integration or agent configuration
+                 described in the article above.
+-->
+<group name="dns_tunneling,exfiltration,">
+  <!-- Wazuh blog rule 101200 -->
+  <!--BASE RULE. Matches all logs processed by the 'dns_monitor' decoder.-->
+  <rule id="133900" level="0">
+    <decoded_as>dns_monitor</decoded_as>
+    <description>DNS Monitor Base Event</description>
+  </rule>
+  <!-- Wazuh blog rule 101201 -->
+  <!--CONDITION 1: ENCODED QUERY (High Entropy Approximation). Detects long alphanumeric strings typical of Base64/Base32 within the query.-->
+  <rule id="133901" level="7">
+    <if_sid>133900</if_sid>
+    <field name="dns_query" type="pcre2">\b(?=[a-z0-9]*[0-9])(?=[a-z0-9]*[a-z])[a-z0-9]{10,}\b</field>
+    <description>DNS Query: ($(dns_query)) contains encoded string - [High Entropy]</description>
+  </rule>
+  <!-- Wazuh blog rule 101202 -->
+  <!-- CONDITION 2: DEEP SUBDOMAIN. Detects 2 or more subdomain levels (e.g., a.b.c.example.com).-->
+  <rule id="133902" level="7">
+    <if_sid>133900</if_sid>
+    <field name="dns_query" type="pcre2">^.+\..+\..+\..+</field>
+    <description>DNS Query: ($(dns_query)) contains deep subdomain structure - [Depth >= 2 subdomains]</description>
+  </rule>
+  <!-- Wazuh blog rule 101203 -->
+  <!--CONDITION 3: SUSPICIOUS TYPE. Detects TXT or NULL record types often used for tunneling.-->
+  <rule id="133903" level="7">
+    <if_sid>133900</if_sid>
+    <field name="dns_type" type="pcre2">TXT|NULL</field>
+    <description>DNS Query: ($(dns_query)) uses suspicious record type - [$(dns_type)]</description>
+  </rule>
+  <!-- Wazuh blog rule 101204 -->
+  <!-- COMBINATION RULES (2 or More Conditions)   -->
+
+  <!-- COMBINATION 1: Encoded + Suspicious Type -->
+  <rule id="133904" level="12">
+    <if_sid>133900</if_sid>
+    <field name="dns_query" type="pcre2">\b(?=[a-z0-9]*[0-9])(?=[a-z0-9]*[a-z])[a-z0-9]{10,}\b</field>
+    <field name="dns_type" type="pcre2">TXT|NULL</field>
+    <description>Suspicious DNS Query: ($(dns_query)) - [Encoded + $(dns_type) record type] - DNS Tunneling suspected!</description>
+  </rule>
+  <!-- Wazuh blog rule 101205 -->
+  <!-- COMBINATION 2: Deep Subdomain + Suspicious Type -->
+  <rule id="133905" level="12">
+    <if_sid>133900</if_sid>
+    <field name="dns_query" type="pcre2">^.+\..+\..+\..+</field>
+    <field name="dns_type" type="pcre2">TXT|NULL</field>
+    <description>Suspicious DNS Query: ($(dns_query)) - [Deep Subdomain + $(dns_type) record type] - DNS Tunneling suspected!</description>
+  </rule>
+  <!-- Wazuh blog rule 101206 -->
+  <!-- COMBINATION 3: Encoded + Deep Subdomain -->
+  <rule id="133906" level="12">
+    <if_sid>133900</if_sid>
+    <field name="dns_query" type="pcre2">\b(?=[a-z0-9]*[0-9])(?=[a-z0-9]*[a-z])[a-z0-9]{10,}\b</field>
+    <field name="dns_query" type="pcre2">^.+\..+\..+\..+</field>
+    <description>Suspicious DNS Query: ($(dns_query)) - [Encoded + Deep Subdomain] - DNS Tunneling suspected!</description>
+  </rule>
+  <!-- Wazuh blog rule 101207 -->
+  <!-- COMBINATION 4: All 3 Conditions (Encoded + Deep Subdomain + Suspicious Type) -->
+  <rule id="133907" level="15">
+    <if_sid>133900</if_sid>
+    <field name="dns_query" type="pcre2">[A-Za-z0-9]{16,}</field>
+    <field name="dns_query" type="pcre2">^.+\..+\..+\..+</field>
+    <field name="dns_type" type="pcre2">TXT|NULL</field>
+    <description>CRITICAL: Suspicious DNS Query: ($(dns_query))  - [All Conditions Met] - High Confidence DNS Tunneling!</description>
+  </rule>
+</group>

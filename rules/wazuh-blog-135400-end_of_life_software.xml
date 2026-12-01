@@ -1,0 +1,54 @@
+<!--
+  Monitoring end-of-life software with Wazuh
+  Source ......: Wazuh engineering blog, https://wazuh.com/blog/monitoring-end-of-life-software-with-wazuh/
+  Published ...: 2026-07-23
+  Imported ....: 2026-12-01 (UTC) into the UK Cyber Defence public ruleset
+  Load order ..: the wazuh-blog- prefix makes this file load after every other
+                 rule file, so existing rules and suppressions keep precedence.
+  Rule IDs ....: 135400 to 135499. Each rule is marked with its original
+                 blog rule ID. Parent references point to the renumbered rules,
+                 to stock Wazuh rules, or to the matching rules already in this
+                 repository. Rules the repository already had are not repeated.
+  Requires ....: the log collection, integration or agent configuration
+                 described in the article above.
+-->
+<group name="eol,">
+  <!-- Wazuh blog rule 100400 -->
+  <!-- Base rule: any EOL finding -->
+  <rule id="135400" level="7">
+    <decoded_as>json</decoded_as>
+    <field name="integration">^eol_detector$</field>
+    <description>EOL software detected: $(eol.product) $(eol.version) on agent $(eol.agent_name) - EOL since $(eol.eol_date)</description>
+    <options>no_full_log</options>
+    <group>eol_software,pci_dss_6.3.3,nist_800_53_CM.8,hipaa_164.312.a.1,</group>
+  </rule>
+  <!-- Wazuh blog rule 100401 -->
+  <!-- 100 to 999 days past EOL -->
+  <rule id="135401" level="10">
+    <if_sid>135400</if_sid>
+    <field name="eol.type">^package$</field>
+    <field name="eol.days_past_eol" type="pcre2">^\d{3}$</field>
+    <description>HIGH RISK EOL: $(eol.product) $(eol.version) on agent $(eol.agent_name) is $(eol.days_past_eol) days past end-of-life</description>
+    <options>no_full_log</options>
+    <group>eol_software,pci_dss_6.3.3,nist_800_53_CM.8,hipaa_164.312.a.1,</group>
+  </rule>
+  <!-- Wazuh blog rule 100402 -->
+  <!-- 1000 or more days past EOL -->
+  <rule id="135402" level="13">
+    <if_sid>135400</if_sid>
+    <field name="eol.type">^package$</field>
+    <field name="eol.days_past_eol" type="pcre2">^\d{4,}$</field>
+    <description>CRITICAL RISK EOL: $(eol.product) $(eol.version) on agent $(eol.agent_name) is $(eol.days_past_eol) days past end-of-life</description>
+    <options>no_full_log</options>
+    <group>eol_software,pci_dss_6.3.3,nist_800_53_CM.8,hipaa_164.312.a.1,</group>
+  </rule>
+  <!-- Wazuh blog rule 100403 -->
+  <!-- EOL operating system -->
+  <rule id="135403" level="12">
+    <if_sid>135400</if_sid>
+    <field name="eol.type">^os$</field>
+    <description>EOL operating system: $(eol.product) $(eol.version) on agent $(eol.agent_name) - EOL since $(eol.eol_date)</description>
+    <options>no_full_log</options>
+    <group>eol_os,pci_dss_6.3.3,nist_800_53_CM.8,hipaa_164.312.a.1,</group>
+  </rule>
+</group>

@@ -1,0 +1,46 @@
+<!--
+  Managing shadow IT with Wazuh
+  Source ......: Wazuh engineering blog, https://wazuh.com/blog/managing-shadow-it-with-wazuh/
+  Published ...: 2026-06-18
+  Imported ....: 2026-12-01 (UTC) into the UK Cyber Defence public ruleset
+  Load order ..: the wazuh-blog- prefix makes this file load after every other
+                 rule file, so existing rules and suppressions keep precedence.
+  Rule IDs ....: 134900 to 134999. Each rule is marked with its original
+                 blog rule ID. Parent references point to the renumbered rules,
+                 to stock Wazuh rules, or to the matching rules already in this
+                 repository. Rules the repository already had are not repeated.
+  Requires ....: the log collection, integration or agent configuration
+                 described in the article above.
+-->
+<group name="syscollector,">
+  <!-- Wazuh blog rule 100310 -->
+  <!-- packages -->
+  <rule id="134900" level="3" >
+      <if_sid>221</if_sid>
+      <field name="type">dbsync_packages</field>
+      <description>Syscollector packages event.</description>
+  </rule>
+  <!-- Wazuh blog rule 100311 -->
+  <!-- Unauthorized software detection -->  
+  <rule id="134901" level="12" >
+      <if_sid>134900</if_sid>
+      <field name="operation_type">INSERTED</field>
+	  <field name="program.name" type="pcre2">(?i)(teamviewer|ChatGPT)</field>
+      <description>Unauthorized application: $(program.name) detected.</description>
+  </rule>
+</group>
+
+<group name="shadow_it,remediation,">
+  <!-- Wazuh blog rule 100313 -->
+  <rule id="134902" level="10">
+    <if_sid>657</if_sid>
+    <field name="parameters.remediation_status">SUCCESS</field>
+    <description>$(parameters.program): Shadow IT remediation successful, $(parameters.alert.data.program.name) has been automatically uninstalled.</description>
+  </rule>
+  <!-- Wazuh blog rule 100314 -->
+  <rule id="134903" level="12">
+    <if_sid>657</if_sid>
+    <field name="parameters.remediation_status">FAILED</field>
+    <description>$(parameters.program): Shadow IT remediation FAILED for $(parameters.alert.data.program.name). Manual intervention required.</description>
+  </rule>
+</group>

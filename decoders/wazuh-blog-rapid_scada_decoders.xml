@@ -1,0 +1,22 @@
+<!--
+  Monitoring Rapid SCADA with Wazuh
+  Source ......: Wazuh engineering blog, https://wazuh.com/blog/monitoring-rapid-scada-with-wazuh/
+  Published ...: 2025-04-16
+  Imported ....: 2026-12-01 (UTC); used by rules/wazuh-blog-131300-rapid_scada.xml
+-->
+
+<decoder name="rapid-scada-ip">
+  <parent>windows-date-format</parent>
+  <use_own_name>true</use_own_name>
+  <prematch offset="after_parent" type="pcre2">^\[.+\]\[.+\$\]\[\w\w\w\] .+, IP .+</prematch>
+  <regex offset="after_parent" type="pcre2">^\[(.+)\]\[.+\$\]\[(\w\w\w)\] (.+, IP) (\d+\.\d+\.\d+\.\d+|\S+)</regex>
+  <order>hostname, status, message, srcip</order>
+</decoder>
+
+<decoder name="rapid-scada-no-ip">
+  <parent>windows-date-format</parent>
+  <use_own_name>true</use_own_name>
+  <prematch offset="after_parent" type="pcre2">^\[.+\]\[.+\$\]\[\w\w\w\]</prematch>
+  <regex offset="after_parent" type="pcre2">^\[(.+)\]\[.+\$\]\[(\w\w\w)\] (.+)</regex>
+  <order>hostname, status, message</order>
+</decoder>

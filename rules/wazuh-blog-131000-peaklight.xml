@@ -1,0 +1,71 @@
+<!--
+  Detecting Peaklight malware with Wazuh
+  Source ......: Wazuh engineering blog, https://wazuh.com/blog/detecting-peaklight-malware-with-wazuh/
+  Published ...: 2025-03-06
+  Imported ....: 2026-12-01 (UTC) into the UK Cyber Defence public ruleset
+  Load order ..: the wazuh-blog- prefix makes this file load after every other
+                 rule file, so existing rules and suppressions keep precedence.
+  Rule IDs ....: 131000 to 131099. Each rule is marked with its original
+                 blog rule ID. Parent references point to the renumbered rules,
+                 to stock Wazuh rules, or to the matching rules already in this
+                 repository. Rules the repository already had are not repeated.
+  Requires ....: the log collection, integration or agent configuration
+                 described in the article above.
+-->
+<group name="Peaklight, malware,">
+  <!-- Wazuh blog rule 100601 -->
+<!-- Rogue file detection in temp folder -->
+
+  <rule id="131000" level="12">
+    <if_sid>92213</if_sid>
+    <field name="win.eventdata.Image" type="pcre2">.*\\powershell\.exe</field>
+    <field name="win.eventdata.TargetFilename" type="pcre2">(?i)C:\\\\Users\\\\[^\\\\]+\\\\AppData\\\\Local\\\\Temp\\\\__PSScriptPolicyTest_[a-z0-9]{8}\.[a-z0-9]{3}\.ps1</field>
+    <description>Possible Peaklight malware activity detected: A rogue executable was dropped in the temp directory.</description>
+    <mitre>
+        <id>T1059.001</id>
+    </mitre>
+  </rule>
+  <!-- Wazuh blog rule 100602 -->
+<!-- Registry Modifications -->
+
+  <rule id="131001" level="8">
+    <if_sid>61615</if_sid>
+    <field name="win.eventdata.Image" type="pcre2">(?i)C:\\\\Program Files\\\\WindowsApps\\\\Microsoft\.WindowsTerminal_.*\\\\WindowsTerminal\.exe</field>
+    <field name="win.eventdata.TargetObject" type="pcre2">(?i)HKLM\\\\System\\\\CurrentControlSet\\\\Services\\\\bam\\\\State\\\\UserSettings\\\\S-1-5-21-[0-9]+-[0-9]+-[0-9]+-[0-9]+\\\\Microsoft\.WindowsTerminal_.*</field>
+    <description>Suspicious use of WindowsTerminal.exe to modify BAM service registry keys, indicating potential persistence mechanism. </description>
+    <mitre>
+        <id>T1543.003</id> 
+    </mitre>
+  </rule>
+  <!-- Wazuh blog rule 100603 -->
+<!-- DLL process injection -->
+  <rule id="131002" level="12">
+    <if_sid>61609</if_sid>
+    <field name="win.eventdata.Image" type="pcre2">.*\\powershell\.exe</field>
+    <field name="win.eventdata.ImageLoaded" type="pcre2">(?i)[c-z]:\\\\Windows\\\\assembly\\\\NativeImages_v4\.0\.30319_64\\\\mscorlib\\\\.*\\\\mscorlib\.ni\.dll</field>
+    <description>Possible Peaklight malware activity detected: PowerShell process loaded mscorlib.ni.dll, possibly indicating process injection.</description>
+    <mitre>
+        <id>T1055</id>
+    </mitre>
+  </rule>
+  <!-- Wazuh blog rule 100604 -->
+  <rule id="131003" level="12">
+    <if_sid>61609</if_sid>
+    <field name="win.eventdata.Image" type="pcre2">.*\\powershell\.exe</field>
+    <field name="win.eventdata.ImageLoaded" type="pcre2">(?i)[c-z]:\\\\Windows\\\\Microsoft\.NET\\\\Framework64\\\\v4\.0\.30319\\\\clrjit\.dll</field>
+    <description>Possible Peaklight malware activity detected: PowerShell process loaded clrjit.dll, indicating potential process injection.</description>
+    <mitre>
+        <id>T1055.001</id>
+    </mitre>
+  </rule>
+  <!-- Wazuh blog rule 100605 -->
+  <rule id="131004" level="12">
+    <if_sid>61609</if_sid>
+    <field name="win.eventdata.Image" type="pcre2">.*\\powershell\.exe</field>
+    <field name="win.eventdata.ImageLoaded" type="pcre2">(?i)[c-z]:\\\\Windows\\\\Microsoft\.NET\\\\Framework64\\\\v4\.0\.30319\\\\mscoreei\.dll</field>
+    <description>Possible Peaklight malware activity detected: PowerShell process loaded mscoreei.dll, indicating potential process injection.</description>
+    <mitre>
+        <id>T1055.001</id>
+    </mitre>
+  </rule>
+</group>
