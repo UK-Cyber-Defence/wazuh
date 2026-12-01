@@ -31,8 +31,6 @@ etc/rules/96600-snyk_rules.xml
 etc/rules/razr_rules.xml
 etc/rules/snake_keylogger.xml
 etc/decoders/Synology.xml
-etc/lists/malicious-ioc/malware-hashes
-etc/lists/malicious-ioc/malware-hashes.cdb
 
 # 2026-11-30: stray copies found in the live rules directory (not rule files;
 # "1" is an earlier draft of 900000-cyber_defence_rules.xml). deploy.sh backs
