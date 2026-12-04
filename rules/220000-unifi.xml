@@ -1,0 +1,67 @@
+<!--
+  UK Cyber Defence import, 2026-12-04 (UTC): Ubiquiti UniFi (CEF export from UniFi Network).
+  Source: https://github.com/benschugel/wazuh-detections at commit 4c81923345a8, files detections/unifi.xml, decoders/unifi.xml.
+  Licence: BSD-3-Clause; the upstream licence and copyright notice are in licenses/benschugel__wazuh-detections.txt.
+  Rule IDs renumbered 100100-100104 -> 220000-220004 in upstream order; references to stock or
+  existing rules are unchanged.
+  The decoder file name starts with 00- so that it loads before CEF_decoders.xml, whose generic CEF decoder would otherwise claim UniFi CEF lines (and rule 101340 would silence them).
+  Upstream tuning/unifi.xml is not imported: it holds site-specific exceptions.
+-->
+<!--
+  UniFi Network gateway detections (CEF syslog, decoder decoders/unifi.xml).
+
+  100100 is the base rule every UniFi rule hangs off. The tuning file
+  tuning/unifi.xml also depends on 100100 and 100101, so this file must be
+  loaded first (the deploy step keeps the file names in that order).
+-->
+
+<group name="unifi,">
+
+  <rule id="220000" level="3">
+    <decoded_as>unifi-cef</decoded_as>
+    <description>UniFi: $(unifi.event_name)</description>
+  </rule>
+
+  <rule id="220001" level="5">
+    <if_sid>220000</if_sid>
+    <field name="unifi.event_name">Blocked by Firewall</field>
+    <description>UniFi firewall block: $(srcip) ($(unifi.src_zone)) to $(unifi.dst_zone) port $(dstport), policy $(unifi.policy)</description>
+    <group>firewall,</group>
+    <mitre>
+      <id>T1046</id>
+    </mitre>
+  </rule>
+
+  <rule id="220002" level="10">
+    <if_sid>220000</if_sid>
+    <field name="unifi.event_name">Honeypot</field>
+    <description>UniFi honeypot triggered by $(unifi.client_alias) ($(srcmac))</description>
+    <group>attack,honeypot,</group>
+    <mitre>
+      <id>T1046</id>
+      <id>T1018</id>
+    </mitre>
+  </rule>
+
+  <rule id="220003" level="10">
+    <if_sid>220000</if_sid>
+    <field name="unifi.event_name">Threat Detected</field>
+    <description>UniFi IPS: $(unifi.msg)</description>
+    <group>ids,</group>
+    <mitre>
+      <id>T1190</id>
+      <id>T1071</id>
+    </mitre>
+  </rule>
+
+  <rule id="220004" level="12" frequency="8" timeframe="60">
+    <if_matched_sid>220001</if_matched_sid>
+    <same_srcip />
+    <description>UniFi: 8+ firewall blocks from $(srcip) in 60s, possible scan</description>
+    <group>recon,</group>
+    <mitre>
+      <id>T1046</id>
+    </mitre>
+  </rule>
+
+</group>

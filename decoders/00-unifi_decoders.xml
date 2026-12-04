@@ -1,0 +1,20 @@
+<!--
+  UK Cyber Defence import, 2026-12-04 (UTC): Ubiquiti UniFi (CEF export from UniFi Network).
+  Source: https://github.com/benschugel/wazuh-detections at commit 4c81923345a8, files detections/unifi.xml, decoders/unifi.xml.
+  Licence: BSD-3-Clause; the upstream licence and copyright notice are in licenses/benschugel__wazuh-detections.txt.
+  Rule IDs renumbered 100100-100104 -> 220000-220004 in upstream order; references to stock or
+  existing rules are unchanged.
+  The decoder file name starts with 00- so that it loads before CEF_decoders.xml, whose generic CEF decoder would otherwise claim UniFi CEF lines (and rule 101340 would silence them).
+  Upstream tuning/unifi.xml is not imported: it holds site-specific exceptions.
+  Change: prematch ^0|Ubiquiti|UniFi added to unifi-cef. Upstream keyed on the CEF program name alone, which also claimed Maltrail and every other CEF source.
+-->
+<decoder name="unifi-cef">
+  <program_name>^CEF</program_name>
+  <prematch type="pcre2">^0\|Ubiquiti\|UniFi</prematch>
+</decoder>
+
+<decoder name="unifi-cef-fields">
+  <parent>unifi-cef</parent>
+  <regex type="pcre2">^\s*0\|Ubiquiti\|UniFi Network\|([^|]*)\|(\d+)\|([^|]*)\|(\d+)\|(?:.*?UNIFIcategory=(\S+))?(?:.*?\bproto=(\S+))?(?:.*?\bspt=(\d+))?(?:.*?\bdpt=(\d+))?(?:.*?\bact=(\S+))?(?:.*?UNIFIrisk=(\S+))?(?:.*?UNIFIpolicyName=(.*?) UNIFI)?(?:.*?UNIFI(?:src)?[cC]lientAlias=(.*?) UNIFI)?(?:.*?UNIFIsrcClientIp=(\S+))?(?:.*?UNIFI(?:src)?[cC]lientMac=(\S+))?(?:.*?UNIFIsrcZone=(\S+))?(?:.*?UNIFIdstZone=(\S+))?(?:.*?\bmsg=(.*))?$</regex>
+  <order>unifi.version, unifi.event_id, unifi.event_name, unifi.severity, unifi.category, protocol, srcport, dstport, action, unifi.risk, unifi.policy, unifi.client_alias, srcip, srcmac, unifi.src_zone, unifi.dst_zone, unifi.msg</order>
+</decoder>
