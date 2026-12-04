@@ -640,6 +640,7 @@ Seed lists, installed only when missing (see [Deployment](#deployment)):
 | `seed-lists/` | Allowlists and feed-filled lists that `deploy.sh` installs only when missing |
 | `SOCFORTRESS_SYNC.md` | Comparison with the SOCFortress ruleset on 2026-12-01: what was imported, changed and fixed, and how it was tested |
 | `WAZUH_BLOG_COVERAGE.md` | Review of the Wazuh engineering blog (December 2024 to November 2026) against this ruleset |
+| `LICENSE` | MIT licence for UK Cyber Defence's own content; see [Licence](#licence) for the parts it does not cover |
 | `COMMUNITY_RULES.md` | GitHub search of 2026-12-04: community rules imported, corrected and rejected, and how they were tested |
 | `licenses/` | Licences of the community and third-party sources imported into this ruleset |
 | `RULE_ID_COLLISIONS.md` | Result of the last duplicate check and the record of the 2026-11-30 clean-up |
@@ -673,10 +674,11 @@ When a file replaces an older one, delete the older file in the same commit and 
 
 ## Licence
 
-UK Cyber Defence's own rules, decoders and tools in this repository are published for the community to use. Content imported from other projects keeps its original licence and credits:
+UK Cyber Defence's own rules, decoders, lists, scripts and documentation in this repository are released under the [MIT licence](LICENSE), copyright 2026 UK Cyber Defence Ltd. Content that comes from other projects keeps its original licence and credits, and the MIT licence does not cover it:
 
-- Rules imported from [socfortress/Wazuh-Rules](https://github.com/socfortress/Wazuh-Rules) are used under the MIT licence stated in that project's README, and the Agentic AI Attacks rules derive from [ThreatDefence agentic-attack-detections](https://github.com/ThreatDefence/agentic-attack-detections), also MIT licensed.
-- The community rules listed in [`COMMUNITY_RULES.md`](COMMUNITY_RULES.md) are used under the MIT or BSD-3-Clause licences of their source repositories. The copyright notice and licence of each source are in `licenses/`, and each imported file names its source in its header.
+- **Third-party rules.** The rules imported from [socfortress/Wazuh-Rules](https://github.com/socfortress/Wazuh-Rules) are used under the MIT licence stated in that project's README, and the Agentic AI Attacks rules derive from [ThreatDefence agentic-attack-detections](https://github.com/ThreatDefence/agentic-attack-detections), also MIT licensed. The community rules listed in [`COMMUNITY_RULES.md`](COMMUNITY_RULES.md) are used under the MIT or BSD-3-Clause licences of their source repositories; the copyright notice and licence of each are in `licenses/`, and each imported file names its source in its header.
+- **Changes to the stock Wazuh ruleset.** The rules marked `overwrite="yes"` (in `rules/109100-win_sysmon_new_events.xml` and `rules/900000-cyber_defence_rules.xml`) and the template header of `decoders/local_decoder.xml` modify parts of the Wazuh ruleset, copyright Wazuh, Inc. They remain under Wazuh's licence, the [GNU General Public License version 2](https://github.com/wazuh/wazuh/blob/main/LICENSE).
+- **Wazuh blog rules.** The rules adapted from articles on the [Wazuh engineering blog](https://wazuh.com/blog/category/engineering/) (see [`WAZUH_BLOG_COVERAGE.md`](WAZUH_BLOG_COVERAGE.md)) are Wazuh, Inc.'s work, used here with credit to the article each one comes from.
 
 ## Author
 
