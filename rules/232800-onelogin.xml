@@ -1,0 +1,219 @@
+<!--
+  UK Cyber Defence, 2026-12-05 (UTC): OneLogin events. ID range 232800-232899.
+
+  Events come from OneLogin's Events API (GET /api/1/events), written one JSON object per line by
+  tools/collectors/onelogin_events.py, and are decoded by Wazuh's JSON decoder. Keys used: event_type_id, account_id,
+  user_name, actor_user_name, ipaddr, app_name, role_name, policy_name, otp_device_name, privilege_name, risk_score,
+  notes and error_description.
+
+  Event type IDs come from OneLogin's Event Resource documentation (developers.onelogin.com/api-docs/1/events/
+  event-resource). The authoritative list for an account is GET /api/1/events/types; check it when OneLogin adds
+  types. Rules for the most important actions are kept to one ID each so that a renumbering shows up in testing.
+-->
+<group name="onelogin,identity,">
+
+  <rule id="232800" level="0">
+    <decoded_as>json</decoded_as>
+    <field name="event_type_id" type="pcre2">^\d+$</field>
+    <field name="account_id" type="pcre2">^\d+$</field>
+    <description>OneLogin events grouped.</description>
+  </rule>
+
+  <!-- ======================================================= Authentication -->
+  <rule id="232810" level="5">
+    <if_sid>232800</if_sid>
+    <field name="event_type_id">^6$</field>
+    <description>OneLogin: $(user_name) failed to sign in from $(ipaddr): $(notes) $(error_description)</description>
+    <mitre>
+      <id>T1110</id>
+    </mitre>
+    <group>authentication_failed,</group>
+  </rule>
+
+  <rule id="232811" level="10" frequency="8" timeframe="120">
+    <if_matched_sid>232810</if_matched_sid>
+    <same_field>ipaddr</same_field>
+    <description>OneLogin: eight or more failed sign-ins from $(ipaddr) within two minutes (password guessing or spraying).</description>
+    <mitre>
+      <id>T1110.003</id>
+    </mitre>
+    <group>authentication_failures,</group>
+  </rule>
+
+  <rule id="232812" level="10" frequency="5" timeframe="300">
+    <if_matched_sid>232810</if_matched_sid>
+    <same_field>user_name</same_field>
+    <description>OneLogin: five or more failed sign-ins for $(user_name) within five minutes.</description>
+    <mitre>
+      <id>T1110.001</id>
+    </mitre>
+    <group>authentication_failures,</group>
+  </rule>
+
+  <rule id="232813" level="4">
+    <if_sid>232800</if_sid>
+    <field name="event_type_id" type="pcre2">^(?:9|69|123)$</field>
+    <description>OneLogin: sign-in to an application, RADIUS or the API failed for $(user_name) ($(app_name)) from $(ipaddr).</description>
+    <mitre>
+      <id>T1110</id>
+    </mitre>
+    <group>authentication_failed,</group>
+  </rule>
+
+  <rule id="232814" level="8">
+    <if_sid>232800</if_sid>
+    <field name="event_type_id">^19$</field>
+    <description>OneLogin: $(user_name) was locked out.</description>
+    <mitre>
+      <id>T1110</id>
+    </mitre>
+  </rule>
+
+  <rule id="232815" level="6">
+    <if_sid>232800</if_sid>
+    <field name="event_type_id">^950$</field>
+    <description>OneLogin: $(user_name) denied an MFA push request.</description>
+    <mitre>
+      <id>T1621</id>
+    </mitre>
+  </rule>
+
+  <rule id="232816" level="10" frequency="3" timeframe="600">
+    <if_matched_sid>232815</if_matched_sid>
+    <same_field>user_name</same_field>
+    <description>OneLogin: $(user_name) denied three or more MFA pushes within ten minutes (MFA fatigue).</description>
+    <mitre>
+      <id>T1621</id>
+    </mitre>
+  </rule>
+
+  <rule id="232817" level="5">
+    <if_sid>232800</if_sid>
+    <field name="event_type_id" type="pcre2">^(?:1002|538)$</field>
+    <description>OneLogin: MFA challenge failed for $(user_name).</description>
+    <mitre>
+      <id>T1621</id>
+    </mitre>
+  </rule>
+
+  <rule id="232818" level="10">
+    <if_sid>232800</if_sid>
+    <field name="event_type_id">^5$</field>
+    <field name="risk_score" type="pcre2">^(?:[7-9]\d|100)(?:\.\d+)?$</field>
+    <description>OneLogin: high-risk sign-in by $(user_name) from $(ipaddr) (risk score $(risk_score)).</description>
+    <mitre>
+      <id>T1078</id>
+    </mitre>
+  </rule>
+
+  <rule id="232819" level="3">
+    <if_sid>232800</if_sid>
+    <field name="event_type_id">^5$</field>
+    <description>OneLogin: $(user_name) signed in from $(ipaddr).</description>
+    <group>authentication_success,</group>
+  </rule>
+
+  <!-- ===================================================== Administration -->
+  <rule id="232820" level="10">
+    <if_sid>232800</if_sid>
+    <field name="event_type_id" type="pcre2">^(?:3|555)$</field>
+    <description>OneLogin: $(actor_user_name) assumed the identity of $(user_name).</description>
+    <mitre>
+      <id>T1078</id>
+    </mitre>
+  </rule>
+
+  <rule id="232821" level="12">
+    <if_sid>232800</if_sid>
+    <field name="event_type_id" type="pcre2">^(?:70|72)$</field>
+    <description>OneLogin: administrator privilege $(privilege_name) granted to $(user_name) by $(actor_user_name).</description>
+    <mitre>
+      <id>T1098</id>
+    </mitre>
+  </rule>
+
+  <rule id="232822" level="10">
+    <if_sid>232800</if_sid>
+    <field name="event_type_id" type="pcre2">^210[0-5]$</field>
+    <description>OneLogin: administrator privilege $(privilege_name) created, changed or deleted by $(actor_user_name).</description>
+    <mitre>
+      <id>T1098</id>
+    </mitre>
+  </rule>
+
+  <rule id="232823" level="12">
+    <if_sid>232800</if_sid>
+    <field name="event_type_id" type="pcre2">^7[456]$</field>
+    <description>OneLogin: trusted identity provider added, removed or changed by $(actor_user_name).</description>
+    <mitre>
+      <id>T1484.002</id>
+    </mitre>
+  </rule>
+
+  <rule id="232824" level="10">
+    <if_sid>232800</if_sid>
+    <field name="event_type_id" type="pcre2">^(?:179|181)$</field>
+    <description>OneLogin: API credentials created or enabled by $(actor_user_name).</description>
+    <mitre>
+      <id>T1098.001</id>
+    </mitre>
+  </rule>
+
+  <rule id="232825" level="10">
+    <if_sid>232800</if_sid>
+    <field name="event_type_id" type="pcre2">^200[379]$</field>
+    <description>OneLogin: Smart Hook created, changed or deleted by $(actor_user_name).</description>
+    <mitre>
+      <id>T1556</id>
+    </mitre>
+  </rule>
+
+  <rule id="232826" level="8">
+    <if_sid>232800</if_sid>
+    <field name="event_type_id" type="pcre2">^(?:156|157|158|197|215|177)$</field>
+    <description>OneLogin: $(actor_user_name) changed a policy, account settings or certificates ($(policy_name)).</description>
+    <mitre>
+      <id>T1556</id>
+    </mitre>
+  </rule>
+
+  <rule id="232827" level="8">
+    <if_sid>232800</if_sid>
+    <field name="event_type_id" type="pcre2">^(?:24|1600|7200)$</field>
+    <description>OneLogin: MFA device $(otp_device_name) removed for $(user_name) by $(actor_user_name).</description>
+    <mitre>
+      <id>T1556</id>
+    </mitre>
+  </rule>
+
+  <rule id="232828" level="8">
+    <if_sid>232800</if_sid>
+    <field name="event_type_id" type="pcre2">^(?:11|211)$</field>
+    <description>OneLogin: $(actor_user_name) changed the password of $(user_name).</description>
+    <mitre>
+      <id>T1098</id>
+    </mitre>
+  </rule>
+
+  <rule id="232829" level="6">
+    <if_sid>232800</if_sid>
+    <field name="event_type_id" type="pcre2">^(?:4|13|17|21|73|600|602|1300|1304|1404|1424)$</field>
+    <description>OneLogin: $(actor_user_name) changed users, roles or applications ($(user_name) $(role_name) $(app_name)).</description>
+    <mitre>
+      <id>T1098</id>
+    </mitre>
+  </rule>
+
+  <rule id="232830" level="5">
+    <if_sid>232800</if_sid>
+    <field name="event_type_id" type="pcre2">^(?:12|22)$</field>
+    <description>OneLogin: $(user_name) unlocked or registered an MFA device ($(otp_device_name)).</description>
+  </rule>
+
+  <!-- Everything else OneLogin records; last, so that the rules above win. -->
+  <rule id="232839" level="3">
+    <if_sid>232800</if_sid>
+    <description>OneLogin event type $(event_type_id): $(actor_user_name) $(user_name) $(app_name) $(notes)</description>
+  </rule>
+
+</group>

@@ -105,6 +105,31 @@
 </decoder>
 <decoder name="cef-raw-fields">
   <parent>cef-raw</parent>
+  <regex type="pcre2">CEF:0\|[^|]*\|[^|]*\|[^|]*\|[^|]*\|[^|]*\|\d+\|(?:.*\s)?duser=(.+?)(?= [A-Za-z][\w.]*=|$)</regex>
+  <order>cef.duser</order>
+</decoder>
+<decoder name="cef-raw-fields">
+  <parent>cef-raw</parent>
+  <regex type="pcre2">CEF:0\|[^|]*\|[^|]*\|[^|]*\|[^|]*\|[^|]*\|\d+\|(?:.*\s)?dhost=(\S+)</regex>
+  <order>cef.dhost</order>
+</decoder>
+<decoder name="cef-raw-fields">
+  <parent>cef-raw</parent>
+  <regex type="pcre2">CEF:0\|[^|]*\|[^|]*\|[^|]*\|[^|]*\|[^|]*\|\d+\|(?:.*\s)?fname=(.+?)(?= [A-Za-z][\w.]*=|$)</regex>
+  <order>cef.fname</order>
+</decoder>
+<decoder name="cef-raw-fields">
+  <parent>cef-raw</parent>
+  <regex type="pcre2">CEF:0\|[^|]*\|[^|]*\|[^|]*\|[^|]*\|[^|]*\|\d+\|(?:.*\s)?reason=(.+?)(?= [A-Za-z][\w.]*=|$)</regex>
+  <order>cef.reason</order>
+</decoder>
+<decoder name="cef-raw-fields">
+  <parent>cef-raw</parent>
+  <regex type="pcre2">CEF:0\|[^|]*\|[^|]*\|[^|]*\|[^|]*\|[^|]*\|\d+\|(?:.*\s)?cs5=(.+?)(?= [A-Za-z][\w.]*=|$)</regex>
+  <order>cef.cs5</order>
+</decoder>
+<decoder name="cef-raw-fields">
+  <parent>cef-raw</parent>
   <regex type="pcre2">CEF:0\|Kaspersky[^|]*\|[^|]*\|[^|]*\|((?:GNRL_EV|KL)\w+)\|</regex>
   <order>ksc.event_type</order>
 </decoder>

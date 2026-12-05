@@ -1,0 +1,254 @@
+<!--
+  UK Cyber Defence, 2026-12-05 (UTC): Netskope (SSE: Next Gen SWG, CASB, Private Access) alerts, application events
+  and administrator audit logs. ID range 232700-232799.
+
+  The records come from Netskope's REST API v2 data export iterators (/api/v2/events/dataexport/alerts/<type> and
+  /events/<type>), written one JSON object per line by tools/collectors/netskope_events.py, and are decoded by Wazuh's
+  JSON decoder. Netskope's top-level keys are used unchanged: alert ("yes" for alerts), alert_type (anomaly,
+  Compromised Credential, policy, Legal Hold, malsite, Malware, DLP, Security Assessment, watchlist, quarantine,
+  Remediation, uba, ctep), alert_name, app, activity, action, user, srcip, policy, severity, malware_name, dlp_rule,
+  and for the audit log audit_log_event and supporting_data. The keys user, action and srcip are Wazuh static fields
+  (user becomes dstuser).
+-->
+<group name="netskope,sse,">
+
+  <rule id="232700" level="0">
+    <decoded_as>json</decoded_as>
+    <field name="alert">^yes$</field>
+    <field name="alert_type">\.+</field>
+    <description>Netskope alerts grouped.</description>
+  </rule>
+
+  <rule id="232701" level="0">
+    <decoded_as>json</decoded_as>
+    <field name="audit_log_event">\.+</field>
+    <description>Netskope administrator audit log grouped.</description>
+  </rule>
+
+  <rule id="232702" level="0">
+    <decoded_as>json</decoded_as>
+    <field name="alert">^no$</field>
+    <field name="access_method">\.+</field>
+    <description>Netskope application and network events grouped.</description>
+  </rule>
+
+  <!-- ================================================================ Alerts -->
+  <rule id="232710" level="12">
+    <if_sid>232700</if_sid>
+    <field name="alert_type" type="pcre2">(?i)^malware$</field>
+    <action negate="yes" type="pcre2">(?i)^(?:block|blocked|quarantine|delete|deleted)$</action>
+    <description>Netskope: malware $(malware_name) not blocked for $(dstuser) in $(app): $(object) ($(action))</description>
+    <mitre>
+      <id>T1204</id>
+    </mitre>
+    <group>malware,netskope_threat,</group>
+  </rule>
+
+  <rule id="232711" level="8">
+    <if_sid>232700</if_sid>
+    <field name="alert_type" type="pcre2">(?i)^malware$</field>
+    <description>Netskope: malware $(malware_name) blocked for $(dstuser) in $(app): $(object)</description>
+    <mitre>
+      <id>T1204</id>
+    </mitre>
+    <group>malware,</group>
+  </rule>
+
+  <rule id="232712" level="12">
+    <if_sid>232700</if_sid>
+    <field name="alert_type" type="pcre2">(?i)^compromised ?credentials?$</field>
+    <description>Netskope: compromised credentials found for $(dstuser): $(alert_name)</description>
+    <mitre>
+      <id>T1078</id>
+    </mitre>
+    <group>netskope_threat,</group>
+  </rule>
+
+  <rule id="232713" level="12">
+    <if_sid>232700</if_sid>
+    <field name="alert_type" type="pcre2">(?i)^ctep$</field>
+    <action negate="yes" type="pcre2">(?i)^(?:block|blocked)$</action>
+    <description>Netskope IPS: $(alert_name) not blocked, $(srcip) to $(dstip) ($(dstuser))</description>
+    <mitre>
+      <id>T1190</id>
+      <id>T1071</id>
+    </mitre>
+    <group>netskope_threat,</group>
+  </rule>
+
+  <rule id="232714" level="8">
+    <if_sid>232700</if_sid>
+    <field name="alert_type" type="pcre2">(?i)^ctep$</field>
+    <description>Netskope IPS: $(alert_name) blocked, $(srcip) to $(dstip) ($(dstuser))</description>
+    <mitre>
+      <id>T1190</id>
+    </mitre>
+  </rule>
+
+  <rule id="232715" level="10">
+    <if_sid>232700</if_sid>
+    <field name="alert_type" type="pcre2">(?i)^malsite$</field>
+    <action negate="yes" type="pcre2">(?i)^(?:block|blocked)$</action>
+    <description>Netskope: $(dstuser) reached a malicious site, not blocked: $(url) ($(alert_name))</description>
+    <mitre>
+      <id>T1189</id>
+      <id>T1566.002</id>
+    </mitre>
+    <group>netskope_threat,</group>
+  </rule>
+
+  <rule id="232716" level="5">
+    <if_sid>232700</if_sid>
+    <field name="alert_type" type="pcre2">(?i)^malsite$</field>
+    <description>Netskope: malicious site blocked for $(dstuser): $(url)</description>
+    <mitre>
+      <id>T1189</id>
+    </mitre>
+  </rule>
+
+  <rule id="232717" level="10">
+    <if_sid>232700</if_sid>
+    <field name="alert_type" type="pcre2">(?i)^dlp$</field>
+    <action negate="yes" type="pcre2">(?i)^(?:block|blocked|quarantine|encrypt)$</action>
+    <description>Netskope DLP: $(dlp_rule) matched and not blocked for $(dstuser) in $(app) ($(activity) $(object))</description>
+    <mitre>
+      <id>T1567</id>
+    </mitre>
+  </rule>
+
+  <rule id="232718" level="6">
+    <if_sid>232700</if_sid>
+    <field name="alert_type" type="pcre2">(?i)^dlp$</field>
+    <description>Netskope DLP: $(dlp_rule) blocked for $(dstuser) in $(app) ($(activity) $(object))</description>
+    <mitre>
+      <id>T1567</id>
+    </mitre>
+  </rule>
+
+  <rule id="232719" level="10">
+    <if_sid>232700</if_sid>
+    <field name="alert_type" type="pcre2">(?i)^(?:uba|anomaly)$</field>
+    <field name="severity" type="pcre2">(?i)^(?:high|critical)$</field>
+    <description>Netskope behaviour analytics ($(severity)): $(alert_name) for $(dstuser) in $(app)</description>
+    <mitre>
+      <id>T1078</id>
+    </mitre>
+  </rule>
+
+  <rule id="232720" level="8">
+    <if_sid>232700</if_sid>
+    <field name="alert_type" type="pcre2">(?i)^(?:uba|anomaly)$</field>
+    <description>Netskope behaviour analytics: $(alert_name) for $(dstuser) in $(app)</description>
+    <mitre>
+      <id>T1078</id>
+    </mitre>
+  </rule>
+
+  <rule id="232721" level="6">
+    <if_sid>232700</if_sid>
+    <field name="alert_type" type="pcre2">(?i)^(?:quarantine|watchlist)$</field>
+    <description>Netskope $(alert_type) alert for $(dstuser) in $(app): $(alert_name) $(object)</description>
+  </rule>
+
+  <rule id="232722" level="5">
+    <if_sid>232700</if_sid>
+    <field name="alert_type" type="pcre2">(?i)^security ?assessment$</field>
+    <description>Netskope security assessment in $(app) ($(instance)): $(alert_name)</description>
+  </rule>
+
+  <rule id="232723" level="4">
+    <if_sid>232700</if_sid>
+    <field name="alert_type" type="pcre2">(?i)^policy$</field>
+    <description>Netskope policy alert for $(dstuser): $(policy) $(action) $(activity) in $(app)</description>
+  </rule>
+
+  <rule id="232724" level="12" frequency="5" timeframe="600">
+    <if_matched_group>netskope_threat</if_matched_group>
+    <same_user />
+    <description>Netskope: five or more threats that were not blocked for $(dstuser) within ten minutes.</description>
+    <mitre>
+      <id>T1204</id>
+    </mitre>
+  </rule>
+
+  <!-- Legal hold, remediation and anything new; last, so that the rules above win. -->
+  <rule id="232729" level="3">
+    <if_sid>232700</if_sid>
+    <description>Netskope $(alert_type) alert for $(dstuser): $(alert_name)</description>
+  </rule>
+
+  <!-- ============================================================= Audit log -->
+  <rule id="232730" level="6">
+    <if_sid>232701</if_sid>
+    <field name="audit_log_event" type="pcre2">(?i)fail\w* (?:to )?log\s?in|log\s?in fail|authentication fail|invalid (?:password|credentials)</field>
+    <description>Netskope console sign-in failed for $(dstuser): $(audit_log_event)</description>
+    <mitre>
+      <id>T1110</id>
+    </mitre>
+    <group>authentication_failed,</group>
+  </rule>
+
+  <rule id="232731" level="10" frequency="5" timeframe="300">
+    <if_matched_sid>232730</if_matched_sid>
+    <same_user />
+    <description>Netskope: five or more failed console sign-ins for $(dstuser) within five minutes.</description>
+    <mitre>
+      <id>T1110</id>
+    </mitre>
+    <group>authentication_failures,</group>
+  </rule>
+
+  <rule id="232732" level="10">
+    <if_sid>232701</if_sid>
+    <field name="audit_log_event" type="pcre2">(?i)(?:delet|disabl|remov|turn\w* off)\w* .{0,40}(?:polic|steering|threat protection|real.?time protection|dlp|client)|(?:add|creat|edit|updat)\w* .{0,40}(?:steering exception|bypass|exception|allow ?list|whitelist|certificate pinned)</field>
+    <description>Netskope: $(dstuser) weakened protection: $(audit_log_event)</description>
+    <mitre>
+      <id>T1562.001</id>
+    </mitre>
+  </rule>
+
+  <rule id="232733" level="8">
+    <if_sid>232701</if_sid>
+    <field name="audit_log_event" type="pcre2">(?i)(?:add|creat|delet|remov|edit|updat|modif|chang|revok|generat)\w* .{0,40}(?:admin|role|sso|saml|idp|identity provider|api token|rest api|token|mfa|multi.?factor|scim)</field>
+    <description>Netskope: $(dstuser) changed administrators, roles, sign-in or API tokens: $(audit_log_event)</description>
+    <mitre>
+      <id>T1098</id>
+    </mitre>
+  </rule>
+
+  <rule id="232734" level="6">
+    <if_sid>232701</if_sid>
+    <field name="audit_log_event" type="pcre2">(?i)polic|steering|profile|appl(?:y|ied) changes|private app</field>
+    <description>Netskope: $(dstuser) changed policy or steering: $(audit_log_event)</description>
+    <mitre>
+      <id>T1562.001</id>
+    </mitre>
+  </rule>
+
+  <rule id="232739" level="3">
+    <if_sid>232701</if_sid>
+    <description>Netskope console: $(dstuser): $(audit_log_event)</description>
+  </rule>
+
+  <!-- ================================================ Application sign-ins -->
+  <rule id="232740" level="4">
+    <if_sid>232702</if_sid>
+    <field name="activity" type="pcre2">(?i)^login failed$</field>
+    <description>Netskope: $(dstuser) failed to sign in to $(app) from $(srcip).</description>
+    <mitre>
+      <id>T1110</id>
+    </mitre>
+    <group>authentication_failed,</group>
+  </rule>
+
+  <rule id="232741" level="10" frequency="10" timeframe="600">
+    <if_matched_sid>232740</if_matched_sid>
+    <same_user />
+    <description>Netskope: ten or more failed sign-ins to cloud applications for $(dstuser) within ten minutes.</description>
+    <mitre>
+      <id>T1110</id>
+    </mitre>
+    <group>authentication_failures,</group>
+  </rule>
+
+</group>

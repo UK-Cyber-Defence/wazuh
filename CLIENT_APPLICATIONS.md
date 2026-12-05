@@ -9,7 +9,7 @@ These rules cover applications that UK Cyber Defence's managed clients run but t
 
 No client is named here; client-specific tuning belongs in the private repository.
 
-The rules use IDs 231000 to 232699, 100 per product. SentinelOne, Zscaler and Apache Tomcat (232000 to 232299) were added later on 2026-12-05, followed by Carbon Black Cloud, Cortex XDR, Malwarebytes and Kaspersky Security Center (232300 to 232699). Log formats and event IDs come from the vendors' own documentation and, for the remote access tools, from published forensic references; each file's header names its sources. The rules are UK Cyber Defence's own work, under the repository's MIT licence.
+The rules use IDs 231000 to 233499, 100 per product. SentinelOne, Zscaler and Apache Tomcat (232000 to 232299) were added later on 2026-12-05, followed by Carbon Black Cloud, Cortex XDR, Malwarebytes and Kaspersky Security Center (232300 to 232699), and then by Netskope and the identity and privileged-access products OneLogin, JumpCloud, Keycloak, authentik, CyberArk, Teleport and AD FS (232700 to 233499). Log formats and event IDs come from the vendors' own documentation and, for the remote access tools, from published forensic references; each file's header names its sources. The rules are UK Cyber Defence's own work, under the repository's MIT licence.
 
 ## What Each File Covers
 
@@ -32,6 +32,14 @@ The rules use IDs 231000 to 232699, 100 per product. SentinelOne, Zscaler and Ap
 | Cortex XDR | `rules/232400-cortex_xdr.xml` | `decoders/CEF_decoders.xml`, `decoders/cef_raw_decoders.xml` | High-severity alerts that were not prevented (13) or were (12). Medium (10), low (6) and unknown-severity alerts (5). Ransomware and impact alerts (13). Credential theft such as LSASS dumping (12). Five or more medium or high alerts on one host within ten minutes (12). Management audit: failed sign-ins (6) and five for one user (10); exclusions added or protection disabled (10); endpoints deleted, disabled or released from isolation (10); API keys (8); users, roles and single sign-on (8); policy changes (6); everything else (3). Agent audit: agents uninstalled, stopped or tampered with (12); everything else (3). |
 | Malwarebytes / ThreatDown Nebula | `rules/232500-malwarebytes.xml` | `decoders/CEF_decoders.xml`, `decoders/cef_raw_decoders.xml` | Ransomware (12). Malware found but not removed (10), and malware quarantined, blocked or deleted (8). Exploits (10). Remote intrusion such as RDP brute force (10). EDR suspicious activity (10), or critical and high (12). Detections restored from quarantine (8). Potentially unwanted programs and modifications (5). Websites blocked (4). Five or more detections on one device within ten minutes (12). Everything else (3). |
 | Kaspersky Security Center | `rules/232600-kaspersky_ksc.xml` | `decoders/kaspersky_ksc_decoders.xml`, `decoders/CEF_decoders.xml`, `decoders/cef_raw_decoders.xml` | Objects that could not be disinfected (12). Malicious objects detected (10). Network attacks (10). Suspicious objects and dangerous links (8). Protection turned off, stopped or tampered with (12). Five or more detections on one host within ten minutes (12). Objects disinfected, deleted, quarantined or reported (5), and password-protected archives (5). Every other event (3). |
+| Netskope | `rules/232700-netskope.xml` | Wazuh's JSON decoder; collector `tools/collectors/netskope_events.py` | Malware that was not blocked (12) or was (8). Compromised credentials (12). IPS signatures not blocked (12) or blocked (8). Malicious sites reached (10) or blocked (5). DLP matches not blocked (10) or blocked (6). Behaviour analytics (8), high or critical (10). Quarantine and watchlist (6), security assessments (5), policy alerts (4). Five or more unblocked threats for one user within ten minutes (12). Admin audit: failed sign-ins (6) and five for one administrator (10); protection weakened, such as steering exceptions or deleted policies (10); administrators, roles, single sign-on and API tokens (8); policy and steering changes (6); everything else (3). Cloud-app sign-in failures (4) and ten for one user (10). |
+| OneLogin | `rules/232800-onelogin.xml` | Wazuh's JSON decoder; collector `tools/collectors/onelogin_events.py` | Failed sign-ins (5), eight from one address within two minutes (10) and five for one user (10). Application, RADIUS and API sign-in failures (4). Lockouts (8). MFA pushes denied (6) and three for one user (10). High-risk sign-ins, risk score 70 or more (10). Administrator privileges granted (12) or created, changed and deleted (10). Trusted identity providers (12). One user assuming another (10). API credentials (10). Smart Hooks (10). Policies, account settings and certificates (8). MFA devices removed (8). Passwords changed by an administrator (8). Users, roles and applications (6). Sign-ins and everything else (3). |
+| JumpCloud | `rules/232900-jumpcloud.xml` | Wazuh's JSON decoder; collector `tools/collectors/jumpcloud_events.py` | Failed administrator sign-ins (8). Failed user, single sign-on, RADIUS, LDAP and device sign-ins (5), eight from one address within two minutes (10) and five for one user (10). Administrators signing in without MFA (8). Lockouts (6). Administrator accounts changed (10). API keys (10). Identity providers and directory integrations (10). Organisation settings, MFA and policies (8). Deletions (6), new users (5), everything else (3). |
+| Keycloak | `rules/233000-keycloak.xml` | `decoders/00-keycloak_decoders.xml` | Failed sign-ins (5), eight from one address within two minutes (10) and five for one user (10). Accounts locked by brute-force protection (8). Failed client authentication (6) and five from one address (10). Impersonation (10). TOTP or credentials removed (8). Admin console sign-ins (5). Other errors (4). Admin events: identity providers (10), authentication flows and required actions (10), client secrets and credentials (10), roles and group membership granted (8), passwords reset by an administrator (8), realm, client and user federation changes (8), deletions (6), everything else (3). Routine token events are not alerted. |
+| authentik | `rules/233100-authentik.xml` | Wazuh's JSON decoder; collector `tools/collectors/authentik_events.py` | Failed sign-ins (5), eight from one address within two minutes (10) and five for one user (10). Suspicious requests (10). Impersonation (10). Secrets viewed (8). API tokens and app passwords (8). MFA devices removed (8). Flows, stages, policies and brands (8). Sources, providers, outposts and certificates (8). Users, groups, roles and applications (6). Passwords set and secrets rotated (5). Errors (5). Sign-ins and everything else (3); routine flow and policy executions are not alerted. |
+| CyberArk PAM | `rules/233200-cyberark.xml` | `decoders/CEF_decoders.xml`, `decoders/cef_raw_decoders.xml` | Safe history cleared (12). Users added to built-in Vault groups such as Vault Admins (12). Sign-ins by undefined users (8) and five from one station (10). Users added, group members added and passwords reset (8). Safe owners added or changed (8). Accounts taken out of CPM management (8). Master policy rules and JWT keys (8). CPM verify, change and reconcile failures (6). Ten or more password retrievals by one user within ten minutes (10). SSH key retrievals and file deletions (5). PTA: Golden Ticket, DCSync, pass-the-hash and similar detections (13), severity 8 or more (12), others (10). PSM keystroke, window-title and SQL records are not alerted. |
+| Teleport | `rules/233300-teleport.xml` | Wazuh's JSON decoder | Failed sign-ins (5) and five for one user (10). SSH authentication refused on a node (6) and five for one user (10). Recovery codes used (8). Single sign-on connectors (10). Cluster authentication, recording and networking settings, and login rules (10). Roles created or changed (8). Trusted clusters, join tokens, bots and locks removed (8). MFA devices removed (8). Users, role deletions, locks, reset tokens and access lists (6). Access requests approved (6). Root sessions, port and X11 forwarding, and session recordings viewed (5). Sign-ins and everything else (3); high-volume session detail is kept below the alert level. |
+| AD FS | `rules/233400-adfs.xml` | Wazuh's event channel decoder | Failed credential validation (5), and fifteen across the farm within five minutes (10). Extranet lockouts (8). Application token failures (4). Other audit failures (4). Federation Service configuration changes (10). Token validation failures (5) and expiring certificates (5) in the admin log. Fresh credential validation (3); token issuance detail is not alerted. |
 
 `rules/200930-duo.xml` is retired. Its single level-3 rule logged every Duo authentication alike, and only when the events arrived with the location `duo_auth_logs`. `rules/231700-duo.xml` replaces it.
 
@@ -130,6 +138,65 @@ Only allow Cortex XDR's published egress addresses for the client's region.
 
 **Kaspersky Security Center.** In the Administration Server's properties, open **SIEM**, turn on automatic export to a syslog server, and choose the **Syslog** format (the rules also accept CEF). Point it at the Wazuh manager or a relay over TCP with TLS, and include the events KSC marks as Critical, Functional failure and Warning. The event type codes are the same in every console language, so a console in another language works unchanged.
 
+**Netskope.** Create a REST API v2 token in the Netskope console (**Settings → Tools → REST API v2**) with read access to the `dataexport` alert and event endpoints only, and run `tools/collectors/netskope_events.py` on a Linux host with the Wazuh agent, using the wodle and `localfile` settings in its header. By default it collects every alert type and the administrator audit log. Add `application` to `event_types` for the cloud-app sign-in rules; application events are numerous, so do it only where the client wants that coverage. Netskope keeps the collector's position under the index name, so the index must stay the same once collection starts.
+
+**OneLogin.** Create an API credential in OneLogin (**Developers → API Credentials**) with the **Read all** scope and run `tools/collectors/onelogin_events.py` the same way. The client ID and secret go in their own file, mode 0600.
+
+**JumpCloud.** Create a JumpCloud administrator with the **Read Only** role, generate its API key, and run `tools/collectors/jumpcloud_events.py` the same way, with `region=eu` for EU tenants. JumpCloud API keys carry the full rights of their administrator, so never use a key that belongs to a full administrator.
+
+**Keycloak.** Keycloak's `jboss-logging` event listener writes failed sign-ins at WARN but successful events at DEBUG, so raise the success level in Keycloak's configuration (`conf/keycloak.conf`, or the matching `--spi-...` options):
+
+```
+spi-events-listener-jboss-logging-success-level=info
+spi-events-listener-jboss-logging-error-level=warn
+```
+
+Then, in each realm's **Realm settings → Events**, check that `jboss-logging` is among the event listeners (it is by default) and switch on **Save admin events**, without which admin events are not passed to the listener. Keep the default plain-text log format, write it to a file (`log=console,file`), and read that file with the agent:
+
+```xml
+<localfile><location>/opt/keycloak/data/log/keycloak.log</location><log_format>syslog</log_format></localfile>
+```
+
+Lines sent through journald or syslog under the program name `kc.sh`, `kc`, `keycloak` or `java` decode as well. Keycloak's JSON log format is not covered.
+
+**authentik.** Create a service account in authentik, give it a role with only the **Can view Event** permission, create an API token for it, and run `tools/collectors/authentik_events.py` the same way. Set `ca_file` if authentik uses a certificate from a private CA.
+
+**CyberArk PAM.** On each Vault server, in `DBParm.ini`, send the audit records to the Wazuh manager or a relay in CEF using the translator that ships with the Vault:
+
+```
+SyslogServerIP=<relay address>
+SyslogServerPort=6514
+SyslogServerProtocol=TCP
+SyslogTranslatorFile=Syslog\Arcsight.sample.xsl
+SyslogMessageCodeFilter=0-999
+UseLegacySyslogFormat=No
+```
+
+Use TLS where the Vault version supports it, and restart the Vault service afterwards. Configure Privileged Threat Analytics' outbound syslog (SIEM) settings to send its detections to the same relay in CEF.
+
+**Teleport.** With the Auth Service's file audit backend (the default for self-hosted clusters), read the audit log on each Auth Service host:
+
+```xml
+<localfile><location>/var/lib/teleport/log/*.log</location><log_format>json</log_format></localfile>
+```
+
+For Teleport Cloud or other audit backends, run the Teleport Event Handler plugin and have it write JSON lines to a file the agent reads.
+
+**AD FS.** On each AD FS server, switch on AD FS auditing and collect the admin channel:
+
+```
+auditpol.exe /set /subcategory:"Application Generated" /failure:enable /success:enable
+Set-AdfsProperties -AuditLevel Verbose
+```
+
+Then grant the AD FS service account the **Generate security audits** right (it has it by default on supported versions) and add to the agent configuration:
+
+```xml
+<localfile><location>AD FS/Admin</location><log_format>eventchannel</log_format></localfile>
+```
+
+The Security log is collected by default. On AD FS 2012 R2, use `Set-AdfsProperties -LogLevel` with `SuccessAudits,FailureAudits` instead of `-AuditLevel`.
+
 ## Confidence and Limits
 
 Some formats are taken from documentation alone, so these rules should be checked against a client's live events when the collection is first switched on.
@@ -149,9 +216,21 @@ Some formats are taken from documentation alone, so these rules should be checke
 - **Kaspersky Security Center:** only the event types listed in the file have their own rules; everything else is kept at level 3 with KSC's own event name, so new types are visible. In CEF the host comes from `dhost` and the user from `duser`; object and threat names are only available in the Syslog format.
 - **CEF without a syslog program name:** `decoders/cef_raw_decoders.xml` makes these lines decode for every vendor, so header-less CEF from products without their own rules now raises the generic rules 101348, 101346 and 101347 by the vendor's severity.
 
+- **Netskope:** the admin audit log has no type field, so the audit rules match the wording of `audit_log_event`, which Netskope does not publish as a list. Check the first week of audit records.
+- **OneLogin:** the event type IDs come from OneLogin's Event Resource documentation. Compare them with `GET /api/1/events/types` for the client's account before relying on the administration rules.
+- **JumpCloud:** apart from the sign-in events, the event type names are matched by pattern (`admin_*`, `*_delete`, API keys, identity providers), because JumpCloud adds types without notice.
+- **Keycloak:** the rules depend on the event logging settings above; without them only failed sign-ins arrive.
+- **authentik:** events come from the API, so there is a delay of up to the collector's interval. The MFA device and flow rules key on authentik's model names, which can change between releases.
+- **CyberArk:** the rules assume the Vault's ArcSight translator. Another translator changes the field layout. Failed Vault sign-ins by defined users are written to the Vault's own log, not the audit records, so only sign-ins by undefined users are covered.
+- **Teleport:** role events (`role.created`, `role.updated`, `role.deleted`) did not appear in the reference samples, so they are matched by Teleport's documented event names only.
+- **AD FS:** the user and address are inside an XML blob that Wazuh does not split into fields, so failures are counted across the farm rather than per user. Token-signing certificate theft (Golden SAML) needs domain controller auditing of the DKM container and is not covered here.
+- **Group-based correlations on Windows events:** in testing, a frequency rule using `if_matched_group` counted each Windows event twice and fired at half its threshold. The AD FS rule and the RealVNC rule (now 231028 for Windows and 231029 for Linux) count with `if_matched_sid` instead.
+
 Arcserve and iBoss were in scope but have no rules. Arcserve does not document its Windows event IDs publicly in a form that can be checked. iBoss sends CEF, which the generic CEF rules (101345 to 101348) already raise by the vendor's severity.
 
 ## Testing
+
+**Netskope, OneLogin, JumpCloud, Keycloak, authentik, CyberArk, Teleport and AD FS (added later on 2026-12-05).** `wazuh-analysisd -t` passes with no warnings and `tools/check-duplicates.py` finds no duplicates, including against Wazuh's own rule IDs. Two hundred and twenty-five sample events reached the expected rule through `wazuh-logtest`, covering every rule in the seven non-Windows files and each correlation counted to its threshold. Those samples include Keycloak lines in both the quoted and the older unquoted format, a Keycloak line through syslog, and CyberArk Vault and PTA lines with and without a syslog header. Twenty-seven AD FS events injected into the analysis queue reached the expected rule, and the spraying rule fired on the fifteenth failure. The four new collectors were run against mock APIs: each wrote every event once across successive runs, refused a configuration file readable by others, and refused a redirect. The Okta collector now refuses redirects too, because Python's `urllib` would otherwise carry the token to the redirected host. Seventy-five events from existing sources, including Meraki, Suricata and other vendors' CEF and JSON, gave identical results apart from one intended change: two Meraki decoders grouped their alternatives badly and took any line without a program name containing words such as "flows". They now require the Meraki header, and real Meraki lines still decode as before.
 
 **Carbon Black Cloud, Cortex XDR, Malwarebytes and Kaspersky Security Center (added later on 2026-12-05).** `wazuh-analysisd -t` passes with no warnings and `tools/check-duplicates.py` finds no duplicates, including against Wazuh's own rule IDs. Seventy sample events reached the expected rule: Carbon Black alert and audit JSON for every rule, including a failed sign-in series; Cortex XDR alerts and both audit logs, in RFC 5424 form and with a BSD syslog header; Malwarebytes detections with Nebula's timestamp prefix; Kaspersky events in the Syslog format, including two samples published with the MIT-licensed V1p3rL0rd KSC integration whose display names are in Russian, and in CEF with and without a syslog header; the frequency rules; and header-less CEF from another vendor. Sixty-two events from existing log sources, including SentinelOne, Maltrail, GravityZone and another vendor's CEF with a syslog header, gave identical results on `main` and on the branch, apart from the intended change: an RFC 5424 CEF line from another vendor, which no decoder read on `main`, now raises 101347 at level 10.
 

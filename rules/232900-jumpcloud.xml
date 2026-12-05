@@ -1,0 +1,153 @@
+<!--
+  UK Cyber Defence, 2026-12-05 (UTC): JumpCloud Directory Insights events. ID range 232900-232999.
+
+  Events come from the Directory Insights API (POST https://api.jumpcloud.com/insights/directory/v1/events), written
+  one JSON object per line by tools/collectors/jumpcloud_events.py, and are decoded by Wazuh's JSON decoder. Keys
+  used: event_type, service (directory, sso, radius, ldap, systems, mdm, password_manager, software and others),
+  success, mfa, client_ip, username, initiated_by.username, initiated_by.email, resource.username, resource.name,
+  error_message and organization. Event type names come from JumpCloud's Directory Insights event reference.
+-->
+<group name="jumpcloud,identity,">
+
+  <!-- JumpCloud records carry "timestamp" and "event_type", so Wazuh's Suricata rule 86600 takes them first;
+       the JumpCloud root hangs off it. -->
+  <rule id="232900" level="0">
+    <if_sid>86600</if_sid>
+    <field name="service">\.+</field>
+    <field name="organization">\.+</field>
+    <description>JumpCloud Directory Insights events grouped.</description>
+  </rule>
+
+  <!-- ======================================================= Authentication -->
+  <rule id="232910" level="8">
+    <if_sid>232900</if_sid>
+    <field name="event_type">^admin_login_attempt$</field>
+    <field name="success">^false$</field>
+    <description>JumpCloud: administrator sign-in failed for $(initiated_by.email) from $(client_ip): $(error_message)</description>
+    <mitre>
+      <id>T1110</id>
+    </mitre>
+    <group>authentication_failed,</group>
+  </rule>
+
+  <rule id="232911" level="5">
+    <if_sid>232900</if_sid>
+    <field name="event_type" type="pcre2">^(?:user_login_attempt|sso_auth|radius_auth|ldap_bind|login_attempt|password_manager_unlock)$</field>
+    <field name="success">^false$</field>
+    <description>JumpCloud: $(event_type) failed for $(username)$(initiated_by.username) from $(client_ip) ($(service)): $(error_message)</description>
+    <mitre>
+      <id>T1110</id>
+    </mitre>
+    <group>authentication_failed,</group>
+  </rule>
+
+  <rule id="232912" level="10" frequency="8" timeframe="120">
+    <if_matched_sid>232911</if_matched_sid>
+    <same_field>client_ip</same_field>
+    <description>JumpCloud: eight or more failed sign-ins from $(client_ip) within two minutes (password guessing or spraying).</description>
+    <mitre>
+      <id>T1110.003</id>
+    </mitre>
+    <group>authentication_failures,</group>
+  </rule>
+
+  <rule id="232913" level="10" frequency="5" timeframe="300">
+    <if_matched_sid>232911</if_matched_sid>
+    <same_field>username</same_field>
+    <description>JumpCloud: five or more failed sign-ins for $(username) within five minutes.</description>
+    <mitre>
+      <id>T1110.001</id>
+    </mitre>
+    <group>authentication_failures,</group>
+  </rule>
+
+  <rule id="232914" level="8">
+    <if_sid>232900</if_sid>
+    <field name="event_type">^admin_login_attempt$</field>
+    <field name="success">^true$</field>
+    <field name="mfa">^false$</field>
+    <description>JumpCloud: administrator $(initiated_by.email) signed in from $(client_ip) without MFA.</description>
+    <mitre>
+      <id>T1078</id>
+    </mitre>
+  </rule>
+
+  <rule id="232915" level="3">
+    <if_sid>232900</if_sid>
+    <field name="event_type">^admin_login_attempt$</field>
+    <field name="success">^true$</field>
+    <description>JumpCloud: administrator $(initiated_by.email) signed in from $(client_ip).</description>
+    <group>authentication_success,</group>
+  </rule>
+
+  <rule id="232916" level="6">
+    <if_sid>232900</if_sid>
+    <field name="event_type" type="pcre2">(?i)lock(?:ed)?_?out|user_locked|account_locked</field>
+    <description>JumpCloud: account locked: $(event_type) $(username)$(resource.username)</description>
+    <mitre>
+      <id>T1110</id>
+    </mitre>
+  </rule>
+
+  <!-- ===================================================== Administration -->
+  <rule id="232920" level="10">
+    <if_sid>232900</if_sid>
+    <field name="event_type" type="pcre2">^admin_(?:create|update|delete|role\w*|privilege\w*)$</field>
+    <description>JumpCloud: administrator accounts changed by $(initiated_by.email): $(event_type) $(resource.email)</description>
+    <mitre>
+      <id>T1098</id>
+    </mitre>
+  </rule>
+
+  <rule id="232921" level="10">
+    <if_sid>232900</if_sid>
+    <field name="event_type" type="pcre2">(?i)api_?key</field>
+    <description>JumpCloud: API key change by $(initiated_by.email): $(event_type)</description>
+    <mitre>
+      <id>T1098.001</id>
+    </mitre>
+  </rule>
+
+  <rule id="232922" level="10">
+    <if_sid>232900</if_sid>
+    <field name="event_type" type="pcre2">(?i)^(?:idp|identity_provider|sso_connector|saml_?\w*|directory_?\w*)_(?:create|update|delete)$</field>
+    <description>JumpCloud: identity provider or directory integration changed by $(initiated_by.email): $(event_type) $(resource.name)</description>
+    <mitre>
+      <id>T1484.002</id>
+    </mitre>
+  </rule>
+
+  <rule id="232923" level="8">
+    <if_sid>232900</if_sid>
+    <field name="event_type" type="pcre2">(?i)^organization_update$|^(?:\w*mfa\w*|totp\w*|webauthn\w*)_(?:disable|delete|reset|remove)\w*$|^policy_(?:delete|update)$</field>
+    <description>JumpCloud: security settings, MFA or policy changed by $(initiated_by.email): $(event_type) $(resource.name)</description>
+    <mitre>
+      <id>T1556</id>
+    </mitre>
+  </rule>
+
+  <rule id="232924" level="6">
+    <if_sid>232900</if_sid>
+    <field name="event_type" type="pcre2">^\w+_delete$</field>
+    <description>JumpCloud: $(event_type) by $(initiated_by.email): $(resource.name)$(resource.username)</description>
+    <mitre>
+      <id>T1531</id>
+    </mitre>
+  </rule>
+
+  <rule id="232925" level="5">
+    <if_sid>232900</if_sid>
+    <field name="event_type">^user_create$</field>
+    <description>JumpCloud: user $(resource.username) created by $(initiated_by.email).</description>
+    <mitre>
+      <id>T1136</id>
+    </mitre>
+  </rule>
+
+  <!-- Everything else; last, so that the rules above win. -->
+  <rule id="232939" level="3">
+    <if_sid>232900</if_sid>
+    <description>JumpCloud $(service): $(event_type) $(username)$(initiated_by.username)$(initiated_by.email) $(client_ip)</description>
+  </rule>
+
+</group>

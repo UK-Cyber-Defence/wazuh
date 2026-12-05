@@ -1,0 +1,213 @@
+<!--
+  UK Cyber Defence, 2026-12-05 (UTC): Keycloak user and admin events from the org.keycloak.events logger, decoded by
+  decoders/00-keycloak_decoders.xml. ID range 233000-233099.
+
+  Event types (LOGIN_ERROR, IMPERSONATE, REMOVE_TOTP and so on), error codes and admin resource types (USER,
+  REALM_ROLE_MAPPING, IDENTITY_PROVIDER, AUTH_FLOW and so on) are Keycloak's own, from its EventType, Errors and
+  ResourceType classes. Keycloak only logs successful user events at DEBUG unless told otherwise; see
+  CLIENT_APPLICATIONS.md for the settings.
+-->
+<group name="keycloak,identity,">
+
+  <rule id="233000" level="0">
+    <decoded_as>keycloak</decoded_as>
+    <description>Keycloak events grouped.</description>
+  </rule>
+
+  <rule id="233001" level="0">
+    <decoded_as>keycloak-syslog</decoded_as>
+    <description>Keycloak events (syslog) grouped.</description>
+  </rule>
+
+  <rule id="233002" level="0">
+    <if_sid>233000, 233001</if_sid>
+    <field name="keycloak.type">\.+</field>
+    <description>Keycloak user events grouped.</description>
+  </rule>
+
+  <rule id="233003" level="0">
+    <if_sid>233000, 233001</if_sid>
+    <field name="keycloak.operation">\.+</field>
+    <description>Keycloak admin events grouped.</description>
+  </rule>
+
+  <!-- ========================================================== User events -->
+  <rule id="233010" level="5">
+    <if_sid>233002</if_sid>
+    <field name="keycloak.type">^LOGIN_ERROR$</field>
+    <field name="keycloak.error" type="pcre2">^(?:invalid_user_credentials|user_not_found|invalid_authentication|invalid_user)$</field>
+    <description>Keycloak: sign-in failed for $(keycloak.username) in realm $(keycloak.realm)$(keycloak.realm_id) from $(srcip): $(keycloak.error)</description>
+    <mitre>
+      <id>T1110</id>
+    </mitre>
+    <group>authentication_failed,</group>
+  </rule>
+
+  <rule id="233011" level="10" frequency="8" timeframe="120">
+    <if_matched_sid>233010</if_matched_sid>
+    <same_source_ip />
+    <description>Keycloak: eight or more failed sign-ins from $(srcip) within two minutes (password guessing or spraying).</description>
+    <mitre>
+      <id>T1110.003</id>
+    </mitre>
+    <group>authentication_failures,</group>
+  </rule>
+
+  <rule id="233012" level="10" frequency="5" timeframe="300">
+    <if_matched_sid>233010</if_matched_sid>
+    <same_field>keycloak.username</same_field>
+    <description>Keycloak: five or more failed sign-ins for $(keycloak.username) within five minutes.</description>
+    <mitre>
+      <id>T1110.001</id>
+    </mitre>
+    <group>authentication_failures,</group>
+  </rule>
+
+  <rule id="233013" level="8">
+    <if_sid>233002</if_sid>
+    <field name="keycloak.error" type="pcre2">^user_(?:temporarily_)?disabled$</field>
+    <description>Keycloak: sign-in refused for $(keycloak.username), account locked or disabled (brute-force protection), from $(srcip).</description>
+    <mitre>
+      <id>T1110</id>
+    </mitre>
+  </rule>
+
+  <rule id="233014" level="6">
+    <if_sid>233002</if_sid>
+    <field name="keycloak.type">^CLIENT_LOGIN_ERROR$</field>
+    <description>Keycloak: client $(keycloak.client) failed to authenticate from $(srcip): $(keycloak.error)</description>
+    <mitre>
+      <id>T1110</id>
+    </mitre>
+    <group>authentication_failed,</group>
+  </rule>
+
+  <rule id="233015" level="10" frequency="5" timeframe="300">
+    <if_matched_sid>233014</if_matched_sid>
+    <same_source_ip />
+    <description>Keycloak: five or more failed client authentications from $(srcip) within five minutes.</description>
+    <mitre>
+      <id>T1110</id>
+    </mitre>
+    <group>authentication_failures,</group>
+  </rule>
+
+  <rule id="233016" level="10">
+    <if_sid>233002</if_sid>
+    <field name="keycloak.type">^IMPERSONATE$</field>
+    <description>Keycloak: an administrator impersonated $(keycloak.username) in realm $(keycloak.realm)$(keycloak.realm_id) from $(srcip).</description>
+    <mitre>
+      <id>T1078</id>
+    </mitre>
+  </rule>
+
+  <rule id="233017" level="8">
+    <if_sid>233002</if_sid>
+    <field name="keycloak.type" type="pcre2">^(?:REMOVE_TOTP|REMOVE_CREDENTIAL|DELETE_ACCOUNT)$</field>
+    <description>Keycloak: $(keycloak.type) for $(keycloak.username) in realm $(keycloak.realm)$(keycloak.realm_id) from $(srcip).</description>
+    <mitre>
+      <id>T1556</id>
+    </mitre>
+  </rule>
+
+  <rule id="233018" level="5">
+    <if_sid>233002</if_sid>
+    <field name="keycloak.type">^LOGIN$</field>
+    <field name="keycloak.client">^security-admin-console$</field>
+    <description>Keycloak: $(keycloak.username) signed in to the admin console of realm $(keycloak.realm)$(keycloak.realm_id) from $(srcip).</description>
+    <mitre>
+      <id>T1078</id>
+    </mitre>
+    <group>authentication_success,</group>
+  </rule>
+
+  <rule id="233019" level="4">
+    <if_sid>233002</if_sid>
+    <field name="keycloak.type" type="pcre2">_ERROR$</field>
+    <description>Keycloak: $(keycloak.type) for $(keycloak.username) $(keycloak.client) from $(srcip): $(keycloak.error)</description>
+  </rule>
+
+  <!-- Routine token and session events, kept out of the alerts index. -->
+  <rule id="233020" level="0">
+    <if_sid>233002</if_sid>
+    <field name="keycloak.type" type="pcre2">^(?:CODE_TO_TOKEN|REFRESH_TOKEN|INTROSPECT_TOKEN|USER_INFO_REQUEST|LOGOUT|CLIENT_LOGIN|PERMISSION_TOKEN)$</field>
+    <description>Keycloak routine token event.</description>
+  </rule>
+
+  <rule id="233029" level="3">
+    <if_sid>233002</if_sid>
+    <description>Keycloak: $(keycloak.type) for $(keycloak.username) ($(keycloak.client)) in realm $(keycloak.realm)$(keycloak.realm_id) from $(srcip).</description>
+  </rule>
+
+  <!-- ========================================================= Admin events -->
+  <rule id="233030" level="10">
+    <if_sid>233003</if_sid>
+    <field name="keycloak.resource_type" type="pcre2">^(?:IDENTITY_PROVIDER|IDENTITY_PROVIDER_MAPPER)$</field>
+    <description>Keycloak: identity provider $(keycloak.operation) by admin $(keycloak.user_id) from $(srcip): $(keycloak.resource_path)</description>
+    <mitre>
+      <id>T1484.002</id>
+    </mitre>
+  </rule>
+
+  <rule id="233031" level="10">
+    <if_sid>233003</if_sid>
+    <field name="keycloak.resource_type" type="pcre2">^(?:AUTH_FLOW|AUTH_EXECUTION|AUTH_EXECUTION_FLOW|AUTHENTICATOR_CONFIG|REQUIRED_ACTION)$</field>
+    <description>Keycloak: authentication flow or required action $(keycloak.operation) by admin $(keycloak.user_id) from $(srcip): $(keycloak.resource_path)</description>
+    <mitre>
+      <id>T1556</id>
+    </mitre>
+  </rule>
+
+  <rule id="233032" level="10">
+    <if_sid>233003</if_sid>
+    <field name="keycloak.resource_path" type="pcre2">/client-secret|/credentials|/certificates/</field>
+    <description>Keycloak: client secret or credentials $(keycloak.operation) by admin $(keycloak.user_id) from $(srcip): $(keycloak.resource_path)</description>
+    <mitre>
+      <id>T1098.001</id>
+    </mitre>
+  </rule>
+
+  <rule id="233033" level="8">
+    <if_sid>233003</if_sid>
+    <field name="keycloak.resource_type" type="pcre2">^(?:REALM_ROLE_MAPPING|CLIENT_ROLE_MAPPING|CLIENT_SCOPE_MAPPING|GROUP_MEMBERSHIP)$</field>
+    <field name="keycloak.operation" type="pcre2">^(?:CREATE|UPDATE)$</field>
+    <description>Keycloak: roles or group membership granted by admin $(keycloak.user_id) from $(srcip): $(keycloak.resource_path)</description>
+    <mitre>
+      <id>T1098</id>
+    </mitre>
+  </rule>
+
+  <rule id="233034" level="8">
+    <if_sid>233003</if_sid>
+    <field name="keycloak.resource_path" type="pcre2">/reset-password|/execute-actions-email|/impersonation</field>
+    <description>Keycloak: admin $(keycloak.user_id) reset a password, sent required actions or impersonated, from $(srcip): $(keycloak.resource_path)</description>
+    <mitre>
+      <id>T1098</id>
+    </mitre>
+  </rule>
+
+  <rule id="233035" level="8">
+    <if_sid>233003</if_sid>
+    <field name="keycloak.resource_type" type="pcre2">^(?:REALM|CLIENT|COMPONENT|USER_FEDERATION_PROVIDER|USER_FEDERATION_MAPPER|CLIENT_SCOPE)$</field>
+    <field name="keycloak.operation" type="pcre2">^(?:UPDATE|DELETE|CREATE)$</field>
+    <description>Keycloak: $(keycloak.resource_type) $(keycloak.operation) by admin $(keycloak.user_id) from $(srcip): $(keycloak.resource_path)</description>
+    <mitre>
+      <id>T1556</id>
+    </mitre>
+  </rule>
+
+  <rule id="233036" level="6">
+    <if_sid>233003</if_sid>
+    <field name="keycloak.operation">^DELETE$</field>
+    <description>Keycloak: $(keycloak.resource_type) deleted by admin $(keycloak.user_id) from $(srcip): $(keycloak.resource_path)</description>
+    <mitre>
+      <id>T1531</id>
+    </mitre>
+  </rule>
+
+  <rule id="233039" level="3">
+    <if_sid>233003</if_sid>
+    <description>Keycloak admin: $(keycloak.resource_type) $(keycloak.operation) by $(keycloak.user_id) from $(srcip): $(keycloak.resource_path)</description>
+  </rule>
+
+</group>

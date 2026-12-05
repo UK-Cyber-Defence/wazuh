@@ -1,0 +1,118 @@
+<!--
+  UK Cyber Defence, 2026-12-05 (UTC): Active Directory Federation Services (AD FS 2012 R2, 2016, 2019, 2022 and 2025).
+  ID range 233400-233499.
+
+  Two sources on each AD FS server:
+    Security channel, provider "AD FS Auditing" (needs AD FS auditing switched on, see CLIENT_APPLICATIONS.md):
+      1200 token issued, 1201 token failure, 1202 fresh credentials validated, 1203 fresh credential validation
+      failed, 1210 extranet lockout (2016 and later); 411 token validation failed and 516 extranet lockout
+      (2012 R2).
+    AD FS/Admin channel: 307 Federation Service configuration changed, 342 token validation failed, 364 passive
+      request error, 385 certificate expiring.
+  The account and address sit inside an XML blob in the event data, which Wazuh does not split into fields, so the
+  password-spraying rule counts Security-log failures (1203 and 411) across the farm rather than per user. It uses
+  if_matched_sid: in testing, if_matched_group counted each Windows event twice and fired at half the threshold.
+-->
+<group name="adfs,windows,identity,">
+
+  <rule id="233400" level="0">
+    <if_sid>60103, 60104</if_sid>
+    <field name="win.system.providerName" type="pcre2">^AD FS(?: 2\.0)? Auditing$</field>
+    <description>AD FS audit events grouped.</description>
+  </rule>
+
+  <rule id="233401" level="0">
+    <if_sid>60009, 60010, 60011</if_sid>
+    <field name="win.system.channel">^AD FS/Admin$</field>
+    <description>AD FS admin events grouped.</description>
+  </rule>
+
+  <!-- ======================================================= Security audit -->
+  <rule id="233410" level="5">
+    <if_sid>233400</if_sid>
+    <field name="win.system.eventID" type="pcre2">^(?:1203|411)$</field>
+    <description>AD FS: credential validation failed on $(win.system.computer).</description>
+    <mitre>
+      <id>T1110</id>
+    </mitre>
+    <group>authentication_failed,</group>
+  </rule>
+
+  <rule id="233411" level="10" frequency="15" timeframe="300">
+    <if_matched_sid>233410</if_matched_sid>
+    <description>AD FS: fifteen or more failed credential validations within five minutes (password guessing or spraying).</description>
+    <mitre>
+      <id>T1110.003</id>
+    </mitre>
+    <group>authentication_failures,</group>
+  </rule>
+
+  <rule id="233412" level="8">
+    <if_sid>233400</if_sid>
+    <field name="win.system.eventID" type="pcre2">^(?:516|1210)$</field>
+    <description>AD FS: extranet lockout on $(win.system.computer).</description>
+    <mitre>
+      <id>T1110</id>
+    </mitre>
+  </rule>
+
+  <rule id="233413" level="4">
+    <if_sid>233400</if_sid>
+    <field name="win.system.eventID">^1201$</field>
+    <description>AD FS: application token request failed on $(win.system.computer).</description>
+  </rule>
+
+  <rule id="233414" level="3">
+    <if_sid>233400</if_sid>
+    <field name="win.system.eventID">^1202$</field>
+    <description>AD FS: fresh credentials validated on $(win.system.computer).</description>
+    <group>authentication_success,</group>
+  </rule>
+
+  <!-- Token issuance and claims detail: very frequent, kept out of the alerts index. -->
+  <rule id="233415" level="0">
+    <if_sid>233400</if_sid>
+    <field name="win.system.eventID" type="pcre2">^(?:1200|299|500|501|403|410|412|510)$</field>
+    <description>AD FS routine token event.</description>
+  </rule>
+
+  <!-- Other AD FS audit failures keep a level, as Wazuh's own audit-failure rule 60104 would have given them. -->
+  <rule id="233416" level="4">
+    <if_sid>233400</if_sid>
+    <field name="win.system.severityValue" type="pcre2">(?i)^(?:audit_failure|failure)$</field>
+    <description>AD FS audit failure $(win.system.eventID) on $(win.system.computer).</description>
+  </rule>
+
+  <!-- ======================================================= Admin channel -->
+  <rule id="233420" level="10">
+    <if_sid>233401</if_sid>
+    <field name="win.system.eventID">^307$</field>
+    <description>AD FS: the Federation Service configuration was changed on $(win.system.computer).</description>
+    <mitre>
+      <id>T1484.002</id>
+      <id>T1606.002</id>
+    </mitre>
+  </rule>
+
+  <rule id="233421" level="5">
+    <if_sid>233401</if_sid>
+    <field name="win.system.eventID">^342$</field>
+    <description>AD FS: token validation failed on $(win.system.computer).</description>
+    <mitre>
+      <id>T1110</id>
+    </mitre>
+    <group>authentication_failed,</group>
+  </rule>
+
+  <rule id="233422" level="5">
+    <if_sid>233401</if_sid>
+    <field name="win.system.eventID">^385$</field>
+    <description>AD FS: a certificate is about to expire on $(win.system.computer).</description>
+  </rule>
+
+  <rule id="233429" level="3">
+    <if_sid>233401</if_sid>
+    <description>AD FS admin event $(win.system.eventID) on $(win.system.computer): $(win.system.message)</description>
+  </rule>
+
+</group>
