@@ -1,0 +1,710 @@
+<!--
+  UK Cyber Defence Zeek sensor
+  Source ......: UK Cyber Defence, https://github.com/UK-Cyber-Defence/wazuh-zeek-node
+  Written .....: 2026-12-05 (UTC)
+  Rule IDs ....: 150000 to 150199
+  Parents .....: the per-log dispatch rules 132710 to 132732 in
+                 132700-zeek.xml, which loads first.
+  Requires ....: the UK Cyber Defence Zeek node (Zeek 9.0 LTS) or any Zeek
+                 writing JSON logs that a Wazuh agent reads from
+                 /opt/zeek/logs/current/<log>.log. Several rules use fields
+                 the sensor adds: ukcd_reason (conn_wazuh.log), the
+                 UKCD::* notices, intel.log from the Hive and malicious-ioc
+                 lists, and zeek_health.log.
+  Lists .......: etc/lists/zeek-approved-inbound-hosts (150000) and
+                 etc/lists/zeek-domain-controllers (150110), both in
+                 seed-lists/.
+
+  Level-0 rules are tried before their higher-level siblings, so the only
+  level-0 rules here are exceptions below a detection. Rules that count
+  events for a frequency rule are level 1: Wazuh does not record an event
+  whose final rule is level 0 for if_matched_sid, so a frequency rule over a
+  level-0 rule never fires. Level 1 is below the alert threshold, so the
+  counted events are not stored.
+
+  Zeek's "user" (ftp.log) and "action" (smb_files.log) keys are Wazuh static
+  fields, so the rules match them with <user> and <action>, not <field>.
+-->
+
+<!-- ================================================================== -->
+<!--  Connections (conn_wazuh.log: only connections given a ukcd_reason) -->
+<!-- ================================================================== -->
+<group name="zeek,zeek_sensor,zeek_conn,">
+  <rule id="150000" level="10">
+    <if_sid>132710</if_sid>
+    <field name="ukcd_reason">^inbound_admin_service$</field>
+    <list field="id.resp_h" lookup="not_address_match_key">etc/lists/zeek-approved-inbound-hosts</list>
+    <description>Zeek: internet host $(id.orig_h) connected to the administrative service on $(id.resp_h) port $(id.resp_p)</description>
+    <mitre>
+      <id>T1133</id>
+      <id>T1021</id>
+    </mitre>
+    <group>network_exposure,</group>
+  </rule>
+
+  <rule id="150001" level="8">
+    <if_sid>132710</if_sid>
+    <field name="ukcd_reason">^outbound_risky_service$</field>
+    <description>Zeek: internal host $(id.orig_h) connected to internet host $(id.resp_h) on port $(id.resp_p), a service that should not leave the network</description>
+    <mitre>
+      <id>T1187</id>
+      <id>T1048</id>
+    </mitre>
+  </rule>
+
+  <rule id="150002" level="8">
+    <if_sid>132710</if_sid>
+    <field name="ukcd_reason">^large_upload$</field>
+    <description>Zeek: internal host $(id.orig_h) sent $(orig_bytes) bytes to internet host $(id.resp_h) port $(id.resp_p) in one connection</description>
+    <mitre>
+      <id>T1048</id>
+    </mitre>
+  </rule>
+
+  <rule id="150003" level="5">
+    <if_sid>132710</if_sid>
+    <field name="ukcd_reason">^long_connection$</field>
+    <description>Zeek: connection between $(id.orig_h) and internet host $(id.resp_h) port $(id.resp_p) lasted $(duration) seconds</description>
+    <mitre>
+      <id>T1071</id>
+    </mitre>
+  </rule>
+
+  <rule id="150004" level="5">
+    <if_sid>132710</if_sid>
+    <field name="ukcd_reason">^cleartext_service$</field>
+    <description>Zeek: $(id.orig_h) used a cleartext service (port $(id.resp_p)) on $(id.resp_h); credentials can be read on the network</description>
+    <mitre>
+      <id>T1040</id>
+    </mitre>
+  </rule>
+</group>
+
+<!-- ================================================================== -->
+<!--  DNS                                                                -->
+<!-- ================================================================== -->
+<group name="zeek,zeek_sensor,zeek_dns,">
+  <!-- Counting rules (level 1, not stored as alerts). -->
+  <rule id="150010" level="1">
+    <if_sid>132711</if_sid>
+    <field name="rcode_name">^NXDOMAIN$</field>
+    <description>Zeek: DNS lookup of a name that does not exist</description>
+  </rule>
+
+  <rule id="150011" level="8" frequency="50" timeframe="120">
+    <if_matched_sid>150010</if_matched_sid>
+    <same_field>id.orig_h</same_field>
+    <description>Zeek: $(id.orig_h) looked up 50 or more names that do not exist within 2 minutes - possible domain generation algorithm (DGA) malware</description>
+    <mitre>
+      <id>T1568.002</id>
+    </mitre>
+  </rule>
+
+  <rule id="150014" level="1">
+    <if_sid>132711</if_sid>
+    <field name="qtype_name">^TXT$|^NULL$</field>
+    <description>Zeek: DNS TXT or NULL lookup</description>
+  </rule>
+
+  <rule id="150015" level="8" frequency="40" timeframe="60">
+    <if_matched_sid>150014</if_matched_sid>
+    <same_field>id.orig_h</same_field>
+    <description>Zeek: $(id.orig_h) made 40 or more DNS TXT/NULL lookups within a minute - possible DNS tunnelling</description>
+    <mitre>
+      <id>T1071.004</id>
+      <id>T1572</id>
+    </mitre>
+  </rule>
+
+  <rule id="150012" level="6">
+    <if_sid>132711</if_sid>
+    <field name="query" type="pcre2">^.{120,}$|(?:^|\.)[^.]{50,}\.</field>
+    <description>Zeek: $(id.orig_h) looked up an unusually long DNS name ($(query)) - possible DNS tunnelling</description>
+    <mitre>
+      <id>T1071.004</id>
+      <id>T1048.003</id>
+    </mitre>
+  </rule>
+
+  <!-- Services that use long DNS names by design (anti-virus reputation,
+       block lists, cloud and CDN names, reverse lookups). -->
+  <rule id="150013" level="0">
+    <if_sid>150012</if_sid>
+    <field name="query" type="pcre2">(?i)(?:^|\.)(?:sophosxl\.net|e5\.sk|mcafee\.com|trendmicro\.com|webroot\.com|bitdefender\.net|kaspersky-labs\.com|spamhaus\.org|spamcop\.net|sorbs\.net|barracudacentral\.org|uribl\.com|surbl\.org|mailspike\.net|amazonaws\.com|cloudfront\.net|akamaiedge\.net|windows\.net|azurefd\.net|in-addr\.arpa|ip6\.arpa|_domainkey\.[^.]+\..+)$</field>
+    <description>Zeek: long DNS name used by a known service - $(query)</description>
+  </rule>
+</group>
+
+<!-- ================================================================== -->
+<!--  HTTP                                                               -->
+<!-- ================================================================== -->
+<group name="zeek,zeek_sensor,zeek_http,web,attack,">
+  <rule id="150020" level="12">
+    <if_sid>132712</if_sid>
+    <field name="uri" type="pcre2">(?i)\$\{(?:jndi|\$\{|lower:|upper:|env:|sys:|::-j)|%24%7B(?:jndi|%24%7B)</field>
+    <description>Zeek: Log4Shell (JNDI injection) attempt from $(id.orig_h) against $(id.resp_h) in the URL</description>
+    <mitre>
+      <id>T1190</id>
+    </mitre>
+  </rule>
+
+  <rule id="150021" level="12">
+    <if_sid>132712</if_sid>
+    <field name="user_agent" type="pcre2">(?i)\$\{(?:jndi|\$\{|lower:|upper:|env:|sys:|::-j)</field>
+    <description>Zeek: Log4Shell (JNDI injection) attempt from $(id.orig_h) against $(id.resp_h) in the User-Agent</description>
+    <mitre>
+      <id>T1190</id>
+    </mitre>
+  </rule>
+
+  <rule id="150022" level="10">
+    <if_sid>132712</if_sid>
+    <field name="host" type="pcre2">^\d{1,3}(?:\.\d{1,3}){3}(?::\d+)?$</field>
+    <field name="uri" type="pcre2">(?i)\.(?:exe|dll|scr|cpl|msi|ps1|psm1|hta|vbs|vbe|js|jse|wsf|bat|cmd|jar|sh|elf|bin)(?:\?|$)</field>
+    <description>Zeek: $(id.orig_h) downloaded $(uri) by IP address from $(host) - possible payload download</description>
+    <mitre>
+      <id>T1105</id>
+    </mitre>
+  </rule>
+
+  <rule id="150023" level="7">
+    <if_sid>132712</if_sid>
+    <field name="user_agent" type="pcre2">(?i)WindowsPowerShell|PowerShell/\d|Microsoft-PowerShell</field>
+    <description>Zeek: PowerShell on $(id.orig_h) made an HTTP request to $(host)$(uri)</description>
+    <mitre>
+      <id>T1059.001</id>
+      <id>T1105</id>
+    </mitre>
+  </rule>
+
+  <rule id="150024" level="7">
+    <if_sid>132712</if_sid>
+    <field name="uri" type="pcre2">(?i)(?:\.\./|\.\.\\|%2e%2e(?:%2f|%5c|/|\\)|\.\.%2f|\.\.%5c|%252e%252e)</field>
+    <description>Zeek: path traversal attempt from $(id.orig_h) against $(id.resp_h): $(uri)</description>
+    <mitre>
+      <id>T1190</id>
+    </mitre>
+  </rule>
+
+  <rule id="150025" level="5">
+    <if_sid>132712</if_sid>
+    <field name="username">\.+</field>
+    <description>Zeek: HTTP basic authentication as $(username) from $(id.orig_h) to $(host) over cleartext HTTP</description>
+    <mitre>
+      <id>T1040</id>
+    </mitre>
+  </rule>
+</group>
+
+<!-- ================================================================== -->
+<!--  TLS                                                                -->
+<!-- ================================================================== -->
+<group name="zeek,zeek_sensor,zeek_ssl,">
+  <rule id="150030" level="5">
+    <if_sid>132713</if_sid>
+    <field name="server_name" type="pcre2">(?i)^(?:dns\.google|dns64\.dns\.google|cloudflare-dns\.com|mozilla\.cloudflare-dns\.com|security\.cloudflare-dns\.com|family\.cloudflare-dns\.com|one\.one\.one\.one|1dot1dot1dot1\.cloudflare-dns\.com|dns\.quad9\.net|dns9\.quad9\.net|dns10\.quad9\.net|dns11\.quad9\.net|doh\.opendns\.com|doh\.familyshield\.opendns\.com|doh\.umbrella\.com|dns\.nextdns\.io|doh\.cleanbrowsing\.org|dns\.adguard\.com|dns\.adguard-dns\.com|doh\.dns\.sb|dns\.alidns\.com|doh\.pub|doh\.mullvad\.net|dns\.controld\.com)$</field>
+    <description>Zeek: $(id.orig_h) connected to DNS-over-HTTPS service $(server_name), bypassing the network's DNS controls</description>
+    <mitre>
+      <id>T1572</id>
+      <id>T1071.004</id>
+    </mitre>
+  </rule>
+</group>
+
+<!-- ================================================================== -->
+<!--  Files (files_wazuh.log: executables, scripts, installers, images) -->
+<!-- ================================================================== -->
+<group name="zeek,zeek_sensor,zeek_files,">
+  <rule id="150041" level="7">
+    <if_sid>132715</if_sid>
+    <field name="source" type="pcre2">^(?:HTTP|FTP|FTP_DATA)$</field>
+    <field name="mime_type" type="pcre2">^application/(?:x-dosexec|x-executable|x-mach-o-executable|x-sharedlib|x-ms-shortcut|x-java-applet|java-archive|vnd\.ms-cab-compressed)$</field>
+    <field name="is_orig">^false$</field>
+    <description>Zeek: $(id.orig_h) downloaded an executable ($(mime_type)) over $(source) from $(id.resp_h)</description>
+    <mitre>
+      <id>T1105</id>
+    </mitre>
+  </rule>
+
+  <rule id="150042" level="10">
+    <if_sid>132715</if_sid>
+    <field name="source">^SMB$</field>
+    <field name="mime_type" type="pcre2">^application/(?:x-dosexec|x-sharedlib)$</field>
+    <description>Zeek: executable transferred over SMB between $(id.orig_h) and $(id.resp_h) ($(filename)) - possible lateral tool transfer</description>
+    <mitre>
+      <id>T1570</id>
+      <id>T1021.002</id>
+    </mitre>
+  </rule>
+
+  <rule id="150043" level="7">
+    <if_sid>132715</if_sid>
+    <field name="source" type="pcre2">^(?:HTTP|FTP|FTP_DATA)$</field>
+    <field name="mime_type" type="pcre2">^(?:text/x-(?:msdos-batch|shellscript|python|perl|php)|application/x-python-bytecode)$</field>
+    <field name="is_orig">^false$</field>
+    <description>Zeek: $(id.orig_h) downloaded a script ($(mime_type)) over $(source) from $(id.resp_h)</description>
+    <mitre>
+      <id>T1105</id>
+      <id>T1059</id>
+    </mitre>
+  </rule>
+
+  <rule id="150040" level="3">
+    <if_sid>132715</if_sid>
+    <field name="mime_type">\.+</field>
+    <description>Zeek: $(mime_type) file transferred over $(source) between $(id.resp_h) and $(id.orig_h)</description>
+  </rule>
+</group>
+
+<!-- ================================================================== -->
+<!--  Notices (notice.log)                                               -->
+<!-- ================================================================== -->
+<group name="zeek,zeek_sensor,zeek_notice,">
+  <rule id="150051" level="10">
+    <if_sid>132716</if_sid>
+    <field name="note" type="pcre2">^(?:UKCD|Scan)::Port_Scan$</field>
+    <description>Zeek: port scan - $(msg)</description>
+    <mitre>
+      <id>T1046</id>
+    </mitre>
+    <group>recon,</group>
+  </rule>
+
+  <rule id="150052" level="10">
+    <if_sid>132716</if_sid>
+    <field name="note" type="pcre2">^(?:UKCD|Scan)::Address_Scan$</field>
+    <description>Zeek: address scan - $(msg)</description>
+    <mitre>
+      <id>T1046</id>
+    </mitre>
+    <group>recon,</group>
+  </rule>
+
+  <rule id="150053" level="10">
+    <if_sid>132716</if_sid>
+    <field name="note">^SSH::Password_Guessing$</field>
+    <description>Zeek: SSH password guessing - $(msg)</description>
+    <mitre>
+      <id>T1110.001</id>
+    </mitre>
+    <group>authentication_failures,</group>
+  </rule>
+
+  <rule id="150054" level="12">
+    <if_sid>132716</if_sid>
+    <field name="note">^SSH::Login_By_Password_Guesser$</field>
+    <description>Zeek: SSH login by a host seen guessing passwords - $(msg)</description>
+    <mitre>
+      <id>T1110</id>
+      <id>T1078</id>
+    </mitre>
+    <group>authentication_success,</group>
+  </rule>
+
+  <rule id="150055" level="8">
+    <if_sid>132716</if_sid>
+    <field name="note">^SSH::Interesting_Hostname_Login$</field>
+    <description>Zeek: SSH login to or from a sensitive host name - $(msg)</description>
+    <mitre>
+      <id>T1021.004</id>
+    </mitre>
+  </rule>
+
+  <rule id="150056" level="10">
+    <if_sid>132716</if_sid>
+    <field name="note">^FTP::Bruteforcing$</field>
+    <description>Zeek: FTP password guessing - $(msg)</description>
+    <mitre>
+      <id>T1110</id>
+    </mitre>
+    <group>authentication_failures,</group>
+  </rule>
+
+  <rule id="150057" level="10">
+    <if_sid>132716</if_sid>
+    <field name="note" type="pcre2">^HTTP::SQL_Injection_(?:Attacker|Victim)$</field>
+    <description>Zeek: SQL injection - $(msg)</description>
+    <mitre>
+      <id>T1190</id>
+    </mitre>
+  </rule>
+
+  <rule id="150058" level="5">
+    <if_sid>132716</if_sid>
+    <field name="note">^SSL::Invalid_Server_Cert$</field>
+    <description>Zeek: TLS server certificate failed validation - $(msg)</description>
+  </rule>
+
+  <rule id="150059" level="5">
+    <if_sid>132716</if_sid>
+    <field name="note" type="pcre2">^SSL::Certificate_(?:Expired|Not_Valid_Yet)$</field>
+    <description>Zeek: TLS server certificate not valid now - $(msg)</description>
+  </rule>
+
+  <rule id="150060" level="6">
+    <if_sid>132716</if_sid>
+    <field name="note" type="pcre2">^SSL::(?:Weak_Key|Old_Version|Weak_Cipher)$</field>
+    <description>Zeek: weak TLS configuration - $(msg)</description>
+  </rule>
+
+  <rule id="150061" level="14">
+    <if_sid>132716</if_sid>
+    <field name="note">^Heartbleed::SSL_Heartbeat_Attack_Success$</field>
+    <description>Zeek: successful Heartbleed attack - $(msg)</description>
+    <mitre>
+      <id>T1190</id>
+    </mitre>
+  </rule>
+
+  <rule id="150062" level="10">
+    <if_sid>132716</if_sid>
+    <field name="note">^Heartbleed::</field>
+    <description>Zeek: Heartbleed attack - $(msg)</description>
+    <mitre>
+      <id>T1190</id>
+    </mitre>
+  </rule>
+
+  <rule id="150063" level="8">
+    <if_sid>132716</if_sid>
+    <field name="note">^Software::Vulnerable_Version$</field>
+    <description>Zeek: vulnerable software version in use - $(msg)</description>
+  </rule>
+
+  <rule id="150064" level="5">
+    <if_sid>132716</if_sid>
+    <field name="note">^Software::Software_Version_Change$</field>
+    <description>Zeek: software version changed - $(msg)</description>
+  </rule>
+
+  <rule id="150065" level="10">
+    <if_sid>132716</if_sid>
+    <field name="note">^UKCD::DNS_Tunnelling$</field>
+    <description>Zeek: possible DNS tunnelling - $(msg)</description>
+    <mitre>
+      <id>T1071.004</id>
+      <id>T1048.003</id>
+    </mitre>
+  </rule>
+
+  <rule id="150066" level="8">
+    <if_sid>132716</if_sid>
+    <field name="note">^DNS::External_Name$</field>
+    <description>Zeek: internal address returned for a name outside the local DNS zones - $(msg)</description>
+  </rule>
+
+  <rule id="150067" level="10">
+    <if_sid>132716</if_sid>
+    <field name="note">^Signatures::Sensitive_Signature$</field>
+    <description>Zeek: signature match - $(msg) $(sub)</description>
+    <mitre>
+      <id>T1059</id>
+    </mitre>
+  </rule>
+
+  <rule id="150068" level="7">
+    <if_sid>132716</if_sid>
+    <field name="note" type="pcre2">^(?:CaptureLoss::Too_Much_Loss|PacketFilter::Dropped_Packets|PacketFilter::(?:Compile|Install)_Failure)$</field>
+    <description>Zeek sensor $(_sensor): packets are being lost - $(msg)</description>
+    <group>zeek_sensor_health,</group>
+  </rule>
+
+  <rule id="150069" level="7">
+    <if_sid>132716</if_sid>
+    <field name="note">^CaptureLoss::Too_Little_Traffic$</field>
+    <description>Zeek sensor $(_sensor): capture interface sees too little traffic; check the SPAN port or TAP - $(msg)</description>
+    <group>zeek_sensor_health,</group>
+  </rule>
+
+  <rule id="150070" level="5">
+    <if_sid>132716</if_sid>
+    <field name="note">^Traceroute::Detected$</field>
+    <description>Zeek: traceroute - $(msg)</description>
+    <mitre>
+      <id>T1016</id>
+    </mitre>
+  </rule>
+
+  <!-- Any other notice. Must follow the rules above. -->
+  <rule id="150050" level="3">
+    <if_sid>132716</if_sid>
+    <field name="note">\.+</field>
+    <description>Zeek notice $(note): $(msg)</description>
+  </rule>
+</group>
+
+<!-- ================================================================== -->
+<!--  Threat intelligence (intel.log from the Hive and malicious-ioc     -->
+<!--  lists; one line per indicator, place and host pair per hour)       -->
+<!-- ================================================================== -->
+<group name="zeek,zeek_sensor,zeek_intel,threat_intel,">
+  <rule id="150076" level="14">
+    <if_sid>132717</if_sid>
+    <field name="seen.where">^Files::IN_HASH$</field>
+    <description>Zeek intel: file with listed hash $(seen.indicator) transferred between $(id.resp_h) and $(id.orig_h) ($(sources))</description>
+    <mitre>
+      <id>T1105</id>
+    </mitre>
+  </rule>
+
+  <rule id="150077" level="12">
+    <if_sid>132717</if_sid>
+    <field name="seen.where">^Conn::IN_RESP$</field>
+    <description>Zeek intel: $(id.orig_h) connected to listed address $(seen.indicator) port $(id.resp_p) ($(sources))</description>
+    <mitre>
+      <id>T1071</id>
+    </mitre>
+  </rule>
+
+  <rule id="150078" level="12">
+    <if_sid>132717</if_sid>
+    <field name="seen.where" type="pcre2">^(?:DNS::IN_REQUEST|HTTP::IN_HOST_HEADER|SSL::IN_SERVER_NAME|HTTP::IN_URL|X509::IN_CERT|SMTP::IN_URL)$</field>
+    <description>Zeek intel: $(id.orig_h) contacted listed domain $(seen.indicator) ($(seen.where), $(sources))</description>
+    <mitre>
+      <id>T1071</id>
+    </mitre>
+  </rule>
+
+  <rule id="150079" level="10">
+    <if_sid>132717</if_sid>
+    <field name="seen.where">^Conn::IN_ORIG$</field>
+    <description>Zeek intel: listed address $(seen.indicator) connected to $(id.resp_h) port $(id.resp_p) ($(sources))</description>
+    <mitre>
+      <id>T1595</id>
+    </mitre>
+  </rule>
+
+  <!-- Any other sighting. Must follow the rules above. -->
+  <rule id="150075" level="10">
+    <if_sid>132717</if_sid>
+    <field name="seen.indicator">\.+</field>
+    <description>Zeek intel: $(seen.indicator) ($(seen.indicator_type)) seen in $(seen.where) ($(sources))</description>
+  </rule>
+</group>
+
+<!-- ================================================================== -->
+<!--  SSH, FTP, SNMP, RDP, software                                      -->
+<!-- ================================================================== -->
+<group name="zeek,zeek_sensor,zeek_services,">
+  <rule id="150081" level="8">
+    <if_sid>132718</if_sid>
+    <field name="direction">^INBOUND$</field>
+    <field name="auth_success">^true$</field>
+    <description>Zeek: successful SSH login from internet host $(id.orig_h) to $(id.resp_h)</description>
+    <mitre>
+      <id>T1133</id>
+      <id>T1021.004</id>
+    </mitre>
+    <group>authentication_success,</group>
+  </rule>
+
+  <rule id="150082" level="6">
+    <if_sid>132718</if_sid>
+    <field name="auth_success">^false$</field>
+    <field name="auth_attempts" type="pcre2">^(?:[5-9]|[1-9]\d+)$</field>
+    <description>Zeek: $(auth_attempts) failed SSH authentication attempts from $(id.orig_h) to $(id.resp_h) in one connection</description>
+    <mitre>
+      <id>T1110</id>
+    </mitre>
+    <group>authentication_failures,</group>
+  </rule>
+
+  <rule id="150083" level="3">
+    <if_sid>132718</if_sid>
+    <field name="direction">^OUTBOUND$</field>
+    <field name="auth_success">^true$</field>
+    <description>Zeek: SSH login from $(id.orig_h) to internet host $(id.resp_h)</description>
+    <mitre>
+      <id>T1021.004</id>
+    </mitre>
+  </rule>
+
+  <rule id="150086" level="5">
+    <if_sid>132719</if_sid>
+    <field name="command" type="pcre2">^(?:STOR|STOU|APPE)$</field>
+    <description>Zeek: FTP upload by $(dstuser) from $(id.orig_h) to $(id.resp_h): $(arg)</description>
+    <mitre>
+      <id>T1048.003</id>
+    </mitre>
+  </rule>
+
+  <rule id="150085" level="5">
+    <if_sid>132719</if_sid>
+    <user type="pcre2">^(?!(?:anonymous|ftp|.unknown.)$).+</user>
+    <description>Zeek: cleartext FTP login as $(dstuser) from $(id.orig_h) to $(id.resp_h)</description>
+    <mitre>
+      <id>T1040</id>
+    </mitre>
+  </rule>
+
+  <rule id="150088" level="6">
+    <if_sid>132720</if_sid>
+    <field name="community" type="pcre2">(?i)^(?:public|private|community|admin|manager|cisco|default|snmp|secret|monitor|write|read)$</field>
+    <description>Zeek: SNMP with the default community string "$(community)" between $(id.orig_h) and $(id.resp_h)</description>
+    <mitre>
+      <id>T1078.001</id>
+    </mitre>
+  </rule>
+
+  <rule id="150089" level="10">
+    <if_sid>150088</if_sid>
+    <field name="set_requests" type="pcre2">^[1-9]\d*$</field>
+    <description>Zeek: SNMP set request with the default community string "$(community)" from $(id.orig_h) to $(id.resp_h)</description>
+    <mitre>
+      <id>T1078.001</id>
+    </mitre>
+  </rule>
+
+  <rule id="150091" level="5">
+    <if_sid>132721</if_sid>
+    <field name="security_protocol">^RDP$</field>
+    <description>Zeek: RDP session from $(id.orig_h) to $(id.resp_h) uses legacy RDP security (no NLA or TLS)</description>
+  </rule>
+
+  <rule id="150090" level="3">
+    <if_sid>132721</if_sid>
+    <field name="result">\.+</field>
+    <description>Zeek: RDP session from $(id.orig_h) to $(id.resp_h) ($(result))</description>
+    <mitre>
+      <id>T1021.001</id>
+    </mitre>
+  </rule>
+
+  <rule id="150092" level="3">
+    <if_sid>132722</if_sid>
+    <field name="software_type">\.+</field>
+    <description>Zeek: new software on $(host): $(software_type) $(unparsed_version)</description>
+  </rule>
+
+  <rule id="150093" level="0">
+    <if_sid>150092</if_sid>
+    <field name="software_type" type="pcre2">^HTTP::BROWSER(?:_PLUGIN)?$</field>
+    <description>Zeek: web browser software record</description>
+  </rule>
+</group>
+
+<!-- ================================================================== -->
+<!--  Windows protocols: SMB, Kerberos, NTLM, DCE/RPC                    -->
+<!--  (smb_files, kerberos, ntlm and dce_rpc are not shipped by default) -->
+<!-- ================================================================== -->
+<group name="zeek,zeek_sensor,zeek_windows,">
+  <rule id="150096" level="6">
+    <if_sid>132723</if_sid>
+    <field name="share_type">\.+</field>
+    <field name="path" type="pcre2">(?i)\\(?:ADMIN|[A-Z])\$$</field>
+    <description>Zeek: $(id.orig_h) mapped administrative share $(path) on $(id.resp_h)</description>
+    <mitre>
+      <id>T1021.002</id>
+    </mitre>
+  </rule>
+
+  <rule id="150097" level="10">
+    <if_sid>132723</if_sid>
+    <action type="pcre2">^SMB::FILE_(?:WRITE|OPEN)$</action>
+    <field name="path" type="pcre2">(?i)\\(?:ADMIN|[A-Z])\$$</field>
+    <field name="name" type="pcre2">(?i)\.(?:exe|dll|sys|ps1|bat|cmd|vbs|hta)$</field>
+    <description>Zeek: $(id.orig_h) wrote $(name) to administrative share $(path) on $(id.resp_h) - possible remote execution</description>
+    <mitre>
+      <id>T1570</id>
+      <id>T1569.002</id>
+    </mitre>
+  </rule>
+
+  <rule id="150100" level="1">
+    <if_sid>132724</if_sid>
+    <field name="request_type">^TGS$</field>
+    <field name="cipher" type="pcre2">(?i)^rc4</field>
+    <description>Zeek: Kerberos service ticket with RC4 encryption</description>
+  </rule>
+
+  <rule id="150101" level="10" frequency="10" timeframe="60">
+    <if_matched_sid>150100</if_matched_sid>
+    <same_field>id.orig_h</same_field>
+    <description>Zeek: $(id.orig_h) requested 10 or more RC4 Kerberos service tickets within a minute - possible Kerberoasting</description>
+    <mitre>
+      <id>T1558.003</id>
+    </mitre>
+  </rule>
+
+  <rule id="150105" level="1">
+    <if_sid>132725</if_sid>
+    <field name="success">^false$</field>
+    <description>Zeek: failed NTLM authentication</description>
+  </rule>
+
+  <rule id="150106" level="8" frequency="20" timeframe="60">
+    <if_matched_sid>150105</if_matched_sid>
+    <same_field>id.orig_h</same_field>
+    <description>Zeek: 20 or more failed NTLM authentications from $(id.orig_h) within a minute - possible password guessing or spraying</description>
+    <mitre>
+      <id>T1110.003</id>
+    </mitre>
+    <group>authentication_failures,</group>
+  </rule>
+
+  <rule id="150110" level="12">
+    <if_sid>132726</if_sid>
+    <field name="endpoint">^drsuapi$</field>
+    <field name="operation">^DRSGetNCChanges$</field>
+    <list field="id.orig_h" lookup="not_address_match_key">etc/lists/zeek-domain-controllers</list>
+    <description>Zeek: directory replication requested by $(id.orig_h), which is not a listed domain controller - possible DCSync</description>
+    <mitre>
+      <id>T1003.006</id>
+    </mitre>
+  </rule>
+
+  <rule id="150111" level="8">
+    <if_sid>132726</if_sid>
+    <field name="endpoint">^svcctl$</field>
+    <field name="operation" type="pcre2">^(?:CreateService[AW]|CreateServiceWOW64[AW])$</field>
+    <description>Zeek: $(id.orig_h) created a service on $(id.resp_h) over RPC - possible remote execution</description>
+    <mitre>
+      <id>T1569.002</id>
+      <id>T1543.003</id>
+    </mitre>
+  </rule>
+
+  <rule id="150112" level="8">
+    <if_sid>132726</if_sid>
+    <field name="operation" type="pcre2">^(?:SchRpcRegisterTask|NetrJobAdd)$</field>
+    <description>Zeek: $(id.orig_h) registered a scheduled task on $(id.resp_h) over RPC - possible remote execution</description>
+    <mitre>
+      <id>T1053.005</id>
+    </mitre>
+  </rule>
+</group>
+
+<!-- ================================================================== -->
+<!--  Sensor health                                                      -->
+<!-- ================================================================== -->
+<group name="zeek,zeek_sensor,zeek_sensor_health,">
+  <rule id="150115" level="7">
+    <if_sid>132727</if_sid>
+    <field name="percent_lost" type="pcre2">^(?:[1-9]\d|100)(?:\.\d+)?$</field>
+    <description>Zeek sensor $(_sensor): $(peer) lost $(percent_lost)% of packets</description>
+  </rule>
+
+  <rule id="150116" level="5">
+    <if_sid>132728</if_sid>
+    <field name="level">^Reporter::ERROR$</field>
+    <description>Zeek sensor $(_sensor): $(message)</description>
+  </rule>
+
+  <rule id="150117" level="0">
+    <if_sid>132729</if_sid>
+    <field name="health">^ok$</field>
+    <description>Zeek sensor $(_sensor): healthy</description>
+  </rule>
+
+  <rule id="150118" level="7">
+    <if_sid>132729</if_sid>
+    <field name="health">^degraded$</field>
+    <description>Zeek sensor $(_sensor): $(message)</description>
+  </rule>
+
+  <rule id="150119" level="10">
+    <if_sid>132729</if_sid>
+    <field name="health">^down$</field>
+    <description>Zeek sensor $(_sensor): $(message)</description>
+  </rule>
+</group>
