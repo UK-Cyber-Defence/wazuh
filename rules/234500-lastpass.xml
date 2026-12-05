@@ -1,0 +1,122 @@
+<!--
+  UK Cyber Defence, 2026-12-05 (UTC): LastPass Business event reports. ID range 234500-234599.
+
+  Events come from the LastPass Enterprise API "reporting" command, written one JSON object per line by
+  tools/collectors/lastpass_events.py, which adds "lastpass_log": "event", "TimeUTC" and "lp_action" (a copy of Action, because Wazuh reserves the name
+  action in any capitalisation). Keys used: Action (free text,
+  such as "Failed Login Attempt", "Make Admin", "Master Password Reset by Super Admin"), Username, IP_Address and
+  Data. LastPass does not publish its action list, so the rules match phrases.
+-->
+<group name="lastpass,password_manager,">
+
+  <rule id="234500" level="0">
+    <decoded_as>json</decoded_as>
+    <field name="lastpass_log">^event$</field>
+    <description>LastPass events grouped.</description>
+  </rule>
+
+  <!-- ======================================================= Authentication -->
+  <rule id="234510" level="5">
+    <if_sid>234500</if_sid>
+    <field name="lp_action" type="pcre2">(?i)failed login|login failed|failed multifactor|multifactor (?:failed|failure)</field>
+    <description>LastPass: $(lp_action) for $(Username) from $(IP_Address).</description>
+    <mitre>
+      <id>T1110</id>
+    </mitre>
+    <group>authentication_failed,</group>
+  </rule>
+
+  <rule id="234511" level="10" frequency="8" timeframe="120">
+    <if_matched_sid>234510</if_matched_sid>
+    <same_field>IP_Address</same_field>
+    <description>LastPass: eight or more failed sign-ins from $(IP_Address) within two minutes (password guessing or spraying).</description>
+    <mitre>
+      <id>T1110.003</id>
+    </mitre>
+    <group>authentication_failures,</group>
+  </rule>
+
+  <rule id="234512" level="10" frequency="5" timeframe="300">
+    <if_matched_sid>234510</if_matched_sid>
+    <same_field>Username</same_field>
+    <description>LastPass: five or more failed sign-ins for $(Username) within five minutes.</description>
+    <mitre>
+      <id>T1110.001</id>
+    </mitre>
+    <group>authentication_failures,</group>
+  </rule>
+
+  <!-- ===================================================== Administration -->
+  <rule id="234520" level="10">
+    <if_sid>234500</if_sid>
+    <field name="lp_action" type="pcre2">(?i)^make admin|admin (?:added|granted)|super admin (?:added|granted)|added to admin</field>
+    <description>LastPass: $(Username) made an administrator: $(lp_action) $(Data)</description>
+    <mitre>
+      <id>T1098</id>
+    </mitre>
+  </rule>
+
+  <rule id="234521" level="10">
+    <if_sid>234500</if_sid>
+    <field name="lp_action" type="pcre2">(?i)enterprise api|provisioning hash|api secret|api key</field>
+    <description>LastPass: $(Username) changed Enterprise API credentials: $(lp_action)</description>
+    <mitre>
+      <id>T1098.001</id>
+    </mitre>
+  </rule>
+
+  <rule id="234522" level="10">
+    <if_sid>234500</if_sid>
+    <field name="lp_action" type="pcre2">(?i)delete policy|policy (?:removed|deleted|disabled)|multifactor disabled|disabled? multifactor|remove(?:d)? multifactor|mfa (?:disabled|removed)|sso (?:disabled|removed|changed)|federat\w* (?:disabled|changed)</field>
+    <description>LastPass: $(Username) weakened sign-in policy: $(lp_action) $(Data)</description>
+    <mitre>
+      <id>T1556</id>
+    </mitre>
+  </rule>
+
+  <rule id="234523" level="10">
+    <if_sid>234500</if_sid>
+    <field name="lp_action" type="pcre2">(?i)export</field>
+    <description>LastPass: vault export by $(Username) from $(IP_Address): $(lp_action)</description>
+    <mitre>
+      <id>T1555</id>
+    </mitre>
+  </rule>
+
+  <rule id="234524" level="8">
+    <if_sid>234500</if_sid>
+    <field name="lp_action" type="pcre2">(?i)master password reset by|require password change|super admin password reset</field>
+    <description>LastPass: $(Username) reset or forced a master password change: $(lp_action) $(Data)</description>
+    <mitre>
+      <id>T1098</id>
+    </mitre>
+  </rule>
+
+  <rule id="234525" level="6">
+    <if_sid>234500</if_sid>
+    <field name="lp_action" type="pcre2">(?i)remove admin|add policy|edit policy|update policy|employee account deleted|deleted shared folder|delete shared sites|update folder permissions</field>
+    <description>LastPass: $(Username) $(lp_action) $(Data)</description>
+    <mitre>
+      <id>T1098</id>
+    </mitre>
+  </rule>
+
+  <rule id="234526" level="5">
+    <if_sid>234500</if_sid>
+    <field name="lp_action" type="pcre2">(?i)master password changed|login to admin console</field>
+    <description>LastPass: $(Username) $(lp_action) from $(IP_Address).</description>
+  </rule>
+
+  <rule id="234527" level="3">
+    <if_sid>234500</if_sid>
+    <field name="lp_action" type="pcre2">(?i)^(?:log in|saml login|login)$</field>
+    <description>LastPass: $(Username) signed in from $(IP_Address).</description>
+    <group>authentication_success,</group>
+  </rule>
+
+  <rule id="234529" level="3">
+    <if_sid>234500</if_sid>
+    <description>LastPass: $(Username) $(lp_action) $(Data)</description>
+  </rule>
+
+</group>

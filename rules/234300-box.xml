@@ -1,0 +1,185 @@
+<!--
+  UK Cyber Defence, 2026-12-05 (UTC): Box enterprise events (admin log). ID range 234300-234399.
+
+  Events come from Box's events API (stream_type admin_logs_streaming), written one JSON object per line by
+  tools/collectors/box_admin_events.py, which adds "box_log": "admin", and are decoded by Wazuh's JSON decoder. Keys
+  used: event_type, created_by.login, ip_address, source.name, source.login and
+  additional_details.shield_alert.rule_category. Event type names are Box's own (FAILED_LOGIN, ADMIN_LOGIN,
+  SHIELD_ALERT and so on); ADMIN_LOGIN is an administrator signing in as another user.
+-->
+<group name="box,saas,">
+
+  <rule id="234300" level="0">
+    <decoded_as>json</decoded_as>
+    <field name="box_log">^admin$</field>
+    <description>Box admin log grouped.</description>
+  </rule>
+
+  <!-- ======================================================= Authentication -->
+  <rule id="234310" level="5">
+    <if_sid>234300</if_sid>
+    <field name="event_type">^FAILED_LOGIN$</field>
+    <description>Box: sign-in failed for $(created_by.login)$(source.login) from $(ip_address).</description>
+    <mitre>
+      <id>T1110</id>
+    </mitre>
+    <group>authentication_failed,</group>
+  </rule>
+
+  <rule id="234311" level="10" frequency="8" timeframe="120">
+    <if_matched_sid>234310</if_matched_sid>
+    <same_field>ip_address</same_field>
+    <description>Box: eight or more failed sign-ins from $(ip_address) within two minutes (password guessing or spraying).</description>
+    <mitre>
+      <id>T1110.003</id>
+    </mitre>
+    <group>authentication_failures,</group>
+  </rule>
+
+  <rule id="234312" level="10" frequency="5" timeframe="300">
+    <if_matched_sid>234310</if_matched_sid>
+    <same_field>created_by.login</same_field>
+    <description>Box: five or more failed sign-ins for $(created_by.login) within five minutes.</description>
+    <mitre>
+      <id>T1110.001</id>
+    </mitre>
+    <group>authentication_failures,</group>
+  </rule>
+
+  <rule id="234313" level="10">
+    <if_sid>234300</if_sid>
+    <field name="event_type">^ADMIN_LOGIN$</field>
+    <description>Box: administrator $(created_by.login) signed in as another user ($(source.login)) from $(ip_address).</description>
+    <mitre>
+      <id>T1078</id>
+    </mitre>
+  </rule>
+
+  <!-- ==================================================== Threat detection -->
+  <rule id="234314" level="12">
+    <if_sid>234300</if_sid>
+    <field name="event_type">^SHIELD_ALERT$</field>
+    <description>Box Shield alert: $(additional_details.shield_alert.rule_category) for $(created_by.login) from $(ip_address).</description>
+    <mitre>
+      <id>T1530</id>
+    </mitre>
+  </rule>
+
+  <rule id="234315" level="12">
+    <if_sid>234300</if_sid>
+    <field name="event_type">^FILE_MARKED_MALICIOUS$</field>
+    <description>Box marked a file uploaded by $(created_by.login) as malicious: $(source.name)</description>
+    <mitre>
+      <id>T1204.002</id>
+    </mitre>
+  </rule>
+
+  <rule id="234316" level="10">
+    <if_sid>234300</if_sid>
+    <field name="event_type">^CONTENT_WORKFLOW_ABNORMAL_DOWNLOAD_ACTIVITY$</field>
+    <description>Box: abnormal download activity by $(created_by.login) from $(ip_address).</description>
+    <mitre>
+      <id>T1530</id>
+    </mitre>
+  </rule>
+
+  <!-- ===================================================== Administration -->
+  <rule id="234320" level="10">
+    <if_sid>234300</if_sid>
+    <field name="event_type">^CHANGE_ADMIN_ROLE$</field>
+    <description>Box: $(created_by.login) changed the admin role of $(source.login).</description>
+    <mitre>
+      <id>T1098</id>
+    </mitre>
+  </rule>
+
+  <rule id="234321" level="10">
+    <if_sid>234300</if_sid>
+    <field name="event_type" type="pcre2">^(?:LEGAL_HOLD_POLICY_DELETE|LEGAL_HOLD_ASSIGNMENT_DELETE|DATA_RETENTION_REMOVE_RETENTION|RETENTION_POLICY_ASSIGNMENT_DELETE|RETENTION_POLICY_DELETE)$</field>
+    <description>Box: $(created_by.login) removed a legal hold or retention policy ($(event_type)).</description>
+    <mitre>
+      <id>T1485</id>
+    </mitre>
+  </rule>
+
+  <rule id="234322" level="8">
+    <if_sid>234300</if_sid>
+    <field name="event_type" type="pcre2">^(?:APPLICATION_CREATED|APPLICATION_PUBLIC_KEY_ADDED|ENTERPRISE_APP_AUTHORIZATION_UPDATE|OAUTH2_ACCESS_TOKEN_REVOKE)$</field>
+    <description>Box: $(created_by.login) changed an application or its keys ($(event_type)): $(source.name)</description>
+    <mitre>
+      <id>T1098.001</id>
+    </mitre>
+  </rule>
+
+  <rule id="234323" level="8">
+    <if_sid>234300</if_sid>
+    <field name="event_type" type="pcre2">^DISABLE_TWO_FACTOR_AUTH$|TWO_FACTOR\w*_(?:DISABLE|REMOVE)</field>
+    <description>Box: two-step verification turned off for $(source.login) by $(created_by.login).</description>
+    <mitre>
+      <id>T1556</id>
+    </mitre>
+  </rule>
+
+  <rule id="234324" level="6">
+    <if_sid>234300</if_sid>
+    <field name="event_type" type="pcre2">^(?:SHIELD_EXTERNAL_COLLAB_ACCESS_BLOCKED|SHIELD_EXTERNAL_COLLAB_INVITE_BLOCKED|SHIELD_EXTERNAL_COLLAB_ACCESS_BLOCKED_MISSING_JUSTIFICATION|SHIELD_EXTERNAL_COLLAB_INVITE_BLOCKED_MISSING_JUSTIFICATION|CONTENT_WORKFLOW_SHARING_POLICY_VIOLATION|CONTENT_WORKFLOW_UPLOAD_POLICY_VIOLATION|DEVICE_TRUST_CHECK_FAILED)$</field>
+    <description>Box blocked or flagged $(event_type) by $(created_by.login): $(source.name)</description>
+    <mitre>
+      <id>T1567.002</id>
+    </mitre>
+  </rule>
+
+  <rule id="234325" level="6">
+    <if_sid>234300</if_sid>
+    <field name="event_type" type="pcre2">^(?:DELETE_USER|GROUP_ADD_USER|GROUP_REMOVE_USER|GROUP_DELETION|ACCESS_GRANTED|ACCESS_REVOKED)$</field>
+    <description>Box: $(created_by.login) $(event_type) $(source.login)$(source.name).</description>
+    <mitre>
+      <id>T1098</id>
+    </mitre>
+  </rule>
+
+  <!-- ======================================================= File activity -->
+  <rule id="234330" level="2">
+    <if_sid>234300</if_sid>
+    <field name="event_type" type="pcre2">^(?:DOWNLOAD|ITEM_DOWNLOAD)$</field>
+    <description>Box: $(created_by.login) downloaded $(source.name).</description>
+  </rule>
+
+  <rule id="234331" level="10" frequency="200" timeframe="600">
+    <if_matched_sid>234330</if_matched_sid>
+    <same_field>created_by.login</same_field>
+    <description>Box: $(created_by.login) downloaded two hundred or more files within ten minutes (bulk download).</description>
+    <mitre>
+      <id>T1530</id>
+    </mitre>
+  </rule>
+
+  <rule id="234332" level="2">
+    <if_sid>234300</if_sid>
+    <field name="event_type" type="pcre2">^(?:DELETE|ITEM_TRASH)$</field>
+    <description>Box: $(created_by.login) deleted $(source.name).</description>
+  </rule>
+
+  <rule id="234333" level="10" frequency="100" timeframe="600">
+    <if_matched_sid>234332</if_matched_sid>
+    <same_field>created_by.login</same_field>
+    <description>Box: $(created_by.login) deleted a hundred or more items within ten minutes (mass deletion).</description>
+    <mitre>
+      <id>T1485</id>
+    </mitre>
+  </rule>
+
+  <!-- Routine file and collaboration activity: kept out of the alerts index. -->
+  <rule id="234334" level="0">
+    <if_sid>234300</if_sid>
+    <field name="event_type" type="pcre2">^(?:UPLOAD|ITEM_UPLOAD|PREVIEW|ITEM_PREVIEW|ITEM_OPEN|EDIT|ITEM_MODIFY|COPY|ITEM_COPY|MOVE|ITEM_MOVE|RENAME|ITEM_RENAME|LOCK|LOCK_CREATE|LOCK_DESTROY|UNLOCK|ITEM_SYNC|ITEM_UNSYNC|COMMENT_\w+|TASK_\w+|METADATA_\w+|TAG_ITEM_CREATE|ITEM_CREATE|ITEM_MAKE_CURRENT_VERSION|CONTENT_ACCESS|SIGN_\w+|SIGNER_\w+|COLLAB\w*|COLLABORATION_\w+|SHARE|UNSHARE|ITEM_SHARED\w*|SHARE_EXPIRATION|UPDATE_SHARE_EXPIRATION|ADD_LOGIN_ACTIVITY_DEVICE|REMOVE_LOGIN_ACTIVITY_DEVICE|ADD_DEVICE_ASSOCIATION|REMOVE_DEVICE_ASSOCIATION|TERMS_OF_SERVICE_\w+|WATERMARK_\w+|FILE_WATERMARKED_DOWNLOAD|UNDELETE|ITEM_UNDELETE_VIA_TRASH|STORAGE_EXPIRATION|MASTER_INVITE_\w+|EMAIL_ALIAS_\w+)$</field>
+    <description>Box routine activity.</description>
+  </rule>
+
+  <rule id="234339" level="3">
+    <if_sid>234300</if_sid>
+    <field name="event_type" negate="yes" type="pcre2">^(?:DOWNLOAD|ITEM_DOWNLOAD|DELETE|ITEM_TRASH)$</field>
+    <description>Box: $(created_by.login) $(event_type) $(source.name)$(source.login).</description>
+  </rule>
+
+</group>

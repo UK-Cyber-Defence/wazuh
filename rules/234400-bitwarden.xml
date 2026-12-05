@@ -1,0 +1,165 @@
+<!--
+  UK Cyber Defence, 2026-12-05 (UTC): Bitwarden organisation events. ID range 234400-234499.
+
+  Events come from Bitwarden's public API (GET /public/events), written one JSON object per line by
+  tools/collectors/bitwarden_events.py, which adds "bitwarden_log": "event", "bw_event" (the event type's name),
+  "bw_actor" and "bw_member" (e-mail addresses). Keys used: type (Bitwarden's numeric event type), ipAddress,
+  device and those additions. Event type numbers are Bitwarden's own (EventType in its server source): 1000-1099
+  user, 1100-1199 vault items, 1300 collections, 1400 groups, 1500 members, 1600 organisation, 1700 policies,
+  1800-1900 providers, 2000 domains, 2100 Secrets Manager.
+-->
+<group name="bitwarden,password_manager,">
+
+  <rule id="234400" level="0">
+    <decoded_as>json</decoded_as>
+    <field name="bitwarden_log">^event$</field>
+    <description>Bitwarden events grouped.</description>
+  </rule>
+
+  <!-- ======================================================= Authentication -->
+  <rule id="234410" level="5">
+    <if_sid>234400</if_sid>
+    <field name="type" type="pcre2">^100[56]$</field>
+    <description>Bitwarden: $(bw_event) for $(bw_actor) from $(ipAddress).</description>
+    <mitre>
+      <id>T1110</id>
+    </mitre>
+    <group>authentication_failed,</group>
+  </rule>
+
+  <rule id="234411" level="10" frequency="8" timeframe="120">
+    <if_matched_sid>234410</if_matched_sid>
+    <same_field>ipAddress</same_field>
+    <description>Bitwarden: eight or more failed sign-ins from $(ipAddress) within two minutes (password guessing or spraying).</description>
+    <mitre>
+      <id>T1110.003</id>
+    </mitre>
+    <group>authentication_failures,</group>
+  </rule>
+
+  <rule id="234412" level="10" frequency="5" timeframe="300">
+    <if_matched_sid>234410</if_matched_sid>
+    <same_field>bw_actor</same_field>
+    <description>Bitwarden: five or more failed sign-ins for $(bw_actor) within five minutes.</description>
+    <mitre>
+      <id>T1110.001</id>
+    </mitre>
+    <group>authentication_failures,</group>
+  </rule>
+
+  <rule id="234413" level="8">
+    <if_sid>234400</if_sid>
+    <field name="type" type="pcre2">^100[34]$</field>
+    <description>Bitwarden: two-step login turned off or recovered for $(bw_actor) from $(ipAddress) ($(bw_event)).</description>
+    <mitre>
+      <id>T1556</id>
+    </mitre>
+  </rule>
+
+  <!-- =========================================================== Vault data -->
+  <rule id="234420" level="10">
+    <if_sid>234400</if_sid>
+    <field name="type" type="pcre2">^(?:1007|1602)$</field>
+    <description>Bitwarden: vault exported by $(bw_actor) from $(ipAddress) ($(bw_event)).</description>
+    <mitre>
+      <id>T1555</id>
+    </mitre>
+  </rule>
+
+  <rule id="234421" level="12">
+    <if_sid>234400</if_sid>
+    <field name="type">^1601$</field>
+    <description>Bitwarden: $(bw_actor) purged the organisation vault from $(ipAddress).</description>
+    <mitre>
+      <id>T1485</id>
+    </mitre>
+  </rule>
+
+  <rule id="234422" level="2">
+    <if_sid>234400</if_sid>
+    <field name="type" type="pcre2">^(?:1108|1109|1110|1111|1112|1113|1117)$</field>
+    <description>Bitwarden: $(bw_actor) revealed or copied a secret ($(bw_event)).</description>
+  </rule>
+
+  <rule id="234423" level="10" frequency="30" timeframe="600">
+    <if_matched_sid>234422</if_matched_sid>
+    <same_field>bw_actor</same_field>
+    <description>Bitwarden: $(bw_actor) revealed or copied thirty or more secrets within ten minutes.</description>
+    <mitre>
+      <id>T1555</id>
+    </mitre>
+  </rule>
+
+  <rule id="234424" level="2">
+    <if_sid>234400</if_sid>
+    <field name="type" type="pcre2">^(?:1102|1115|1302)$</field>
+    <description>Bitwarden: $(bw_actor) deleted a vault item or collection ($(bw_event)).</description>
+  </rule>
+
+  <rule id="234425" level="10" frequency="50" timeframe="600">
+    <if_matched_sid>234424</if_matched_sid>
+    <same_field>bw_actor</same_field>
+    <description>Bitwarden: $(bw_actor) deleted fifty or more vault items within ten minutes.</description>
+    <mitre>
+      <id>T1485</id>
+    </mitre>
+  </rule>
+
+  <!-- ===================================================== Administration -->
+  <rule id="234430" level="10">
+    <if_sid>234400</if_sid>
+    <field name="type">^1508$</field>
+    <description>Bitwarden: $(bw_actor) reset the master password of $(bw_member) from $(ipAddress).</description>
+    <mitre>
+      <id>T1098</id>
+    </mitre>
+  </rule>
+
+  <rule id="234431" level="10">
+    <if_sid>234400</if_sid>
+    <field name="type" type="pcre2">^160[4-7]$</field>
+    <description>Bitwarden: $(bw_actor) changed single sign-on or Key Connector ($(bw_event)).</description>
+    <mitre>
+      <id>T1556</id>
+    </mitre>
+  </rule>
+
+  <rule id="234432" level="8">
+    <if_sid>234400</if_sid>
+    <field name="type" type="pcre2">^(?:1700|2000|2001|1903)$</field>
+    <description>Bitwarden: $(bw_actor) $(bw_event).</description>
+    <mitre>
+      <id>T1556</id>
+    </mitre>
+  </rule>
+
+  <rule id="234433" level="6">
+    <if_sid>234400</if_sid>
+    <field name="type" type="pcre2">^(?:150[0-5]|1509|151[12]|1400|1401|1402|1301|180[0-3]|190[0-2]|1600)$</field>
+    <description>Bitwarden: $(bw_actor) $(bw_event) $(bw_member).</description>
+    <mitre>
+      <id>T1098</id>
+    </mitre>
+  </rule>
+
+  <!-- Item views, autofill and Secrets Manager retrievals: routine, kept out of the alerts index. -->
+  <rule id="234434" level="0">
+    <if_sid>234400</if_sid>
+    <field name="type" type="pcre2">^(?:1107|1114|2100)$</field>
+    <description>Bitwarden routine event.</description>
+  </rule>
+
+  <rule id="234435" level="3">
+    <if_sid>234400</if_sid>
+    <field name="type">^1000$</field>
+    <description>Bitwarden: $(bw_actor) signed in from $(ipAddress).</description>
+    <group>authentication_success,</group>
+  </rule>
+
+  <rule id="234439" level="3">
+    <if_sid>234400</if_sid>
+    <field name="type" negate="yes" type="pcre2">^(?:1108|1109|1110|1111|1112|1113|1117|1102|1115|1302)$</field>
+    <description>Bitwarden: $(bw_actor) $(bw_event) $(bw_member).</description>
+  </rule>
+
+</group>
