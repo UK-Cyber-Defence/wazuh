@@ -1,0 +1,99 @@
+<!--
+  UK Cyber Defence, 2026-12-05 (UTC): Nagios Core 4. Nagios writes the same lines to syslog (program name
+  "nagios", or "nagios4" with the Ubuntu package) and to nagios.log, where each line starts with "[epoch] ".
+  Both forms are decoded: "nagios" for syslog and "nagios-file" for nagios.log, with the same child decoders. Written from the Nagios Core source (base/logging.c, base/notifications.c,
+  base/commands.c, base/nagios.c, base/flapping.c). Rules: rules/230400-nagios.xml.
+  The child decoders share one name, so all of them run.
+-->
+<!-- Syslog: Wazuh only tries decoders with a matching program name once the pre-decoder has found one. -->
+<decoder name="nagios">
+  <program_name type="pcre2">^nagios4?$</program_name>
+  <prematch type="pcre2">^(?:\[\d{10}\] )?(?:(?:SERVICE|HOST) (?:ALERT|NOTIFICATION|FLAPPING ALERT|DOWNTIME ALERT): |EXTERNAL COMMAND: |Error: External command failed -> |Nagios \d\S* starting\.\.\. |Caught SIG\w+, |Successfully shutdown\.\.\. )</prematch>
+</decoder>
+
+
+<decoder name="nagios-fields">
+  <parent>nagios</parent>
+  <regex type="pcre2">^(?:\[\d{10}\] )?([A-Z][A-Z ]*[A-Z]): </regex>
+  <order>nagios.event</order>
+</decoder>
+
+<!-- SERVICE ALERT: host;service;CRITICAL;HARD;3;output -->
+<decoder name="nagios-fields">
+  <parent>nagios</parent>
+  <regex type="pcre2">^(?:\[\d{10}\] )?SERVICE ALERT: ([^;]*);([^;]*);([^;]*);([^;]*);(\d+);(.*)$</regex>
+  <order>nagios.host, nagios.service, nagios.state, nagios.state_type, nagios.attempt, nagios.output</order>
+</decoder>
+
+<!-- HOST ALERT: host;DOWN;HARD;10;output -->
+<decoder name="nagios-fields">
+  <parent>nagios</parent>
+  <regex type="pcre2">^(?:\[\d{10}\] )?HOST ALERT: ([^;]*);([^;]*);([^;]*);(\d+);(.*)$</regex>
+  <order>nagios.host, nagios.state, nagios.state_type, nagios.attempt, nagios.output</order>
+</decoder>
+
+<!-- SERVICE FLAPPING ALERT: host;service;STARTED; ... / HOST FLAPPING ALERT: host;STARTED; ... -->
+<decoder name="nagios-fields">
+  <parent>nagios</parent>
+  <regex type="pcre2">^(?:\[\d{10}\] )?SERVICE FLAPPING ALERT: ([^;]*);([^;]*);(STARTED|STOPPED|DISABLED);</regex>
+  <order>nagios.host, nagios.service, nagios.flapping</order>
+</decoder>
+
+<decoder name="nagios-fields">
+  <parent>nagios</parent>
+  <regex type="pcre2">^(?:\[\d{10}\] )?HOST FLAPPING ALERT: ([^;]*);(STARTED|STOPPED|DISABLED);</regex>
+  <order>nagios.host, nagios.flapping</order>
+</decoder>
+
+<!-- EXTERNAL COMMAND: DISABLE_NOTIFICATIONS; / Error: External command failed -> X;args -->
+<decoder name="nagios-fields">
+  <parent>nagios</parent>
+  <regex type="pcre2">^(?:\[\d{10}\] )?(?:EXTERNAL COMMAND: |Error: External command failed -> )([A-Z_]+);?(.*)$</regex>
+  <order>nagios.command, nagios.args</order>
+</decoder>
+
+<!-- nagios.log: [1764903600] HOST ALERT: ... (no program name) -->
+<decoder name="nagios-file">
+  <prematch type="pcre2">^(?:\[\d{10}\] )?(?:(?:SERVICE|HOST) (?:ALERT|NOTIFICATION|FLAPPING ALERT|DOWNTIME ALERT): |EXTERNAL COMMAND: |Error: External command failed -> |Nagios \d\S* starting\.\.\. |Caught SIG\w+, |Successfully shutdown\.\.\. )</prematch>
+</decoder>
+
+
+<decoder name="nagios-file-fields">
+  <parent>nagios-file</parent>
+  <regex type="pcre2">^(?:\[\d{10}\] )?([A-Z][A-Z ]*[A-Z]): </regex>
+  <order>nagios.event</order>
+</decoder>
+
+<!-- SERVICE ALERT: host;service;CRITICAL;HARD;3;output -->
+<decoder name="nagios-file-fields">
+  <parent>nagios-file</parent>
+  <regex type="pcre2">^(?:\[\d{10}\] )?SERVICE ALERT: ([^;]*);([^;]*);([^;]*);([^;]*);(\d+);(.*)$</regex>
+  <order>nagios.host, nagios.service, nagios.state, nagios.state_type, nagios.attempt, nagios.output</order>
+</decoder>
+
+<!-- HOST ALERT: host;DOWN;HARD;10;output -->
+<decoder name="nagios-file-fields">
+  <parent>nagios-file</parent>
+  <regex type="pcre2">^(?:\[\d{10}\] )?HOST ALERT: ([^;]*);([^;]*);([^;]*);(\d+);(.*)$</regex>
+  <order>nagios.host, nagios.state, nagios.state_type, nagios.attempt, nagios.output</order>
+</decoder>
+
+<!-- SERVICE FLAPPING ALERT: host;service;STARTED; ... / HOST FLAPPING ALERT: host;STARTED; ... -->
+<decoder name="nagios-file-fields">
+  <parent>nagios-file</parent>
+  <regex type="pcre2">^(?:\[\d{10}\] )?SERVICE FLAPPING ALERT: ([^;]*);([^;]*);(STARTED|STOPPED|DISABLED);</regex>
+  <order>nagios.host, nagios.service, nagios.flapping</order>
+</decoder>
+
+<decoder name="nagios-file-fields">
+  <parent>nagios-file</parent>
+  <regex type="pcre2">^(?:\[\d{10}\] )?HOST FLAPPING ALERT: ([^;]*);(STARTED|STOPPED|DISABLED);</regex>
+  <order>nagios.host, nagios.flapping</order>
+</decoder>
+
+<!-- EXTERNAL COMMAND: DISABLE_NOTIFICATIONS; / Error: External command failed -> X;args -->
+<decoder name="nagios-file-fields">
+  <parent>nagios-file</parent>
+  <regex type="pcre2">^(?:\[\d{10}\] )?(?:EXTERNAL COMMAND: |Error: External command failed -> )([A-Z_]+);?(.*)$</regex>
+  <order>nagios.command, nagios.args</order>
+</decoder>

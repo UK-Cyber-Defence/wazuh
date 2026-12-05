@@ -29,6 +29,6 @@
         <mitre>
            <id>T1204</id>
         </mitre>
-        <description>YARA $(yara_rule) detected.</description>
+        <description>YARA rule $(yara_info) matched $(file)</description>
     </rule>
 </group>

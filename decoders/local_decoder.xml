@@ -108,6 +108,14 @@
   <order>YARA.scanned_file</order>
 </decoder>
 
+<!-- 2026-12-05: plain results ("Scan result: RULE /path/file", no rule metadata) have no "]" or " |", so the
+     decoder above left YARA.scanned_file empty. This one covers them and skips lines that carry metadata. -->
+<decoder name="YARA_child">
+  <parent>YARA_decoder</parent>
+  <regex type="pcre2">Scan result: \S+\s+((?!\[)[^|]+?)\s*$</regex>
+  <order>YARA.scanned_file</order>
+</decoder>
+
 <decoder name="YARA_child">
   <parent>YARA_decoder</parent>
   <regex type="pcre2">chatgpt_response: (.*)</regex>

@@ -39,3 +39,6 @@ etc/rules/1
 etc/rules/100015_detection_rules.cml
 etc/rules/100030-amazon_aws_cloudwatch.xml.bak
 etc/rules/deerstealer_rules.xml.bak
+
+# 2026-12-05: its duplicate CEF parent decoder stopped the Maltrail fields being decoded; merged into CEF_decoders.xml
+etc/decoders/maltrail_decoders.xml

@@ -1,39 +1,81 @@
 <!--
-  -  Maltrail decoder
-  -  Author: Michael Muenz, Julián Morales
-  -  Updated by Wazuh, Inc.
+  -  CEF decoder (Maltrail and other CEF sources)
+  -  Based on the Maltrail decoder by Michael Muenz and Julián Morales, updated by Wazuh, Inc.
   -  Copyright (C) 2015-2022, Wazuh Inc.
   -  Copyright (C) 2009 Trend Micro Inc.
   -  This program is a free software; you can redistribute it and/or modify it under the terms of GPLv2.
 -->
 
 <!--
-  - Will extract the srcip, srcport, dstip and dstport and also trail and category.
-  - Examples: Dec 23 14:55:34 OPNsense.localdomain CEF:0|Maltrail|sensor|0.26.1|2020-12-23|long domain (suspicious|0|src=172.24.68.133 spt=55989 dst=8.8.8.8 dpt=53 trail=(q6pmisvlqpgxptq1s6psghvyoqali.uribl).rspamd.com ref=(heuristic)
+  UK Cyber Defence, 2026-12-05 (UTC): rewritten as a single CEF parent with field decoders that share one name.
+
+  Before this change, this file and maltrail_decoders.xml each defined a parent decoder called CEF, and their child
+  decoders had different names. Wazuh applies only the first child decoder that matches unless the children share
+  a name, so only the vendor, product and version were ever extracted. The Maltrail severity was never decoded, and
+  rules 101341-101344 could not fire. maltrail_decoders.xml is retired (retired.txt).
+
+  Header fields: code (CEF version), application (device vendor), type (device product), version (device version),
+  cef_signature (signature ID; Maltrail puts the date here), category (event name), severity (0-10; Maltrail 0-2).
+  Extension fields: srcip, srcport, dstip, dstport, srcuser, action, trail and ref (Maltrail), when present.
+
+  Example: Dec 23 14:55:34 OPNsense.localdomain CEF:0|Maltrail|sensor|0.26.1|2020-12-23|long domain (suspicious|0|src=172.24.68.133 spt=55989 dst=8.8.8.8 dpt=53 trail=(q6pmisvlqpgxptq1s6psghvyoqali.uribl).rspamd.com ref=(heuristic)
+  UniFi CEF is decoded by 00-unifi_decoders.xml, which loads first.
 -->
 
 <decoder name="CEF">
-    <program_name>CEF</program_name>
+  <program_name>^CEF$</program_name>
 </decoder>
 
-<decoder name="CEF-application">
-      <parent>CEF</parent>
-      <regex>(\w+)\|(\.+)\|(\.+)\|(\.+)\|</regex>
-      <order>code, application, type, version</order>
+<decoder name="CEF-fields">
+  <parent>CEF</parent>
+  <regex type="pcre2">^(\d+)\|([^|]*)\|([^|]*)\|([^|]*)\|([^|]*)\|([^|]*)\|(\d+)\|</regex>
+  <order>code, application, type, version, cef_signature, category, severity</order>
 </decoder>
 
-
-<!--
-Original settings - DO NOT REMOVE:
-Maltail_decoder.xml
-
-<decoder name="CEF">
-    <program_name>^CEF$</program_name>
+<decoder name="CEF-fields">
+  <parent>CEF</parent>
+  <regex type="pcre2">\|\d+\|(?:.*\s)?src=(\S+)</regex>
+  <order>srcip</order>
 </decoder>
 
-<decoder name="CEF">
-      <parent>CEF</parent>
-      <regex>(\w+)\|(\w+)\|(\w+)\|(\.+)\|(\d+-\d+-\d+)\|(\.+)\|(\d+)\|src=(\d+.\d+.\d+.\d+) spt=(\.+) dst=(\d+.\d+.\d+.\d+) dpt=(\.+) trail=(\.+) ref=(\.+)</regex>
-      <order>code, application, type, version, date, category, severity, srcip, srcport, dstip, dstport, trail, ref</order>
+<decoder name="CEF-fields">
+  <parent>CEF</parent>
+  <regex type="pcre2">\|\d+\|(?:.*\s)?spt=(\d+)</regex>
+  <order>srcport</order>
 </decoder>
--->
+
+<decoder name="CEF-fields">
+  <parent>CEF</parent>
+  <regex type="pcre2">\|\d+\|(?:.*\s)?dst=(\S+)</regex>
+  <order>dstip</order>
+</decoder>
+
+<decoder name="CEF-fields">
+  <parent>CEF</parent>
+  <regex type="pcre2">\|\d+\|(?:.*\s)?dpt=(\d+)</regex>
+  <order>dstport</order>
+</decoder>
+
+<decoder name="CEF-fields">
+  <parent>CEF</parent>
+  <regex type="pcre2">\|\d+\|(?:.*\s)?suser=(\S+)</regex>
+  <order>srcuser</order>
+</decoder>
+
+<decoder name="CEF-fields">
+  <parent>CEF</parent>
+  <regex type="pcre2">\|\d+\|(?:.*\s)?act=(\S+)</regex>
+  <order>action</order>
+</decoder>
+
+<decoder name="CEF-fields">
+  <parent>CEF</parent>
+  <regex type="pcre2">\|\d+\|(?:.*\s)?trail=(\S+)</regex>
+  <order>trail</order>
+</decoder>
+
+<decoder name="CEF-fields">
+  <parent>CEF</parent>
+  <regex type="pcre2">\|\d+\|(?:.*\s)?ref=(\S+)</regex>
+  <order>ref</order>
+</decoder>

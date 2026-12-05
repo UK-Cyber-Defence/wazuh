@@ -412,7 +412,7 @@
 <field name="win.eventdata.RuleName">^technique_id=T1130,technique_name=Install Root Certificate$</field>
 <description>Sysmon - Event 13: RegistryEvent (Value Set) by $(win.eventdata.image)</description>
 <mitre>
-<id>T1130</id>
+<id>T1553.004</id>
 </mitre>
 <options>no_full_log</options>
 <group>sysmon_event_13,</group>
@@ -484,7 +484,8 @@
   </mitre>
 </rule>
 <rule id="112146" level="10">
-  <field name="win.eventdata.TargetObject" type="pcre2">(?i)HKLM\\System\\CurrentControlSet\\Control\\Lsa\\Notification Packages</field>
+  <if_sid>61615</if_sid> <!-- 2026-12-05: had no parent, so it was a top-level rule that Sysmon events never reached -->
+  <field name="win.eventdata.TargetObject" type="pcre2">(?i)HKLM\\+System\\+CurrentControlSet\\+Control\\+Lsa\\+Notification Packages</field>
   <description>T1556.002 - Password Filter DLL Registration detected: Modification of LSA Notification Packages registry key.</description>
   <mitre>
     <id>T1556.002</id>

@@ -1,0 +1,149 @@
+<!--
+  UK Cyber Defence, 2026-12-05 (UTC): Nagios Core 4 (decoder decoders/nagios_decoders.xml).
+  ID range 230400-230499.
+
+  Only HARD states raise alerts: a SOFT state is Nagios still retrying the check. Commands that switch off
+  checks, notifications or event handlers, or stop Nagios, are what an intruder would send to blind the
+  monitoring, so they are raised whoever sends them.
+-->
+<group name="nagios,monitoring,">
+
+  <rule id="230400" level="0">
+    <decoded_as>nagios</decoded_as>
+    <description>Nagios messages grouped (syslog).</description>
+  </rule>
+
+  <rule id="230490" level="0">
+    <decoded_as>nagios-file</decoded_as>
+    <description>Nagios messages grouped (nagios.log).</description>
+  </rule>
+
+  <!-- Host states -->
+  <rule id="230401" level="9">
+    <if_sid>230400, 230490</if_sid>
+    <field name="nagios.event">^HOST ALERT$</field>
+    <field name="nagios.state">^DOWN$</field>
+    <field name="nagios.state_type">^HARD$</field>
+    <description>Nagios: host $(nagios.host) is DOWN ($(nagios.output)).</description>
+    <group>availability,</group>
+  </rule>
+
+  <rule id="230402" level="7">
+    <if_sid>230400, 230490</if_sid>
+    <field name="nagios.event">^HOST ALERT$</field>
+    <field name="nagios.state">^UNREACHABLE$</field>
+    <field name="nagios.state_type">^HARD$</field>
+    <description>Nagios: host $(nagios.host) is UNREACHABLE ($(nagios.output)).</description>
+    <group>availability,</group>
+  </rule>
+
+  <rule id="230403" level="3">
+    <if_sid>230400, 230490</if_sid>
+    <field name="nagios.event">^HOST ALERT$</field>
+    <field name="nagios.state">^UP$</field>
+    <field name="nagios.state_type">^HARD$</field>
+    <description>Nagios: host $(nagios.host) is UP again.</description>
+    <group>availability,</group>
+  </rule>
+
+  <rule id="230404" level="12" frequency="5" timeframe="300">
+    <if_matched_sid>230401</if_matched_sid>
+    <different_field>nagios.host</different_field>
+    <description>Nagios: five or more different hosts went DOWN within five minutes.</description>
+    <group>availability,</group>
+  </rule>
+
+  <!-- Service states -->
+  <rule id="230410" level="7">
+    <if_sid>230400, 230490</if_sid>
+    <field name="nagios.event">^SERVICE ALERT$</field>
+    <field name="nagios.state">^CRITICAL$</field>
+    <field name="nagios.state_type">^HARD$</field>
+    <description>Nagios: $(nagios.service) on $(nagios.host) is CRITICAL ($(nagios.output)).</description>
+    <group>availability,</group>
+  </rule>
+
+  <rule id="230411" level="5">
+    <if_sid>230400, 230490</if_sid>
+    <field name="nagios.event">^SERVICE ALERT$</field>
+    <field name="nagios.state">^UNKNOWN$</field>
+    <field name="nagios.state_type">^HARD$</field>
+    <description>Nagios: $(nagios.service) on $(nagios.host) is UNKNOWN ($(nagios.output)).</description>
+    <group>availability,</group>
+  </rule>
+
+  <rule id="230412" level="4">
+    <if_sid>230400, 230490</if_sid>
+    <field name="nagios.event">^SERVICE ALERT$</field>
+    <field name="nagios.state">^WARNING$</field>
+    <field name="nagios.state_type">^HARD$</field>
+    <description>Nagios: $(nagios.service) on $(nagios.host) is WARNING ($(nagios.output)).</description>
+    <group>availability,</group>
+  </rule>
+
+  <rule id="230413" level="3">
+    <if_sid>230400, 230490</if_sid>
+    <field name="nagios.event">^SERVICE ALERT$</field>
+    <field name="nagios.state">^OK$</field>
+    <field name="nagios.state_type">^HARD$</field>
+    <description>Nagios: $(nagios.service) on $(nagios.host) is OK again.</description>
+    <group>availability,</group>
+  </rule>
+
+  <rule id="230414" level="10" frequency="10" timeframe="300">
+    <if_matched_sid>230410</if_matched_sid>
+    <description>Nagios: ten or more services went CRITICAL within five minutes.</description>
+    <group>availability,</group>
+  </rule>
+
+  <rule id="230415" level="5">
+    <if_sid>230400, 230490</if_sid>
+    <field name="nagios.flapping">^STARTED$</field>
+    <description>Nagios: $(nagios.service) on $(nagios.host) started flapping.</description>
+    <group>availability,</group>
+  </rule>
+
+  <!-- External commands -->
+  <rule id="230420" level="3">
+    <if_sid>230400, 230490</if_sid>
+    <field name="nagios.event">^EXTERNAL COMMAND$</field>
+    <description>Nagios external command: $(nagios.command) $(nagios.args).</description>
+  </rule>
+
+  <rule id="230421" level="4">
+    <if_sid>230420</if_sid>
+    <field name="nagios.command" type="pcre2">_DOWNTIME$</field>
+    <description>Nagios downtime scheduled or changed: $(nagios.command) $(nagios.args).</description>
+  </rule>
+
+  <rule id="230422" level="8">
+    <if_sid>230420</if_sid>
+    <field name="nagios.command" type="pcre2">^(?:DISABLE_\w*(?:NOTIFICATIONS|CHECKS|EVENT_HANDLERS?|FLAP_DETECTION)|STOP_\w+|DEL_ALL_\w+_COMMENTS|SHUTDOWN_PROGRAM|CHANGE_\w+_CHECK_COMMAND)$</field>
+    <description>Nagios monitoring was reduced by an external command: $(nagios.command) $(nagios.args).</description>
+    <mitre>
+      <id>T1562.001</id>
+    </mitre>
+    <group>monitoring_tamper,</group>
+  </rule>
+
+  <rule id="230423" level="5">
+    <if_sid>230400, 230490</if_sid>
+    <match type="pcre2">Error: External command failed -> </match>
+    <description>Nagios rejected an external command: $(nagios.command) $(nagios.args).</description>
+  </rule>
+
+  <!-- Nagios process -->
+  <rule id="230430" level="7">
+    <if_sid>230400, 230490</if_sid>
+    <match type="pcre2">Caught SIG(?:TERM|INT|QUIT|KILL), shutting down</match>
+    <description>Nagios is shutting down: monitoring stops until it is restarted.</description>
+    <group>availability,monitoring_tamper,</group>
+  </rule>
+
+  <rule id="230431" level="3">
+    <if_sid>230400, 230490</if_sid>
+    <match type="pcre2">Nagios \d\S* starting\.\.\.</match>
+    <description>Nagios started.</description>
+  </rule>
+
+</group>

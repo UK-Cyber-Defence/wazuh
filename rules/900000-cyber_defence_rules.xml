@@ -97,29 +97,89 @@
 
 <group name="overrides,">
 
-  <rule id="61618" level="0" overwrite="yes">
-    <field name="data.win.eventdata.hashes" type="pcre2">(?i)SHA256=(44fd6f9347ceed5798a25c47167f335ef085ae4648a81f775dd4bdc6240d8189|b7d2c17e0038945aa4b72ae7a89e54d29b04ccc0feb62df5c9b7b67de43c2530|0ff6f2c94bc7e2833a5f7e16de1622e5dba70396f31c7d5f56381870317e8c46|11faeb577faf552be4ff2275195cd0b3471228ee56c25d38de5261bf87df48ba|1c3b30d8c70178c37b81965a88fa09c5846f3e40e3073495070583243fc5da25|6d560ce5e75149dffe1b67f0a9f1a0717c9996d50ef2dbf3349b251b64c3a195)</field>
-    <description>False Positive on known-good process hash (consolidated from 6 separate overwrite blocks; 6 unique hashes)</description>
+  <!-- 2026-12-05: these false-positive suppressions used to be overwrite="yes" copies of stock rules 61618, 61634,
+       61638, 61640, 91822 and 92055, matching on "data.win.eventdata.*". Analysisd names the field "win.eventdata.*"
+       (the "data." prefix only exists in alerts.json), and an overwrite keeps the stock parent but replaces the
+       stock conditions, so the six stock detections stopped firing altogether and so did their children
+       (900066, 890100, 890109, 990418, 999604-999606 and others). The stock rules are back as Wazuh ships
+       them. The known-good hashes are now children at level 3, the level these launches had while the stock rules
+       were broken, and the NinjaRMM path is a level-0 child, which Wazuh tries first. -->
+  <rule id="990450" level="3">
+    <if_sid>61618</if_sid>
+    <field name="win.eventdata.hashes" type="pcre2">(?i)SHA256=(44fd6f9347ceed5798a25c47167f335ef085ae4648a81f775dd4bdc6240d8189|b7d2c17e0038945aa4b72ae7a89e54d29b04ccc0feb62df5c9b7b67de43c2530|0ff6f2c94bc7e2833a5f7e16de1622e5dba70396f31c7d5f56381870317e8c46|11faeb577faf552be4ff2275195cd0b3471228ee56c25d38de5261bf87df48ba|1c3b30d8c70178c37b81965a88fa09c5846f3e40e3073495070583243fc5da25|6d560ce5e75149dffe1b67f0a9f1a0717c9996d50ef2dbf3349b251b64c3a195)</field>
+    <description>Sysmon - Event 1: Process creation $(win.eventdata.description) - known-good hash, not raised as 61618</description>
+    <options>no_full_log</options>
+    <group>windows_sysmon_event1,false_positive,</group>
   </rule>
 
-  <rule id="61634" level="0" overwrite="yes">
-    <field name="data.win.eventdata.hashes" type="pcre2">(?i)SHA256=B7D2C17E0038945AA4B72AE7A89E54D29B04CCC0FEB62DF5C9B7B67DE43C2530</field>
-    <description>False Positive - SHA256 of backgroundTaskHost.exe</description>
+  <rule id="990451" level="3">
+    <if_sid>61634</if_sid>
+    <field name="win.eventdata.hashes" type="pcre2">(?i)SHA256=B7D2C17E0038945AA4B72AE7A89E54D29B04CCC0FEB62DF5C9B7B67DE43C2530</field>
+    <description>Sysmon - Event 1: Process creation $(win.eventdata.description) - known-good hash, not raised as 61634</description>
+    <options>no_full_log</options>
+    <group>windows_sysmon_event1,false_positive,</group>
   </rule>
 
-  <rule id="61638" level="0" overwrite="yes">
-    <field name="data.win.eventdata.hashes" type="pcre2">(?i)SHA256=(b7d2c17e0038945aa4b72ae7a89e54d29b04ccc0feb62df5c9b7b67de43c2530|0fa66b69bf46300473fd37147fd0fe9d618d0f8d33a6987cdd65bcbd3a68e87e)</field>
-    <description>False Positive on known-good process hash (consolidated from 4 separate overwrite blocks; 2 unique hashes)</description>
+  <rule id="990452" level="3">
+    <if_sid>61638</if_sid>
+    <field name="win.eventdata.hashes" type="pcre2">(?i)SHA256=(b7d2c17e0038945aa4b72ae7a89e54d29b04ccc0feb62df5c9b7b67de43c2530|0fa66b69bf46300473fd37147fd0fe9d618d0f8d33a6987cdd65bcbd3a68e87e)</field>
+    <description>Sysmon - Event 1: Process creation $(win.eventdata.description) - known-good hash, not raised as 61638</description>
+    <options>no_full_log</options>
+    <group>windows_sysmon_event1,false_positive,</group>
   </rule>
 
-  <rule id="61640" level="0" overwrite="yes">
-    <field name="data.win.eventdata.hashes" type="pcre2">(?i)SHA256=(1c3b30d8c70178c37b81965a88fa09c5846f3e40e3073495070583243fc5da25|6d560ce5e75149dffe1b67f0a9f1a0717c9996d50ef2dbf3349b251b64c3a195)</field>
-    <description>False Positive on known-good process hash (consolidated from 5 separate overwrite blocks; 2 unique hashes)</description>
+  <rule id="990453" level="3">
+    <if_sid>61640</if_sid>
+    <field name="win.eventdata.hashes" type="pcre2">(?i)SHA256=(1c3b30d8c70178c37b81965a88fa09c5846f3e40e3073495070583243fc5da25|6d560ce5e75149dffe1b67f0a9f1a0717c9996d50ef2dbf3349b251b64c3a195)</field>
+    <description>Sysmon - Event 1: Process creation $(win.eventdata.description) - known-good hash, not raised as 61640</description>
+    <options>no_full_log</options>
+    <group>windows_sysmon_event1,false_positive,</group>
   </rule>
 
-  <rule id="91822" level="0" overwrite="yes">
-    <field name="data.win.eventdata.path" type="pcre2">(?i)^C:\\ProgramData\\NinjaRMMAgent</field>
+  <rule id="990454" level="0">
+    <if_sid>91822</if_sid>
+    <field name="win.eventdata.path" type="pcre2">(?i)^C:\\+ProgramData\\+NinjaRMMAgent</field>
     <description>False Positive - Ninja Remote Management</description>
+  </rule>
+
+  <rule id="990455" level="3">
+    <if_sid>92055</if_sid>
+    <field name="win.eventdata.hashes" type="pcre2">(?i)SHA256=BCFDB6039F5EBD1839CCEF0A687D3AE0E509DCD7462038A16355319C4A726994</field>
+    <description>Sysmon - Event 1: Process creation $(win.eventdata.description) - known-good hash, not raised as 92055</description>
+    <options>no_full_log</options>
+    <group>windows_sysmon_event1,false_positive,</group>
+  </rule>
+
+  <!-- 990456-990459: the stock level-0 rules 61619, 61635, 61639 and 61641 end the ordinary launches of svchost,
+       taskhost, dllhost and explorer. While the stock rules above were broken these launches reached 100100 (level 3,
+       process creation); these rules keep them visible at the same level. They carry windows_sysmon_event1 but not
+       sysmon_event1, which would make them parents of every if_group sysmon_event1 rule. -->
+  <rule id="990456" level="3">
+    <if_sid>61619</if_sid>
+    <description>Sysmon - Event 1: Process creation $(win.eventdata.description)</description>
+    <options>no_full_log</options>
+    <group>windows_sysmon_event1,</group>
+  </rule>
+
+  <rule id="990457" level="3">
+    <if_sid>61635</if_sid>
+    <description>Sysmon - Event 1: Process creation $(win.eventdata.description)</description>
+    <options>no_full_log</options>
+    <group>windows_sysmon_event1,</group>
+  </rule>
+
+  <rule id="990458" level="3">
+    <if_sid>61639</if_sid>
+    <description>Sysmon - Event 1: Process creation $(win.eventdata.description)</description>
+    <options>no_full_log</options>
+    <group>windows_sysmon_event1,</group>
+  </rule>
+
+  <rule id="990459" level="3">
+    <if_sid>61641</if_sid>
+    <description>Sysmon - Event 1: Process creation $(win.eventdata.description)</description>
+    <options>no_full_log</options>
+    <group>windows_sysmon_event1,</group>
   </rule>
 
   <rule id="91823" level="14" overwrite="yes">
@@ -137,10 +197,6 @@
       </mitre>
     </rule>
 
-  <rule id="92055" level="0" overwrite="yes">
-    <field name="data.win.eventdata.hashes">BCFDB6039F5EBD1839CCEF0A687D3AE0E509DCD7462038A16355319C4A726994</field>
-    <description>False Positive - SHA256 of FodHelper.EXE</description>
-  </rule>
 
   <rule id="92151" level="1" overwrite="yes">
       <!-- Description: Modification of original rule to supress alerts generated by F-Secure's endpoint agent -->
@@ -173,8 +229,8 @@
 
   <rule id="800700" level="14">
       <if_sid>62123</if_sid>
-      <field name="data.win.system.message" type="pcre2">(?s)(?=.*Severity:\s*Severe)(?=.*Category:\s*(Trojan|Ransom|Worm|Backdoor|Exploit))</field>
-      <description>Windows Defender: severe $(data.win.eventdata.category) detected ($(data.win.eventdata.threatName)) on $(agent.name) - uplifted from 62123 (SOC-2358)</description>
+      <field name="win.system.message" type="pcre2">(?s)(?=.*Severity:\s*Severe)(?=.*Category:\s*(Trojan|Ransom|Worm|Backdoor|Exploit))</field>
+      <description>Windows Defender: severe $(win.eventdata.categoryName) detected ($(win.eventdata.threatName)) on $(agent.name) - uplifted from 62123 (SOC-2358)</description>
       <mitre>
         <id>T1204.002</id>
         <id>T1059</id>
@@ -185,8 +241,8 @@
 
   <rule id="800701" level="14">
       <if_sid>62127</if_sid>
-      <field name="data.win.system.message" type="pcre2">(?s)(?=.*Severity:\s*Severe)(?=.*Category:\s*(Trojan|Ransom|Worm|Backdoor|Exploit))</field>
-      <description>Windows Defender: action taken against severe $(data.win.eventdata.category) ($(data.win.eventdata.threatName)) on $(agent.name) - uplifted from 62127 (SOC-2358)</description>
+      <field name="win.system.message" type="pcre2">(?s)(?=.*Severity:\s*Severe)(?=.*Category:\s*(Trojan|Ransom|Worm|Backdoor|Exploit))</field>
+      <description>Windows Defender: action taken against severe $(win.eventdata.categoryName) ($(win.eventdata.threatName)) on $(agent.name) - uplifted from 62127 (SOC-2358)</description>
       <mitre>
         <id>T1204.002</id>
         <id>T1562.001</id>
@@ -782,7 +838,7 @@
 
   <rule id="900018" level="1">
       <if_group>sysmon_event_12</if_group>
-      <field name="win.eventdata.targetObject">^HKLM\\SOFTWARE\\Microsoft\\EnterpriseCertificates\\Root\\Certificates$|^HKU\\\\.DEFAULT\\\\Software\\\\Microsoft\\\\SystemCertificates\\\\Root\\\\Certificates$|^HKLM\\\\SOFTWARE\\\\Microsoft\\\\SystemCertificates\\\\CA\\\\Certificates$|^HKLM\\\\SOFTWARE\\\\Policies\\\\Microsoft\\\\SystemCertificates\\\\CA\\\\Certificates$|^HKU\\\\.DEFAULT\\\\Software\\\\Policies\\\\Microsoft\\\\SystemCertificates\\\\CA\\\\Certificates$|^HKU\\\\.DEFAULT\\\\Software\\\\Microsoft\\\\SystemCertificates\\\\CA\\\\Certificates$|^HKLM\\\\SOFTWARE\\\\Microsoft\\\\EnterpriseCertificates\\\\Root\\\\Certificates$</field>    
+      <field name="win.eventdata.targetObject">^HKLM\\\\SOFTWARE\\\\Microsoft\\\\EnterpriseCertificates\\\\Root\\\\Certificates$|^HKU\\\\.DEFAULT\\\\Software\\\\Microsoft\\\\SystemCertificates\\\\Root\\\\Certificates$|^HKLM\\\\SOFTWARE\\\\Microsoft\\\\SystemCertificates\\\\CA\\\\Certificates$|^HKLM\\\\SOFTWARE\\\\Policies\\\\Microsoft\\\\SystemCertificates\\\\CA\\\\Certificates$|^HKU\\\\.DEFAULT\\\\Software\\\\Policies\\\\Microsoft\\\\SystemCertificates\\\\CA\\\\Certificates$|^HKU\\\\.DEFAULT\\\\Software\\\\Microsoft\\\\SystemCertificates\\\\CA\\\\Certificates$|^HKLM\\\\SOFTWARE\\\\Microsoft\\\\EnterpriseCertificates\\\\Root\\\\Certificates$</field>    
       <description>Exclude Socfortress</description>
       <options>no_full_log</options>
    </rule>
@@ -2411,13 +2467,7 @@
 
 
 
-  <rule id="890022" level="1">
-      <if_group>sysmon_event_11</if_group>
-      <field name="win.eventdata.image">^C:\\\\Windows\\\\SysWOW64\\\WindowsPowerShell\\\\v1.0\\\\Powershell.exe$</field>
-      <field name="win.eventdata.targetFilename">^C:\\\\Windows\\\\Temp\\\\__PSScriptPolicyTest</field>
-      <description>Exclude Socfortress</description>
-      <options>no_full_log</options>
-   </rule>
+  <!-- 2026-12-05: 890022 removed. It repeated 900025 with a mistyped backslash and could never fire. -->
 
 
 
@@ -3140,9 +3190,9 @@
 <group name="attack,dll_sideload,">
 
   <rule id="942050" level="16">
-        <if_sid>61644</if_sid> <!-- Parent rule for Sysmon Event ID 7 (Image Loaded) -->
-        <field name="win.eventdata.imageLoaded" type="pcre2">msimg32\.dll$</field>
-        <field name="win.eventdata.imageLoaded" type="pcre2" negate="yes">(?i)C:\\Windows\\(System32|SysWOW64)\\msimg32\.dll$</field>
+        <if_sid>61609</if_sid> <!-- Sysmon Event 7 (image loaded); was 61644 (Sysmon Event 22, DNS, in this ruleset) until 2026-12-05, so it never fired -->
+        <field name="win.eventdata.imageLoaded" type="pcre2">(?i)msimg32\.dll$</field>
+        <field name="win.eventdata.imageLoaded" type="pcre2" negate="yes">(?i)C:\\+Windows\\+(System32|SysWOW64)\\+msimg32\.dll$</field>
         <description>CRITICAL: msimg32.dll loaded from non-standard path (Sysmon) - possible DLL sideloading.</description>
         <mitre>
           <id>T1574.001</id>
@@ -3150,18 +3200,18 @@
       </rule>
 
   <rule id="942051" level="16">
-        <if_sid>61644</if_sid> <!-- Parent rule for Sysmon Event ID 7 (Image Loaded) -->
-        <field name="win.eventdata.imageLoaded" type="pcre2">rwdrv\.sys$</field>
-        <description>CRITICAL: rwdrv.sys - possible renamed version of ThrottleStop.sys.</description>
+        <if_sid>61608</if_sid> <!-- Sysmon Event 6 (driver loaded); was 61644 (Sysmon Event 22, DNS, in this ruleset) until 2026-12-05, so it never fired -->
+        <field name="win.eventdata.imageLoaded" type="pcre2">(?i)rwdrv\.sys$</field>
+        <description>CRITICAL: rwdrv.sys driver loaded - possibly a renamed ThrottleStop.sys (vulnerable driver abuse).</description>
         <mitre>
           <id>T1574.001</id>
         </mitre>
       </rule>
 
   <rule id="942052" level="16">
-        <if_sid>61644</if_sid> <!-- Parent rule for Sysmon Event ID 7 (Image Loaded) -->
-        <field name="win.eventdata.imageLoaded" type="pcre2">hlpdrv\.sys$</field>
-        <description>CRITICAL: hlpdyv.sys is used by quilin to terminate protected EDRP processes via IOCTL code 0x2222008.</description>
+        <if_sid>61608</if_sid> <!-- Sysmon Event 6 (driver loaded); was 61644 (Sysmon Event 22, DNS, in this ruleset) until 2026-12-05, so it never fired -->
+        <field name="win.eventdata.imageLoaded" type="pcre2">(?i)hlpdrv\.sys$</field>
+        <description>CRITICAL: hlpdrv.sys driver loaded - used by Qilin to terminate protected EDR processes via IOCTL code 0x2222008.</description>
         <mitre>
           <id>T1574.001</id>
         </mitre>
@@ -3350,7 +3400,7 @@
 
   <rule id="999902" level="5">
       <if_sid>999900</if_sid>
-      <field name="yara.file_deleted">\.</field>
+      <field name="YARA.file_deleted">\.</field> <!-- spelt as the decoder spells it (was yara.file_deleted); field names are not case-sensitive, so a tidy-up only -->
       <description>Active response successfully removed malicious file "$(YARA.file_deleted)"</description>
     </rule>
 
@@ -3413,7 +3463,7 @@
 <group name="windows,powershell,">
         <rule id="990418" level="3">
                 <if_sid>91822</if_sid>
-                <field name="win.eventdata.path" type="pcre2">(?i)\\Packages\\Plugins\\Microsoft\.</field>
+                <field name="win.eventdata.path" type="pcre2">(?i)\\Packages\\+Plugins\\+Microsoft\.</field>
                 <description>Suppressed FP: Microsoft Azure VM Extension scriptblock (rule 91822). Path: $(win.eventdata.path)</description>
                 <group>powershell,windows,false_positive,vm_extension,</group>
                 <mitre><id>T1059.001</id></mitre>
@@ -3427,13 +3477,7 @@
                 <group>powershell,windows,false_positive,</group>
                 <mitre><id>T1059.001</id></mitre>
         </rule>
-        <rule id="990420" level="3">
-                <if_sid>91822</if_sid>
-                <field name="win.eventdata.path" type="pcre2">(?i)^C:\\Packages\\Plugins\\Microsoft\.AdminCenter\.AdminCenter(\\|$)</field>
-                <description>Suppressed FP: Azure Arc AdminCenter extension scriptblock (rule 91822). Path: $(win.eventdata.path)</description>
-                <group>powershell,windows,false_positive,vm_extension,admin_center,</group>
-                <mitre><id>T1059.001</id></mitre>
-        </rule>
+        <!-- 990420 (Azure Arc AdminCenter extension) removed on 2026-12-05: 990418 matches every path it did. -->
 </group>
 
 <group name="sysmon,sysmon_eid10_detections,windows,local,">
@@ -3441,7 +3485,7 @@
   <!-- Parent: 92910 - Explorer process accessed (Sysmon EID 10, T1055) -->
   <rule id="990430" level="3">
     <if_sid>92910</if_sid>
-    <field name="win.eventdata.sourceImage" type="pcre2">(?i)^C:\\Program Files( \(x86\))?\\Dell\\UpdateService\\ServiceShell\.exe$</field>
+    <field name="win.eventdata.sourceImage" type="pcre2">(?i)^C:\\+Program Files( \(x86\))?\\+Dell\\+UpdateService\\+ServiceShell\.exe$</field>
     <description>FP: Dell Update Service (signed) accessing Explorer.EXE - benign vendor SupportAssist behaviour</description>
     <group>false_positive,vendor_dell,</group>
   </rule>
@@ -3452,7 +3496,7 @@
   <!-- Parent: 117685 - DLP credential access on svchost from suspicious path (T1003) -->
   <rule id="990431" level="3">
     <if_sid>117685</if_sid>
-    <field name="win.eventdata.sourceImage" type="pcre2">(?i)^C:\\Users\\[^\\]+\\AppData\\Local\\Microsoft\\OneDrive\\.*\\?OneDrive\.exe$</field>
+    <field name="win.eventdata.sourceImage" type="pcre2">(?i)^C:\\+Users\\+[^\\]+\\+AppData\\+Local\\+Microsoft\\+OneDrive\\.*\\?OneDrive\.exe$</field>
     <description>FP: Microsoft OneDrive accessing svchost.exe for service-state queries - signed Microsoft component</description>
     <group>false_positive,vendor_microsoft,onedrive,</group>
   </rule>
@@ -3475,8 +3519,8 @@
   <!-- Parent: 117687 - DLP non-standard ADS (T1564.004) -->
   <rule id="990433" level="3">
     <if_sid>117687</if_sid>
-    <field name="win.eventdata.image" type="pcre2">(?i)^C:\\\$WINDOWS\.~BT\\Sources\\SetupHost\.Exe$</field>
-    <field name="win.eventdata.targetFilename" type="pcre2">(?i)\\ProgramData\\Microsoft\\Diagnosis\\ETLLogs\\.*\.etl:\$ETLUNIQUECVDATA$</field>
+    <field name="win.eventdata.image" type="pcre2">(?i)^C:\\+\$WINDOWS\.~BT\\+Sources\\+SetupHost\.Exe$</field>
+    <field name="win.eventdata.targetFilename" type="pcre2">(?i)\\ProgramData\\+Microsoft\\+Diagnosis\\+ETLLogs\\.*\.etl:\$ETLUNIQUECVDATA$</field>
     <description>FP: Windows in-place upgrade SetupHost writing ETL telemetry ADS - benign Windows Setup artefact</description>
     <group>false_positive,windows_native,windows_upgrade,</group>
   </rule>
@@ -3487,7 +3531,7 @@
   <!-- Parent: 910101 - Executable self-copy (T1059) -->
   <rule id="990444" level="3">
     <if_sid>910101</if_sid>
-    <field name="win.eventdata.image" type="pcre2">(?i)^C:\\Users\\[^\\]+\\AppData\\Local\\Microsoft\\OneDrive\\Update\\OneDriveSetup\.exe$</field>
+    <field name="win.eventdata.image" type="pcre2">(?i)^C:\\+Users\\+[^\\]+\\+AppData\\+Local\\+Microsoft\\+OneDrive\\+Update\\+OneDriveSetup\.exe$</field>
     <description>FP: OneDriveSetup.exe self-copy during scheduled auto-update - signed Microsoft updater</description>
     <group>false_positive,vendor_microsoft,onedrive,</group>
   </rule>
@@ -3498,7 +3542,7 @@
   <!-- Parent: 92910 - Explorer process accessed (T1055) -->
   <rule id="990445" level="3">
     <if_sid>92910</if_sid>
-    <field name="win.eventdata.sourceImage" type="pcre2">(?i)^C:\\Users\\[^\\]+\\AppData\\Local\\Microsoft\\OneDrive\\[0-9.]+\\FileSyncConfig\.exe$</field>
+    <field name="win.eventdata.sourceImage" type="pcre2">(?i)^C:\\+Users\\+[^\\]+\\+AppData\\+Local\\+Microsoft\\+OneDrive\\+[0-9.]+\\+FileSyncConfig\.exe$</field>
     <description>FP: OneDrive FileSyncConfig accessing Explorer.EXE for shell extension / sync state</description>
     <group>false_positive,vendor_microsoft,onedrive,</group>
   </rule>
@@ -3509,8 +3553,8 @@
   <!-- Parent: 910101 - Executable self-copy / spawn -->
   <rule id="990446" level="3">
     <if_sid>910101</if_sid>
-    <field name="win.eventdata.parentImage" type="pcre2">(?i)^C:\\Users\\[^\\]+\\AppData\\Local\\Microsoft\\OneDrive\\OneDrive\.exe$</field>
-    <field name="win.eventdata.image" type="pcre2">(?i)^C:\\Users\\[^\\]+\\AppData\\Local\\Microsoft\\OneDrive\\Update\\OneDriveSetup\.exe$</field>
+    <field name="win.eventdata.parentImage" type="pcre2">(?i)^C:\\+Users\\+[^\\]+\\+AppData\\+Local\\+Microsoft\\+OneDrive\\+OneDrive\.exe$</field>
+    <field name="win.eventdata.image" type="pcre2">(?i)^C:\\+Users\\+[^\\]+\\+AppData\\+Local\\+Microsoft\\+OneDrive\\+Update\\+OneDriveSetup\.exe$</field>
     <description>FP: Microsoft OneDrive spawning OneDriveSetup updater - signed Microsoft updater flow</description>
     <group>false_positive,vendor_microsoft,onedrive,</group>
   </rule>
@@ -3529,8 +3573,8 @@
 <group name="dlp,data_loss_prevention,dlp_credential_access,credential_access,sysmon_event_10,local,">
   <rule id="990449" level="0">
     <if_sid>117685</if_sid>
-    <field name="win.eventdata.sourceImage" type="pcre2">(?i)\\Users\\[^\\]+\\AppData\\Local\\Microsoft\\OneDrive\\OneDrive\.exe$</field>
-    <field name="win.eventdata.targetImage" type="pcre2">(?i)\\system32\\svchost\.exe$</field>
+    <field name="win.eventdata.sourceImage" type="pcre2">(?i)\\Users\\+[^\\]+\\+AppData\\+Local\\+Microsoft\\+OneDrive\\+OneDrive\.exe$</field>
+    <field name="win.eventdata.targetImage" type="pcre2">(?i)\\system32\\+svchost\.exe$</field>
     <field name="win.eventdata.grantedAccess" type="pcre2">^0x101411$</field>
     <description>Exclude OneDrive sync engine querying svchost (benign, read-only access)</description>
   </rule>
@@ -3559,7 +3603,7 @@
   <rule id="995014" level="3">
     <if_sid>995013</if_sid>
     <field name="win.eventdata.subjectUserSid">^S-1-5-18$</field>
-    <field name="win.eventdata.processName" type="pcre2">(?i)(?:\\Dell\\SARemediation\\plugin\\Deployer\.exe|\\DellSupportAssistRemedationService\.exe|\\TiWorker\.exe)$</field>
+    <field name="win.eventdata.processName" type="pcre2">(?i)(?:\\Dell\\+SARemediation\\+plugin\\+Deployer\.exe|\\DellSupportAssistRemedationService\.exe|\\TiWorker\.exe)$</field>
     <description>Suppressed: benign 4907 SACL churn from Dell SupportAssist WRE rebuild / Windows servicing (SYSTEM, signed Dell/Windows path).</description>
     <options>no_full_log</options>
     <group>dell_supportassist,noise_suppression,recovery_image_rebuild,</group>
@@ -3581,7 +3625,7 @@
     <field name="win.system.eventID">^4688$</field>
     <field name="win.eventdata.subjectUserSid">^S-1-5-18$</field>
     <field name="win.eventdata.newProcessName" type="pcre2">(?i)\\auditpol\.exe$</field>
-    <field name="win.eventdata.parentProcessName" type="pcre2">(?i)\\Dell\\DTP\\InstrumentationSubAgent\\Dell\.TechHub\.Instrumentation\.SubAgent\.exe$</field>
+    <field name="win.eventdata.parentProcessName" type="pcre2">(?i)\\Dell\\+DTP\\+InstrumentationSubAgent\\+Dell\.TechHub\.Instrumentation\.SubAgent\.exe$</field>
     <description>Suppressed: benign auditpol.exe (policy read) spawned by Dell TechHub Instrumentation SubAgent as SYSTEM.</description>
     <options>no_full_log</options>
     <group>dell_techhub,noise_suppression,</group>
@@ -3875,9 +3919,9 @@
 
   <!-- Persistence: a Run-key value pointing at a staging directory the malware uses (T1547.001) -->
   <rule id="995811" level="12">
-    <if_sid>61615</if_sid>
-    <field name="win.eventdata.targetObject" type="pcre2">(?i)\\CurrentVersion\\Run\\</field>
-    <field name="win.eventdata.details" type="pcre2">(?i)(\\ProgramData\\|\\AppData\\Roaming\\|MicrosoftDistribution|SMQDServicePackages)</field>
+    <if_sid>61615, 92300</if_sid> <!-- 92300: stock level-0 Run-key rule takes Run-key events first -->
+    <field name="win.eventdata.targetObject" type="pcre2">(?i)\\CurrentVersion\\+Run\\</field>
+    <field name="win.eventdata.details" type="pcre2">(?i)(\\ProgramData\\|\\AppData\\+Roaming\\|MicrosoftDistribution|SMQDServicePackages)</field>
     <description>CHOSEN BRICK: autostart Run-key value set to run an executable from a staging directory (persistence).</description>
     <mitre><id>T1547.001</id></mitre>
     <group>chosen_brick_persistence,</group>
@@ -3885,8 +3929,8 @@
 
   <!-- Persistence: Run-key value names previously tied to this malware (T1547.001) -->
   <rule id="995812" level="13">
-    <if_sid>61615</if_sid>
-    <field name="win.eventdata.targetObject" type="pcre2">(?i)\\CurrentVersion\\Run\\(SMQDService|winappx)$</field>
+    <if_sid>61615, 92300</if_sid> <!-- 92300: stock level-0 Run-key rule takes Run-key events first -->
+    <field name="win.eventdata.targetObject" type="pcre2">(?i)\\CurrentVersion\\+Run\\+(SMQDService|winappx)$</field>
     <description>CHOSEN BRICK: Run-key value name associated with this malware family (SMQDService / winappx).</description>
     <mitre><id>T1547.001</id></mitre>
     <group>chosen_brick_persistence,</group>
@@ -3898,14 +3942,14 @@
     <if_sid>61603</if_sid>
     <field name="win.eventdata.commandLine" type="pcre2">(?i)Add-MpPreference.{0,120}-Exclusion(Path|Extension|Process)</field>
     <description>CHOSEN BRICK: Microsoft Defender exclusion added via the command line (antivirus tampering).</description>
-    <mitre><id>T1562.001</id><id>T1685</id></mitre>
+    <mitre><id>T1562.001</id></mitre> <!-- ATT&CK v19 numbers this T1685; Wazuh 4.14's database does not have it yet -->
     <group>chosen_brick_tamper,</group>
   </rule>
 
   <!-- Defence evasion: a Defender exclusion written straight to the registry (catches non-CLI methods) -->
   <rule id="995814" level="12">
     <if_sid>61614,61615</if_sid>
-    <field name="win.eventdata.targetObject" type="pcre2">(?i)\\Microsoft\\Windows Defender\\Exclusions\\</field>
+    <field name="win.eventdata.targetObject" type="pcre2">(?i)\\Microsoft\\+Windows Defender\\+Exclusions\\</field>
     <description>CHOSEN BRICK: Microsoft Defender exclusion written to the registry (antivirus tampering).</description>
     <mitre><id>T1562.001</id></mitre>
     <group>chosen_brick_tamper,</group>
@@ -3914,7 +3958,7 @@
   <!-- Execution from a directory this family stages itself in (T1036) -->
   <rule id="995815" level="12">
     <if_sid>61603</if_sid>
-    <field name="win.eventdata.image" type="pcre2">(?i)(\\ProgramData\\(SMQDServicePackages|MicrosoftDistribution\\sysmain|Drivers\\Whatsapp|Drivers\\MicDriver|ssh-cache-default|ZlibDate)\\|\\Users\\All Users\\MicrosoftDistribution\\|C:\\Windows \\SysWOW64\\)</field>
+    <field name="win.eventdata.image" type="pcre2">(?i)(\\ProgramData\\+(SMQDServicePackages|MicrosoftDistribution\\+sysmain|Drivers\\+Whatsapp|Drivers\\+MicDriver|ssh-cache-default|ZlibDate)\\|\\Users\\+All Users\\+MicrosoftDistribution\\|C:\\+Windows \\+SysWOW64\\)</field>
     <description>CHOSEN BRICK: process executed from a known malware staging directory.</description>
     <mitre><id>T1036</id></mitre>
     <group>chosen_brick_exec,</group>
@@ -3923,7 +3967,7 @@
   <!-- A file written into one of those directories (T1105) -->
   <rule id="995816" level="12">
     <if_sid>61613</if_sid>
-    <field name="win.eventdata.targetFilename" type="pcre2">(?i)(\\ProgramData\\(SMQDServicePackages|MicrosoftDistribution\\sysmain|Drivers\\Whatsapp|Drivers\\MicDriver|ssh-cache-default|ZlibDate)\\|\\Users\\All Users\\MicrosoftDistribution\\|C:\\Windows \\SysWOW64\\)</field>
+    <field name="win.eventdata.targetFilename" type="pcre2">(?i)(\\ProgramData\\+(SMQDServicePackages|MicrosoftDistribution\\+sysmain|Drivers\\+Whatsapp|Drivers\\+MicDriver|ssh-cache-default|ZlibDate)\\|\\Users\\+All Users\\+MicrosoftDistribution\\|C:\\+Windows \\+SysWOW64\\)</field>
     <description>CHOSEN BRICK: file created in a known malware staging directory.</description>
     <mitre><id>T1105</id></mitre>
     <group>chosen_brick_exec,</group>
@@ -3931,7 +3975,7 @@
 
   <!-- Exfiltration / C2: DNS lookup of a cloud object store or residential proxy the actor uses -->
   <rule id="995817" level="11">
-    <if_sid>61644</if_sid>
+    <if_sid>61644, 61650</if_sid> <!-- 61644 is overridden to mean Sysmon Event 22 (DNS) in 109100-win_sysmon_new_events.xml; 61650 is the stock Event 22 rule -->
     <field name="win.eventdata.queryName" type="pcre2">(?i)(^|\.)(backblazeb2\.com|vultrobjects\.com|storjshare\.io|iproyal\.com|lightningproxies\.net)$</field>
     <description>CHOSEN BRICK: DNS lookup of a cloud store / proxy service used for exfiltration.</description>
     <mitre><id>T1567.002</id><id>T1090.002</id></mitre>
@@ -3949,7 +3993,7 @@
 
   <!-- Telegram bot command-and-control. TUNE: raise the level where Telegram is not used for business. -->
   <rule id="995819" level="6">
-    <if_sid>61644</if_sid>
+    <if_sid>61644, 61650</if_sid> <!-- 61644 is overridden to mean Sysmon Event 22 (DNS) in 109100-win_sysmon_new_events.xml; 61650 is the stock Event 22 rule -->
     <field name="win.eventdata.queryName" type="pcre2">(?i)(^|\.)api\.telegram\.org$</field>
     <description>CHOSEN BRICK: DNS lookup of api.telegram.org (Telegram bot C2) - review if Telegram is not used here.</description>
     <mitre><id>T1102.002</id></mitre>

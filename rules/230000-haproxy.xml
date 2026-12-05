@@ -1,0 +1,153 @@
+<!--
+  UK Cyber Defence, 2026-12-05 (UTC): HAProxy load balancers (decoder decoders/haproxy_decoders.xml).
+  ID range 230000-230099.
+
+  Needs "log" in the global and default sections, "option httplog" or "option tcplog" on each proxy for the
+  traffic rules, and "option log-health-checks" for 230005. Server state changes and "no server available"
+  are logged without any option.
+
+  Rules below level 3 are not written to the alerts log; they exist so that the frequency rules can count them.
+-->
+<group name="haproxy,">
+
+  <rule id="230000" level="0">
+    <decoded_as>haproxy</decoded_as>
+    <description>HAProxy messages grouped.</description>
+  </rule>
+
+  <!-- Service availability -->
+  <rule id="230001" level="3">
+    <if_sid>230000</if_sid>
+    <field name="haproxy.state">^UP$</field>
+    <description>HAProxy server $(haproxy.backend)/$(haproxy.server) is up again.</description>
+    <group>availability,</group>
+  </rule>
+
+  <rule id="230002" level="8">
+    <if_sid>230000</if_sid>
+    <field name="haproxy.state">^DOWN$</field>
+    <description>HAProxy server $(haproxy.backend)/$(haproxy.server) is down: $(haproxy.reason).</description>
+    <group>availability,service_availability,</group>
+  </rule>
+
+  <rule id="230003" level="5">
+    <if_sid>230000</if_sid>
+    <field name="haproxy.state" type="pcre2">^(?:going DOWN for maintenance|stopping)$</field>
+    <description>HAProxy server $(haproxy.backend)/$(haproxy.server) was taken out of service ($(haproxy.state)).</description>
+    <group>availability,</group>
+  </rule>
+
+  <rule id="230004" level="12">
+    <if_sid>230000</if_sid>
+    <match type="pcre2">has no server available!</match>
+    <description>HAProxy backend $(haproxy.backend) has no server available, so the service behind it is down.</description>
+    <group>availability,service_availability,</group>
+  </rule>
+
+  <rule id="230005" level="4">
+    <if_sid>230000</if_sid>
+    <field name="haproxy.check_result">^failed$</field>
+    <description>HAProxy health check failed for $(haproxy.backend)/$(haproxy.server): $(haproxy.reason).</description>
+    <group>availability,</group>
+  </rule>
+
+  <rule id="230006" level="6">
+    <if_sid>230000</if_sid>
+    <field name="haproxy.proxy" type="pcre2">.</field>
+    <description>HAProxy proxy $(haproxy.proxy) stopped.</description>
+    <group>availability,</group>
+  </rule>
+
+  <!-- Traffic logs (HTTP and TCP) -->
+  <rule id="230010" level="0">
+    <if_sid>230000</if_sid>
+    <field name="haproxy.termination_state" type="pcre2">^\S{2,4}$</field>
+    <description>HAProxy traffic log.</description>
+  </rule>
+
+  <rule id="230011" level="5">
+    <if_sid>230010</if_sid>
+    <field name="haproxy.termination_state" type="pcre2">^P</field>
+    <description>HAProxy blocked a connection from $(srcip) on $(haproxy.frontend) (termination state $(haproxy.termination_state)).</description>
+    <group>access_denied,</group>
+  </rule>
+
+  <rule id="230012" level="10" frequency="20" timeframe="60">
+    <if_matched_sid>230011</if_matched_sid>
+    <same_srcip />
+    <description>HAProxy blocked 20 or more connections from $(srcip) within a minute.</description>
+    <mitre>
+      <id>T1595</id>
+    </mitre>
+    <group>access_denied,attack,</group>
+  </rule>
+
+  <rule id="230013" level="7">
+    <if_sid>230010</if_sid>
+    <field name="haproxy.termination_state" type="pcre2">^R</field>
+    <description>HAProxy ran out of a resource (memory, sockets or source ports) handling a connection on $(haproxy.frontend).</description>
+    <group>availability,</group>
+  </rule>
+
+  <rule id="230014" level="10">
+    <if_sid>230010</if_sid>
+    <field name="haproxy.termination_state" type="pcre2">^I</field>
+    <description>HAProxy reported an internal error on $(haproxy.frontend); the HAProxy documentation advises restarting the process.</description>
+    <group>availability,</group>
+  </rule>
+
+  <rule id="230015" level="5">
+    <if_sid>230010</if_sid>
+    <field name="haproxy.termination_state" type="pcre2">^K</field>
+    <description>An administrator killed a HAProxy session from $(srcip) on $(haproxy.frontend).</description>
+  </rule>
+
+  <rule id="230016" level="4">
+    <if_sid>230010</if_sid>
+    <status type="pcre2">^5\d\d$</status>
+    <description>HAProxy backend $(haproxy.backend) returned $(status) for $(url).</description>
+    <group>web,</group>
+  </rule>
+
+  <rule id="230017" level="9" frequency="20" timeframe="60">
+    <if_matched_sid>230016</if_matched_sid>
+    <same_field>haproxy.backend</same_field>
+    <description>HAProxy backend $(haproxy.backend) returned 20 or more server errors within a minute.</description>
+    <group>availability,web,</group>
+  </rule>
+
+  <rule id="230018" level="2">
+    <if_sid>230010</if_sid>
+    <status type="pcre2">^4\d\d$</status>
+    <description>HAProxy returned $(status) to $(srcip) for $(url).</description>
+    <group>web,</group>
+  </rule>
+
+  <rule id="230019" level="10" frequency="40" timeframe="60">
+    <if_matched_sid>230018</if_matched_sid>
+    <same_srcip />
+    <description>HAProxy returned 40 or more client errors to $(srcip) within a minute (possible scanning).</description>
+    <mitre>
+      <id>T1595.003</id>
+    </mitre>
+    <group>web,attack,</group>
+  </rule>
+
+  <!-- Connection errors -->
+  <rule id="230020" level="2">
+    <if_sid>230000</if_sid>
+    <field name="haproxy.error" type="pcre2">.</field>
+    <description>HAProxy connection error from $(srcip) on $(haproxy.frontend): $(haproxy.error).</description>
+  </rule>
+
+  <rule id="230021" level="7" frequency="20" timeframe="60">
+    <if_matched_sid>230020</if_matched_sid>
+    <same_srcip />
+    <description>20 or more HAProxy connection errors from $(srcip) within a minute (last: $(haproxy.error)).</description>
+    <mitre>
+      <id>T1595</id>
+    </mitre>
+    <group>attack,</group>
+  </rule>
+
+</group>
