@@ -1,0 +1,18 @@
+<!--
+  UK Cyber Defence, 2026-12-05 (UTC): Apache Tomcat server logs (catalina.out, catalina.<date>.log and
+  localhost.<date>.log) written by Tomcat's default OneLineFormatter, on Linux or Windows:
+    05-Dec-2026 08:00:00.123 INFO [http-nio-8080-exec-5] org.apache.catalina.startup.HostConfig.deployWAR Deploying web application archive [/opt/tomcat/webapps/app.war]
+  The timestamp is not one Wazuh's pre-decoder recognises, so these lines reach decoders without a program name.
+  Fields: tomcat.level, tomcat.thread, tomcat.class (class and method), tomcat.message.
+  Tomcat's access logs (localhost_access_log.*) use the common log format and are decoded by Wazuh's own
+  web-accesslog decoder. Rules: rules/232200-tomcat.xml.
+-->
+<decoder name="tomcat">
+  <prematch type="pcre2">^\d{2}-\w{3}-\d{4} \d{2}:\d{2}:\d{2}(?:\.\d{1,3})? (?:SEVERE|WARNING|INFO|CONFIG|FINE|FINER|FINEST) \[</prematch>
+</decoder>
+
+<decoder name="tomcat-fields">
+  <parent>tomcat</parent>
+  <regex type="pcre2">^\S+ \S+ (\w+) \[([^\]]*)\] (\S+) (.*)$</regex>
+  <order>tomcat.level, tomcat.thread, tomcat.class, tomcat.message</order>
+</decoder>

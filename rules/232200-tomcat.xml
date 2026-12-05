@@ -1,0 +1,141 @@
+<!--
+  UK Cyber Defence, 2026-12-05 (UTC): Apache Tomcat. ID range 232200-232299.
+
+  Server logs (catalina.out, catalina.<date>.log, localhost.<date>.log) are decoded by decoders/tomcat_decoders.xml.
+  Access logs (localhost_access_log.<date>.txt, AccessLogValve's default common format) are decoded by Wazuh's own
+  web-accesslog decoder, so the access-log rules hang under Wazuh's web rules: 31100 (any request), 31108 (2xx and
+  3xx simple requests, level 0, which would otherwise end the evaluation) and 31101 (4xx).
+
+  What matters most on Tomcat is the Manager application: an attacker with a manager password deploys a WAR file
+  containing a web shell. Deployment is visible in both logs; a deployment made through an HTTP request thread
+  rather than at start-up or by the autodeployer is the one to look at. HTTP PUT of a JSP page (CVE-2017-12617)
+  and of a .session file (CVE-2025-24813) are the other common routes to code execution.
+-->
+<group name="tomcat,web,">
+
+  <!-- ======================================================== Server logs -->
+  <rule id="232200" level="0">
+    <decoded_as>tomcat</decoded_as>
+    <description>Apache Tomcat server log messages grouped.</description>
+  </rule>
+
+  <rule id="232201" level="5">
+    <if_sid>232200</if_sid>
+    <field name="tomcat.level">^SEVERE$</field>
+    <description>Tomcat error in $(tomcat.class): $(tomcat.message)</description>
+  </rule>
+
+  <rule id="232202" level="3">
+    <if_sid>232200</if_sid>
+    <field name="tomcat.message" type="pcre2">^(?:Server startup in|Stopping service \[|Server version name:)</field>
+    <description>Tomcat started or stopped: $(tomcat.message)</description>
+  </rule>
+
+  <rule id="232203" level="3">
+    <if_sid>232200</if_sid>
+    <field name="tomcat.class" type="pcre2">HostConfig\.deploy(?:WAR|Directory|Descriptor)$</field>
+    <field name="tomcat.thread">^main$</field>
+    <description>Tomcat deployed a web application at start-up: $(tomcat.message)</description>
+  </rule>
+
+  <rule id="232204" level="8">
+    <if_sid>232200</if_sid>
+    <field name="tomcat.class" type="pcre2">HostConfig\.deploy(?:WAR|Directory|Descriptor)$</field>
+    <field name="tomcat.thread" type="pcre2">^(?:Catalina-utility|ContainerBackgroundProcessor)</field>
+    <description>Tomcat deployed a new web application while running (autodeploy picked up a new file): $(tomcat.message)</description>
+    <mitre>
+      <id>T1505.003</id>
+    </mitre>
+  </rule>
+
+  <rule id="232205" level="10">
+    <if_sid>232200</if_sid>
+    <field name="tomcat.class" type="pcre2">HostConfig\.deploy(?:WAR|Directory|Descriptor)$|HostConfig\.check$</field>
+    <field name="tomcat.thread" type="pcre2">^(?:http|https|ajp)-</field>
+    <field name="tomcat.message" type="pcre2">(?i)deploying</field>
+    <description>Tomcat deployed a web application through an HTTP request (Manager application): $(tomcat.message)</description>
+    <mitre>
+      <id>T1505.003</id>
+    </mitre>
+  </rule>
+
+  <rule id="232206" level="8">
+    <if_sid>232200</if_sid>
+    <field name="tomcat.message" type="pcre2">^(?:HTML)?Manager: (?:deploy|install|upload|undeploy|remove|start|stop|reload)</field>
+    <description>Tomcat Manager application command: $(tomcat.message)</description>
+    <mitre>
+      <id>T1505.003</id>
+    </mitre>
+  </rule>
+
+  <rule id="232207" level="10">
+    <if_sid>232200</if_sid>
+    <field name="tomcat.message" type="pcre2">authenticate the locked user</field>
+    <description>Tomcat refused a sign-in to a locked account after repeated failures: $(tomcat.message)</description>
+    <mitre>
+      <id>T1110</id>
+    </mitre>
+    <group>authentication_failures,</group>
+  </rule>
+
+  <rule id="232208" level="7">
+    <if_sid>232200</if_sid>
+    <field name="tomcat.message" type="pcre2">^Starting ProtocolHandler \["ajp-(?:nio2?|apr)-(?:0\.0\.0\.0-)?\d+"\]</field>
+    <description>Tomcat AJP connector listening on every interface: $(tomcat.message) - restrict it to the loopback address or turn it off (CVE-2020-1938).</description>
+    <mitre>
+      <id>T1190</id>
+    </mitre>
+  </rule>
+
+  <!-- ======================================================== Access logs -->
+  <rule id="232220" level="5">
+    <if_sid>31101</if_sid>
+    <url>^/manager/|^/host-manager/</url>
+    <id>^401$</id>
+    <description>Tomcat: failed sign-in to the Manager application from $(srcip) ($(url)).</description>
+    <mitre>
+      <id>T1110</id>
+    </mitre>
+    <group>authentication_failed,</group>
+  </rule>
+
+  <rule id="232221" level="10" frequency="8" timeframe="120">
+    <if_matched_sid>232220</if_matched_sid>
+    <same_source_ip />
+    <description>Tomcat: eight or more failed sign-ins to the Manager application from $(srcip) within two minutes - password guessing.</description>
+    <mitre>
+      <id>T1110</id>
+    </mitre>
+    <group>authentication_failures,</group>
+  </rule>
+
+  <rule id="232222" level="12">
+    <if_sid>31100, 31108</if_sid>
+    <url>^/manager/html/upload|^/manager/text/deploy|^/manager/deploy</url>
+    <id>^2</id>
+    <description>Tomcat: web application deployed through the Manager application from $(srcip) ($(protocol) $(url)) - check it is not a web shell.</description>
+    <mitre>
+      <id>T1505.003</id>
+    </mitre>
+  </rule>
+
+  <rule id="232223" level="12">
+    <if_sid>31100, 31108</if_sid>
+    <protocol>^PUT$</protocol>
+    <id>^2</id>
+    <regex type="pcre2">(?i)"PUT \S*(?:\.jspx?(?:/|%20|::\$DATA)?|\.session)(?:\?\S*)? HTTP/</regex>
+    <description>Tomcat: $(srcip) uploaded a JSP page or session file with HTTP PUT ($(url)) - possible remote code execution (CVE-2017-12617, CVE-2025-24813).</description>
+    <mitre>
+      <id>T1190</id>
+      <id>T1505.003</id>
+    </mitre>
+  </rule>
+
+  <rule id="232224" level="5">
+    <if_sid>31108</if_sid>
+    <url>^/manager/html|^/host-manager/html</url>
+    <id>^200$</id>
+    <description>Tomcat: Manager application used from $(srcip) ($(url)).</description>
+  </rule>
+
+</group>
