@@ -1,0 +1,33 @@
+<!--
+  UK Cyber Defence, 2026-12-05 (UTC): NetApp ONTAP 9 audit log and EMS events forwarded by syslog
+  ("cluster log-forwarding create", legacy-netapp or rfc-5424 format). Rules: rules/231200-netapp_ontap.xml.
+
+  Audit entries, from NetApp's documentation and knowledge base:
+    [kern_audit:info:3903] 8503e800000890c2 :: cluster-01:ssh :: 10.2.3.4:40320 :: cluster-01:admin :: Login Attempt :: Error: Authentication failed.
+    [kern_audit:info:2766] 8003e8...:8003e8... :: cluster:ssh :: 10.112.0.23:58386 :: cluster:admin :: volume snapshot delete ... :: Success
+  The fields are: request ID, node and application (ssh, http, ontapi, console), source, cluster and user, the
+  command or REST request, and the result. EMS events look like
+    [cluster-01-01: mgwd: security.invalid.login:alert]: Failed to authenticate login attempt to Vserver: ...
+  Neither form reliably reaches Wazuh with a program name, so the decoders match on these markers.
+-->
+<decoder name="netapp-ontap-audit">
+  <prematch type="pcre2">\[kern_audit:\w+:\d+\] \S+ :: </prematch>
+</decoder>
+
+<decoder name="netapp-ontap-audit-fields">
+  <parent>netapp-ontap-audit</parent>
+  <regex type="pcre2">\] \S+ :: ([^:\s]+):\s*(\w+) :: (\S+?) :: (\S+) :: (.+) :: (.*?)\.?$</regex>
+  <order>netapp.node, netapp.application, netapp.source, netapp.user, netapp.command, netapp.result</order>
+</decoder>
+
+<decoder name="netapp-ontap-audit-fields">
+  <parent>netapp-ontap-audit</parent>
+  <regex type="pcre2">\] \S+ :: [^:\s]+:\s*\w+ :: ((?:\d{1,3}\.){3}\d{1,3}|[0-9a-fA-F]*:[0-9a-fA-F:]+):\d+ :: </regex>
+  <order>srcip</order>
+</decoder>
+
+<decoder name="netapp-ontap-ems">
+  <prematch type="pcre2">\[[\w.-]+: ?\w+: ?[\w.]+:\w+\]:? </prematch>
+  <regex type="pcre2">\[([\w.-]+): ?(\w+): ?([\w.]+):(\w+)\]:? (.*)$</regex>
+  <order>netapp.node, netapp.process, netapp.ems, netapp.severity, netapp.message</order>
+</decoder>

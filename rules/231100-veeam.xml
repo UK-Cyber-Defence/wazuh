@@ -1,0 +1,256 @@
+<!--
+  UK Cyber Defence, 2026-12-05 (UTC): Veeam Backup & Replication, from the "Veeam Backup" event channel on the
+  backup server. ID range 231100-231199. Event IDs and their MITRE mappings come from Veeam's Event Reference
+  (helpcenter.veeam.com/docs/vbr/events/event_id_list.html, version 13). Attackers go for the backups before they
+  encrypt anything, so deleting backups, switching off malware detection, MFA or four-eyes authorisation, and
+  changing encryption passwords are raised high.
+
+  The agent on the backup server must collect the channel:
+    <localfile><location>Veeam Backup</location><log_format>eventchannel</log_format></localfile>
+-->
+<group name="veeam,backup,">
+
+  <rule id="231100" level="0">
+    <if_sid>60009, 60010, 60011</if_sid>
+    <field name="win.system.channel">^Veeam Backup$</field>
+    <description>Veeam Backup &amp; Replication events grouped.</description>
+  </rule>
+
+  <!-- Malware and ransomware detection in backups -->
+  <rule id="231101" level="12">
+    <if_sid>231100</if_sid>
+    <field name="win.system.eventID">^41600$|^42220$</field>
+    <description>Veeam detected malware activity in backed-up data: $(win.system.message)</description>
+    <mitre>
+      <id>T1486</id>
+      <id>T1204</id>
+    </mitre>
+    <group>malware,</group>
+  </rule>
+
+  <rule id="231102" level="12">
+    <if_sid>231100</if_sid>
+    <field name="win.system.eventID">^41800$</field>
+    <description>Veeam: an attempt to delete a backup failed (immutable or protected backup): $(win.system.message)</description>
+    <mitre>
+      <id>T1490</id>
+      <id>T1485</id>
+    </mitre>
+    <group>backup_tamper,</group>
+  </rule>
+
+  <!-- Deleting restore points and backup infrastructure -->
+  <rule id="231103" level="9">
+    <if_sid>231100</if_sid>
+    <field name="win.system.eventID">^10050$</field>
+    <description>Veeam restore point deleted: $(win.system.message)</description>
+    <mitre>
+      <id>T1490</id>
+    </mitre>
+    <group>backup_deletion,</group>
+  </rule>
+
+  <rule id="231104" level="13" frequency="10" timeframe="600">
+    <if_matched_sid>231103</if_matched_sid>
+    <description>Veeam: ten or more restore points deleted within ten minutes.</description>
+    <mitre>
+      <id>T1490</id>
+      <id>T1485</id>
+    </mitre>
+    <group>backup_deletion,backup_tamper,</group>
+  </rule>
+
+  <rule id="231105" level="10">
+    <if_sid>231100</if_sid>
+    <field name="win.system.eventID" type="pcre2">^(?:23090|23230|23320|23420|23490|32120|23630|23631|23632|23633|24140|24143|26100|27900|28200|28500|28800|28920|28950|28980|29120|29150|29900|30200|32200|41402|43002)$</field>
+    <description>Veeam backup job, repository, storage or infrastructure deleted: $(win.system.message)</description>
+    <mitre>
+      <id>T1485</id>
+      <id>T1490</id>
+    </mitre>
+    <group>backup_deletion,</group>
+  </rule>
+
+  <rule id="231106" level="12">
+    <if_sid>231100</if_sid>
+    <field name="win.system.eventID" type="pcre2">^(?:115|122|124)$</field>
+    <description>Veeam tape erase, mark-as-free or delete-from-library job started: $(win.system.message)</description>
+    <mitre>
+      <id>T1485</id>
+      <id>T1490</id>
+    </mitre>
+    <group>backup_deletion,</group>
+  </rule>
+
+  <!-- Encryption passwords and keys -->
+  <rule id="231107" level="10">
+    <if_sid>231100</if_sid>
+    <field name="win.system.eventID" type="pcre2">^(?:31700|31800|42301)$</field>
+    <description>Veeam encryption password or KMS server changed or deleted: $(win.system.message)</description>
+    <mitre>
+      <id>T1486</id>
+    </mitre>
+    <group>backup_tamper,</group>
+  </rule>
+
+  <rule id="231108" level="5">
+    <if_sid>231100</if_sid>
+    <field name="win.system.eventID">^31600$</field>
+    <description>Veeam encryption password added: $(win.system.message)</description>
+  </rule>
+
+  <!-- Users, roles and credentials -->
+  <rule id="231109" level="8">
+    <if_sid>231100</if_sid>
+    <field name="win.system.eventID" type="pcre2">^(?:31200|31300|31310|31320|31400|31900|25400|25500)$</field>
+    <description>Veeam user, role or stored credential changed: $(win.system.message)</description>
+    <mitre>
+      <id>T1098</id>
+    </mitre>
+    <group>account_changed,</group>
+  </rule>
+
+  <rule id="231110" level="5">
+    <if_sid>231100</if_sid>
+    <field name="win.system.eventID">^31210$</field>
+    <description>Veeam: adding a user or group failed: $(win.system.message)</description>
+  </rule>
+
+  <!-- Multi-factor authentication -->
+  <rule id="231111" level="12">
+    <if_sid>231100</if_sid>
+    <field name="win.system.eventID" type="pcre2">^(?:40201|40204)$</field>
+    <description>Veeam multi-factor authentication disabled: $(win.system.message)</description>
+    <mitre>
+      <id>T1556</id>
+    </mitre>
+    <group>backup_tamper,</group>
+  </rule>
+
+  <rule id="231112" level="8">
+    <if_sid>231100</if_sid>
+    <field name="win.system.eventID">^40202$</field>
+    <description>Veeam multi-factor authentication token revoked: $(win.system.message)</description>
+    <mitre>
+      <id>T1111</id>
+    </mitre>
+  </rule>
+
+  <rule id="231113" level="5">
+    <if_sid>231100</if_sid>
+    <field name="win.system.eventID" type="pcre2">^(?:40205|40207)$</field>
+    <description>Veeam: invalid or reused multi-factor authentication code: $(win.system.message)</description>
+    <group>authentication_failed,</group>
+  </rule>
+
+  <rule id="231114" level="10">
+    <if_sid>231100</if_sid>
+    <field name="win.system.eventID">^40206$</field>
+    <description>Veeam: allowed multi-factor authentication attempts exceeded: $(win.system.message)</description>
+    <mitre>
+      <id>T1110</id>
+    </mitre>
+    <group>authentication_failures,</group>
+  </rule>
+
+  <!-- Four-eyes authorisation -->
+  <rule id="231115" level="12">
+    <if_sid>231100</if_sid>
+    <field name="win.system.eventID">^42401$</field>
+    <description>Veeam four-eyes authorisation disabled: $(win.system.message)</description>
+    <mitre>
+      <id>T1562</id>
+    </mitre>
+    <group>backup_tamper,</group>
+  </rule>
+
+  <rule id="231116" level="7">
+    <if_sid>231100</if_sid>
+    <field name="win.system.eventID" type="pcre2">^(?:42402|42404|42405)$</field>
+    <description>Veeam four-eyes authorisation request created, rejected or expired: $(win.system.message)</description>
+    <mitre>
+      <id>T1485</id>
+    </mitre>
+  </rule>
+
+  <!-- Weakening malware detection and protection -->
+  <rule id="231117" level="10">
+    <if_sid>231100</if_sid>
+    <field name="win.system.eventID" type="pcre2">^(?:42260|42280|42290|40400|40600|42901|41810)$</field>
+    <description>Veeam malware detection, exclusions or security settings changed: $(win.system.message)</description>
+    <mitre>
+      <id>T1562</id>
+    </mitre>
+    <group>backup_tamper,</group>
+  </rule>
+
+  <rule id="231118" level="7">
+    <if_sid>231100</if_sid>
+    <field name="win.system.eventID" type="pcre2">^(?:41610|42230)$</field>
+    <description>Veeam: an object or restore point flagged as infected was marked as clean: $(win.system.message)</description>
+    <mitre>
+      <id>T1562</id>
+    </mitre>
+  </rule>
+
+  <rule id="231119" level="10">
+    <if_sid>231100</if_sid>
+    <field name="win.system.eventID">^42800$</field>
+    <description>Veeam SAML (single sign-on) settings changed: $(win.system.message)</description>
+    <mitre>
+      <id>T1484.002</id>
+      <id>T1556</id>
+    </mitre>
+  </rule>
+
+  <!-- Configuration changes, restores and job results -->
+  <rule id="231120" level="5">
+    <if_sid>231100</if_sid>
+    <field name="win.system.eventID" type="pcre2">^(?:23050|23130|23220|31000|31100|31500|24080|36012|36013)$</field>
+    <description>Veeam job or configuration settings changed: $(win.system.message)</description>
+    <mitre>
+      <id>T1565</id>
+    </mitre>
+    <group>config_changed,</group>
+  </rule>
+
+  <rule id="231121" level="8">
+    <if_sid>231100</if_sid>
+    <field name="win.system.eventID">^40800$</field>
+    <description>Veeam configuration restore session finished: the backup server's configuration was restored: $(win.system.message)</description>
+  </rule>
+
+  <rule id="231122" level="4">
+    <if_sid>231100</if_sid>
+    <field name="win.system.eventID" type="pcre2">^(?:210|40210)$</field>
+    <description>Veeam restore session started: $(win.system.message)</description>
+  </rule>
+
+  <rule id="231123" level="7">
+    <if_sid>231100</if_sid>
+    <field name="win.system.eventID">^190$</field>
+    <field name="win.system.message" type="pcre2">(?i)finished with "?Failed</field>
+    <description>Veeam backup job failed: $(win.system.message)</description>
+    <group>availability,</group>
+  </rule>
+
+  <rule id="231124" level="6">
+    <if_sid>231100</if_sid>
+    <field name="win.system.eventID" type="pcre2">^(?:21214|21224|21234|36300|36500|36700)$</field>
+    <description>Veeam lost its connection to a proxy, repository, WAN accelerator or platform service: $(win.system.message)</description>
+    <mitre>
+      <id>T1489</id>
+    </mitre>
+    <group>availability,</group>
+  </rule>
+
+  <rule id="231125" level="8">
+    <if_sid>231100</if_sid>
+    <field name="win.system.eventID">^36014$</field>
+    <description>Veeam: authentication with a recovery token succeeded: $(win.system.message)</description>
+    <mitre>
+      <id>T1586</id>
+    </mitre>
+  </rule>
+
+</group>

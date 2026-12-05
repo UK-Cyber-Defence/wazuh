@@ -1,0 +1,12 @@
+<!--
+  UK Cyber Defence, 2026-12-05 (UTC): Nutanix Prism audit events sent by syslog (Prism Central > Syslog Server,
+  data source "Audit"). Each event is a JSON object after the program name "consolidated_audit", for example
+    consolidated_audit: {"affectedEntityList":[{"entityType":"user","name":"x","uuid":"..."}],"alertUid":"...",
+    "defaultMsg":"...","operationType":"Delete","userName":"admin","clientIp":"10.0.0.5","recordType":"Audit",...}
+  Wazuh only tries decoders with a matching program name once the pre-decoder has found one, so the stock JSON
+  decoder never sees these; this decoder hands the message to Wazuh's JSON parser. Rules: rules/231300-nutanix.xml.
+-->
+<decoder name="nutanix-audit">
+  <program_name>^consolidated_audit$</program_name>
+  <plugin_decoder>JSON_Decoder</plugin_decoder>
+</decoder>

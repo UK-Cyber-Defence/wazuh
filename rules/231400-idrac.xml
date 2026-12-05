@@ -1,0 +1,74 @@
+<!--
+  UK Cyber Defence, 2026-12-05 (UTC): Dell iDRAC remote syslog (decoder decoders/idrac_decoders.xml).
+  ID range 231400-231499. Message IDs from Dell's Event and Error Message Reference. A management controller has
+  full control of the server below the operating system, so sign-ins to it are logged and failures counted.
+-->
+<group name="idrac,dell,hardware,">
+
+  <rule id="231400" level="0">
+    <decoded_as>idrac</decoded_as>
+    <description>Dell iDRAC messages grouped.</description>
+  </rule>
+
+  <rule id="231401" level="4">
+    <if_sid>231400</if_sid>
+    <field name="idrac.message_id">^USR0030$</field>
+    <description>iDRAC: $(dstuser) signed in from $(srcip) using $(idrac.interface).</description>
+    <group>authentication_success,</group>
+  </rule>
+
+  <rule id="231402" level="5">
+    <if_sid>231400</if_sid>
+    <field name="idrac.message_id">^USR0031$</field>
+    <description>iDRAC: failed sign-in for $(dstuser) from $(srcip) using $(idrac.interface).</description>
+    <group>authentication_failed,idrac_login_failed,</group>
+  </rule>
+
+  <rule id="231403" level="10">
+    <if_sid>231400</if_sid>
+    <field name="idrac.message_id">^USR0034$</field>
+    <description>iDRAC blocked $(srcip) after repeated failed sign-ins for $(dstuser) using $(idrac.interface).</description>
+    <mitre>
+      <id>T1110</id>
+    </mitre>
+    <group>authentication_failures,attack,</group>
+  </rule>
+
+  <rule id="231404" level="10" frequency="6" timeframe="120">
+    <if_matched_group>idrac_login_failed</if_matched_group>
+    <same_srcip />
+    <description>iDRAC: six or more failed sign-ins from $(srcip) within two minutes.</description>
+    <mitre>
+      <id>T1110</id>
+    </mitre>
+    <group>authentication_failures,attack,</group>
+  </rule>
+
+  <rule id="231405" level="5">
+    <if_sid>231400</if_sid>
+    <field name="idrac.category" type="pcre2">^Configuration$</field>
+    <description>iDRAC configuration changed ($(idrac.message_id)): $(idrac.message)</description>
+    <group>config_changed,</group>
+  </rule>
+
+  <rule id="231406" level="6">
+    <if_sid>231400</if_sid>
+    <field name="idrac.category" type="pcre2">^Updates$</field>
+    <description>iDRAC firmware or software update ($(idrac.message_id)): $(idrac.message)</description>
+  </rule>
+
+  <rule id="231407" level="8">
+    <if_sid>231400</if_sid>
+    <field name="idrac.severity" type="pcre2">^Critical$</field>
+    <description>iDRAC critical event ($(idrac.category), $(idrac.message_id)): $(idrac.message)</description>
+    <group>hardware,availability,</group>
+  </rule>
+
+  <rule id="231408" level="4">
+    <if_sid>231400</if_sid>
+    <field name="idrac.severity" type="pcre2">^Warning$</field>
+    <description>iDRAC warning ($(idrac.category), $(idrac.message_id)): $(idrac.message)</description>
+    <group>hardware,</group>
+  </rule>
+
+</group>

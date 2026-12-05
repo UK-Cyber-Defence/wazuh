@@ -1,0 +1,58 @@
+<!--
+  UK Cyber Defence, 2026-12-05 (UTC): remote access tools that write their own log files, read by the Wazuh agent
+  with log_format syslog. Rules: rules/231000-remote_access_tools.xml. Windows Event Log sources (ScreenConnect,
+  RealVNC, Splashtop, LogMeIn and service installations) use the stock event channel decoder.
+
+  Formats, from the vendors' documentation and published forensic references:
+  TeamViewer Connections_incoming.txt (tab-separated): remote ID, remote display name, start (DD-MM-YYYY HH:MM:SS,
+    UTC), end, local Windows user, connection type (RemoteControl, FileTransfer, ...), session GUID.
+  AnyDesk connection_trace.txt: direction, date and time (UTC), how the request was accepted (User, Password,
+    Token, REJECTED), remote alias, remote ID.
+  AnyDesk ad_svc.trace: "  info 2026-12-05 03:19:17.123  gsvc  4840  5016  37 anynet.any_socket - Logged in from
+    203.0.113.5:61234 on relay 4b6a1b3e."
+  RealVNC Server on Linux (syslog, program vncserver-x11 or vncserver-virtuald): "Connections: authenticated: ...".
+-->
+
+<!-- TeamViewer: 123456789	Eve-PC	05-12-2026 03:00:00	05-12-2026 03:10:00	jsmith	RemoteControl	{GUID} -->
+<decoder name="teamviewer-incoming">
+  <prematch type="pcre2">^\d{6,12}\t[^\t]*\t\d\d-\d\d-\d{4} \d\d:\d\d:\d\d\t</prematch>
+  <regex type="pcre2">^(\d+)\t([^\t]*)\t([^\t]+)\t([^\t]*)\t([^\t]*)\t([^\t]*)\t?(\S*)</regex>
+  <order>teamviewer.remote_id, teamviewer.remote_name, teamviewer.start, teamviewer.end, dstuser, teamviewer.connection_type, teamviewer.session</order>
+</decoder>
+
+<!-- AnyDesk: Incoming    2026-12-05, 03:19    User    eve@ad    462253849 -->
+<decoder name="anydesk-connection">
+  <prematch type="pcre2">^(?:Incoming|Outgoing)\s+\d{4}-\d\d-\d\d,\s+\d\d:\d\d\s+</prematch>
+  <regex type="pcre2">^(Incoming|Outgoing)\s+\S+\s+\S+\s+(\S+)\s+(\S+)\s+(\S+)</regex>
+  <order>anydesk.direction, anydesk.auth, anydesk.alias, anydesk.remote_id</order>
+</decoder>
+
+<!-- AnyDesk service trace: the "Logged in from" line carries the remote address -->
+<decoder name="anydesk-trace">
+  <prematch type="pcre2">\banynet\.\w+ - Logged in from </prematch>
+  <regex type="pcre2">Logged in from ([0-9a-fA-F:.]+[0-9a-fA-F]):(\d+) on relay (\w+)</regex>
+  <order>srcip, srcport, anydesk.relay</order>
+</decoder>
+
+<decoder name="realvnc">
+  <program_name type="pcre2">^vncserver(?:-x11|-virtuald|-x11-serviced|-x11-core)?$</program_name>
+</decoder>
+
+<decoder name="realvnc-fields">
+  <parent>realvnc</parent>
+  <regex type="pcre2">Connections: (\w+): (\S+)</regex>
+  <order>realvnc.event, realvnc.peer</order>
+</decoder>
+
+<!-- Cloud connection: "authenticated: user@example.com (from 203.0.113.5::51234)"; direct: "authenticated: 203.0.113.5::51234" -->
+<decoder name="realvnc-fields">
+  <parent>realvnc</parent>
+  <regex type="pcre2">\(from ([0-9a-fA-F:.]*[0-9a-fA-F])::\d+\)</regex>
+  <order>srcip</order>
+</decoder>
+
+<decoder name="realvnc-fields">
+  <parent>realvnc</parent>
+  <regex type="pcre2">Connections: \w+: ([0-9a-fA-F:.]*[0-9a-fA-F])::\d+</regex>
+  <order>srcip</order>
+</decoder>

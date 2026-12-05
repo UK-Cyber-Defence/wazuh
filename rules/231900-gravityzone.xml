@@ -1,0 +1,89 @@
+<!--
+  UK Cyber Defence, 2026-12-05 (UTC): Bitdefender GravityZone Event Push Service events in CEF, sent through
+  Bitdefender's CEF connector to syslog. ID range 231900-231999. The CEF header and the BitdefenderGZ* extensions
+  are decoded by decoders/CEF_decoders.xml; module names are those of the Event Push Service API.
+
+  The rules are children of the generic CEF rule 101345. 231900 is a level-0 child, so GravityZone events are
+  classified here rather than by the generic severity rules 101346 and 101347.
+-->
+<group name="bitdefender,gravityzone,edr,">
+
+  <rule id="231900" level="0">
+    <if_sid>101345</if_sid>
+    <field name="application">^Bitdefender$</field>
+    <description>Bitdefender GravityZone events grouped.</description>
+  </rule>
+
+  <rule id="231901" level="3">
+    <if_sid>231900</if_sid>
+    <field name="category" type="pcre2">.</field>
+    <description>GravityZone $(bitdefender.module) event on $(bitdefender.host): $(category).</description>
+  </rule>
+
+  <rule id="231902" level="10">
+    <if_sid>231900</if_sid>
+    <field name="bitdefender.module">^av$</field>
+    <description>GravityZone detected malware $(bitdefender.malware_name) on $(bitdefender.host) in $(bitdefender.file_path) (action: $(action)).</description>
+    <mitre>
+      <id>T1204</id>
+    </mitre>
+    <group>malware,</group>
+  </rule>
+
+  <rule id="231903" level="13">
+    <if_sid>231902</if_sid>
+    <action type="pcre2">(?i)^(?:ignored|present|no action|unresolved|failed)</action>
+    <description>GravityZone detected malware $(bitdefender.malware_name) on $(bitdefender.host) and could not remove it (action: $(action)).</description>
+    <mitre>
+      <id>T1204</id>
+    </mitre>
+    <group>malware,</group>
+  </rule>
+
+  <rule id="231904" level="12">
+    <if_sid>231900</if_sid>
+    <field name="bitdefender.module" type="pcre2">^(?:avc|hd|new-incident|network-sandboxing)$</field>
+    <description>GravityZone $(category) on $(bitdefender.host) ($(bitdefender.module)): $(bitdefender.malware_name) $(bitdefender.file_path).</description>
+    <mitre>
+      <id>T1204</id>
+    </mitre>
+    <group>malware,</group>
+  </rule>
+
+  <rule id="231905" level="13">
+    <if_sid>231900</if_sid>
+    <field name="bitdefender.module" type="pcre2">^ransomware-mitigation$</field>
+    <description>GravityZone ransomware mitigation triggered on $(bitdefender.host): $(category).</description>
+    <mitre>
+      <id>T1486</id>
+    </mitre>
+    <group>malware,</group>
+  </rule>
+
+  <rule id="231906" level="10">
+    <if_sid>231900</if_sid>
+    <field name="bitdefender.module" type="pcre2">^(?:network-monitor|exchange-malware)$</field>
+    <description>GravityZone $(category) on $(bitdefender.host) ($(bitdefender.module)).</description>
+    <group>attack,</group>
+  </rule>
+
+  <rule id="231907" level="6">
+    <if_sid>231900</if_sid>
+    <field name="bitdefender.module" type="pcre2">^(?:aph|dp)$</field>
+    <description>GravityZone blocked a phishing or data-leak attempt on $(bitdefender.host) ($(category)).</description>
+    <group>access_denied,</group>
+  </rule>
+
+  <rule id="231908" level="7">
+    <if_sid>231900</if_sid>
+    <field name="severity" type="pcre2">^(?:7|8)$</field>
+    <description>High-severity GravityZone event on $(bitdefender.host) ($(bitdefender.module)): $(category).</description>
+  </rule>
+
+  <rule id="231909" level="10">
+    <if_sid>231900</if_sid>
+    <field name="severity" type="pcre2">^(?:9|10)$</field>
+    <description>Very-high-severity GravityZone event on $(bitdefender.host) ($(bitdefender.module)): $(category).</description>
+  </rule>
+
+</group>

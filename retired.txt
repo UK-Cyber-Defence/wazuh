@@ -42,3 +42,5 @@ etc/rules/deerstealer_rules.xml.bak
 
 # 2026-12-05: its duplicate CEF parent decoder stopped the Maltrail fields being decoded; merged into CEF_decoders.xml
 etc/decoders/maltrail_decoders.xml
+# 2026-12-05: one level-3 rule for all Duo authentications; replaced by 231700-duo.xml
+etc/rules/200930-duo.xml

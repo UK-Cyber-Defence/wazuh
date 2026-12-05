@@ -1,0 +1,83 @@
+<!--
+  UK Cyber Defence, 2026-12-05 (UTC): Cisco Umbrella DNS and proxy logs collected from the Umbrella S3 bucket by
+  Wazuh's AWS module (<bucket type="cisco_umbrella">). The module adds "source": "cisco_umbrella" and names the
+  CSV columns as in wodles/aws/buckets_s3/umbrella.py. ID range 231800-231899. Stock Wazuh has no Umbrella rules.
+-->
+<group name="umbrella,dns,">
+
+  <rule id="231800" level="0">
+    <if_sid>80200</if_sid>
+    <field name="aws.source">^cisco_umbrella$</field>
+    <description>Cisco Umbrella events grouped.</description>
+  </rule>
+
+  <rule id="231801" level="4">
+    <if_sid>231800</if_sid>
+    <field name="aws.action" type="pcre2">(?i)^blocked$</field>
+    <field name="aws.domain" type="pcre2">.</field>
+    <description>Umbrella blocked a DNS request for $(aws.domain) from $(aws.most_granular_identity) ($(aws.blocked_categories)).</description>
+    <group>umbrella_blocked,</group>
+  </rule>
+
+  <rule id="231802" level="10">
+    <if_sid>231800</if_sid>
+    <field name="aws.action" type="pcre2">(?i)^blocked$</field>
+    <field name="aws.blocked_categories" type="pcre2">(?i)Malware|Phishing|Command and Control|Cryptomining|DNS Tunneling|Potentially Harmful|Dynamic DNS</field>
+    <description>Umbrella blocked $(aws.domain) for $(aws.most_granular_identity): $(aws.blocked_categories).</description>
+    <mitre>
+      <id>T1071.004</id>
+      <id>T1566</id>
+    </mitre>
+    <group>umbrella_blocked,attack,</group>
+  </rule>
+
+  <rule id="231803" level="7">
+    <if_sid>231800</if_sid>
+    <field name="aws.action" type="pcre2">(?i)^allowed$</field>
+    <field name="aws.categories" type="pcre2">(?i)Newly Seen Domains|Dynamic DNS|Potentially Harmful</field>
+    <description>Umbrella allowed a request for $(aws.domain) from $(aws.most_granular_identity) in a risky category: $(aws.categories).</description>
+    <mitre>
+      <id>T1071.004</id>
+    </mitre>
+  </rule>
+
+  <rule id="231804" level="10" frequency="20" timeframe="300">
+    <if_matched_group>umbrella_blocked</if_matched_group>
+    <same_field>aws.most_granular_identity</same_field>
+    <description>Umbrella blocked 20 or more requests from $(aws.most_granular_identity) within five minutes (possible infection or tunnelling).</description>
+    <mitre>
+      <id>T1071.004</id>
+    </mitre>
+    <group>attack,</group>
+  </rule>
+
+  <!-- Secure web gateway (proxy) logs -->
+  <rule id="231810" level="12">
+    <if_sid>231800</if_sid>
+    <field name="aws.amp_disposition" type="pcre2">(?i)^malicious$</field>
+    <description>Umbrella: malicious file ($(aws.amp_malware_name)) from $(aws.url) for $(aws.identities).</description>
+    <mitre>
+      <id>T1204</id>
+      <id>T1105</id>
+    </mitre>
+    <group>malware,</group>
+  </rule>
+
+  <rule id="231811" level="12">
+    <if_sid>231800</if_sid>
+    <field name="aws.av_detections" type="pcre2">\w</field>
+    <description>Umbrella antivirus detection ($(aws.av_detections)) in $(aws.url) for $(aws.identities).</description>
+    <mitre>
+      <id>T1105</id>
+    </mitre>
+    <group>malware,</group>
+  </rule>
+
+  <rule id="231812" level="5">
+    <if_sid>231800</if_sid>
+    <field name="aws.verdict" type="pcre2">(?i)^blocked$</field>
+    <description>Umbrella proxy blocked $(aws.url) for $(aws.identities) ($(aws.blocked_categories)).</description>
+    <group>umbrella_blocked,</group>
+  </rule>
+
+</group>
