@@ -1,0 +1,150 @@
+<!--
+  UK Cyber Defence, 2026-12-05 (UTC): Slack Enterprise Grid audit log. ID range 234100-234199.
+
+  Entries come from Slack's Audit Logs API, written one JSON object per line by tools/collectors/slack_audit_logs.py,
+  which adds "slack_log": "audit", and are decoded by Wazuh's JSON decoder. Keys used: action (a Wazuh static field,
+  matched with <action>), actor.user.email, entity.user.email, entity.app.name, entity.type,
+  context.ip_address and details. Action names are Slack's own, from its audit log action reference.
+-->
+<group name="slack,saas,">
+
+  <rule id="234100" level="0">
+    <decoded_as>json</decoded_as>
+    <field name="slack_log">^audit$</field>
+    <description>Slack audit log grouped.</description>
+  </rule>
+
+  <!-- ======================================================= Authentication -->
+  <rule id="234110" level="5">
+    <if_sid>234100</if_sid>
+    <action type="pcre2">^user_login_failed$</action>
+    <description>Slack: sign-in failed for $(actor.user.email) from $(context.ip_address).</description>
+    <mitre>
+      <id>T1110</id>
+    </mitre>
+    <group>authentication_failed,</group>
+  </rule>
+
+  <rule id="234111" level="10" frequency="8" timeframe="120">
+    <if_matched_sid>234110</if_matched_sid>
+    <same_field>context.ip_address</same_field>
+    <description>Slack: eight or more failed sign-ins from $(context.ip_address) within two minutes (password guessing or spraying).</description>
+    <mitre>
+      <id>T1110.003</id>
+    </mitre>
+    <group>authentication_failures,</group>
+  </rule>
+
+  <rule id="234112" level="10" frequency="5" timeframe="300">
+    <if_matched_sid>234110</if_matched_sid>
+    <same_field>actor.user.email</same_field>
+    <description>Slack: five or more failed sign-ins for $(actor.user.email) within five minutes.</description>
+    <mitre>
+      <id>T1110.001</id>
+    </mitre>
+    <group>authentication_failures,</group>
+  </rule>
+
+  <rule id="234113" level="10">
+    <if_sid>234100</if_sid>
+    <action type="pcre2">^anomaly$</action>
+    <description>Slack anomaly for $(actor.user.email) from $(context.ip_address): $(details.reason)</description>
+    <mitre>
+      <id>T1078</id>
+    </mitre>
+  </rule>
+
+  <rule id="234114" level="3">
+    <if_sid>234100</if_sid>
+    <action type="pcre2">^user_login$</action>
+    <description>Slack: $(actor.user.email) signed in from $(context.ip_address).</description>
+    <group>authentication_success,</group>
+  </rule>
+
+  <!-- ===================================================== Administration -->
+  <rule id="234120" level="10">
+    <if_sid>234100</if_sid>
+    <action type="pcre2">^(?:role_change_to_admin|role_change_to_owner|primary_owner_changed|role_assigned|custom_role_assigned)$</action>
+    <description>Slack: $(actor.user.email) gave $(entity.user.email) an admin or owner role ($(action)).</description>
+    <mitre>
+      <id>T1098</id>
+    </mitre>
+  </rule>
+
+  <rule id="234121" level="10">
+    <if_sid>234100</if_sid>
+    <action type="pcre2">^pref_\w*(?:sso|saml|two_factor|2fa|mfa|session_duration|ip_allowlist|allowlist|idp)\w*$</action>
+    <description>Slack: $(actor.user.email) changed sign-in or session settings: $(action)</description>
+    <mitre>
+      <id>T1556</id>
+    </mitre>
+  </rule>
+
+  <rule id="234122" level="10">
+    <if_sid>234100</if_sid>
+    <action type="pcre2">^(?:manual_export_started|scheduled_export_started|manual_user_export_started|corporate_exports_approved|corporate_exports_enabled|audit_logs_exported|ekm_\w+|legal_hold_policy_(?:released|deleted))$</action>
+    <description>Slack: $(actor.user.email) $(action).</description>
+    <mitre>
+      <id>T1530</id>
+    </mitre>
+  </rule>
+
+  <rule id="234123" level="8">
+    <if_sid>234100</if_sid>
+    <action type="pcre2">^(?:app_installed|app_approved|app_scopes_expanded|app_resources_added|org_app_workspace_added|bot_token_upgraded|app_token_preserved)$</action>
+    <description>Slack: $(actor.user.email) $(action) $(entity.app.name).</description>
+    <mitre>
+      <id>T1528</id>
+    </mitre>
+  </rule>
+
+  <rule id="234124" level="12">
+    <if_sid>234100</if_sid>
+    <action type="pcre2">^file_malicious_content_detected$</action>
+    <description>Slack detected malicious content in a file shared by $(actor.user.email).</description>
+    <mitre>
+      <id>T1204.002</id>
+    </mitre>
+  </rule>
+
+  <rule id="234125" level="5">
+    <if_sid>234100</if_sid>
+    <action type="pcre2">^(?:file_public_link_created|private_channel_converted_to_public|public_channel_archive|channel_moved|shared_channel_invite_sent|connect_dm_invite_generated)$</action>
+    <description>Slack: $(actor.user.email) $(action).</description>
+    <mitre>
+      <id>T1567</id>
+    </mitre>
+  </rule>
+
+  <rule id="234126" level="5">
+    <if_sid>234100</if_sid>
+    <action type="pcre2">^(?:user_deactivated|user_session_reset_by_admin|bulk_session_reset_by_admin|user_email_updated|guest_created|user_reactivated)$</action>
+    <description>Slack: $(actor.user.email) $(action) $(entity.user.email).</description>
+    <mitre>
+      <id>T1098</id>
+    </mitre>
+  </rule>
+
+  <!-- ===================================================== File downloads -->
+  <rule id="234130" level="2">
+    <if_sid>234100</if_sid>
+    <action type="pcre2">^file_downloaded$</action>
+    <description>Slack: $(actor.user.email) downloaded a file.</description>
+  </rule>
+
+  <rule id="234131" level="10" frequency="100" timeframe="600">
+    <if_matched_sid>234130</if_matched_sid>
+    <same_field>actor.user.email</same_field>
+    <description>Slack: $(actor.user.email) downloaded a hundred or more files within ten minutes (bulk download).</description>
+    <mitre>
+      <id>T1530</id>
+    </mitre>
+  </rule>
+
+  <rule id="234139" level="3">
+    <if_sid>234100</if_sid>
+    <action negate="yes" type="pcre2">^file_downloaded$</action>
+    <description>Slack: $(actor.user.email) $(action) $(entity.type).</description>
+  </rule>
+
+</group>
