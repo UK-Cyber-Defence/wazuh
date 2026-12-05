@@ -1,0 +1,112 @@
+<!--
+  UK Cyber Defence, 2026-12-05 (UTC): Traefik access log. ID range 234600-234699.
+
+  Traefik writes its access log as JSON when accessLog.format is "json" (one object per line), decoded by Wazuh's
+  JSON decoder. Keys used: ClientHost, RequestHost, RequestMethod, RequestPath, DownstreamStatus, RouterName and,
+  when accessLog.fields.headers keeps it, request_User-Agent. Traefik's default common log format is read by Wazuh's
+  stock web access log rules instead.
+
+  The attack pattern rule looks for SQL injection, path traversal, Log4Shell, script injection, command injection
+  and requests for well-known sensitive files (.env, .git, wp-config.php and so on) in the request path. A match with
+  a 2xx response may mean the attack worked and is raised higher than one the server refused.
+-->
+<group name="traefik,web,accesslog,">
+
+  <rule id="234600" level="0">
+    <decoded_as>json</decoded_as>
+    <field name="ClientHost">\.+</field>
+    <field name="DownstreamStatus">^\d+$</field>
+    <field name="RequestPath">\.+</field>
+    <description>Traefik access log grouped.</description>
+  </rule>
+
+  <rule id="234610" level="10">
+    <if_sid>234600</if_sid>
+    <field name="RequestPath" type="pcre2">(?i)union(?:\s|%20|\+|/\*\*/)+(?:all(?:\s|%20|\+)+)?select|(?:'|%27)(?:\s|%20|\+)*or(?:\s|%20|\+)+(?:'|%27)?\d+(?:'|%27)?(?:\s|%20|\+)*(?:=|%3d)|\b(?:sleep|benchmark|pg_sleep)(?:\(|%28)|information_schema|(?:\.\.|%2e%2e|%252e%252e)(?:/|%2f|\\|%5c)|/etc/(?:passwd|shadow)|\$\{jndi:|%24%7bjndi|\$\{(?:\$\{|lower:|env:)|(?:\x3c|%3c)script|javascript:|on(?:error|load)(?:=|%3d)|(?:;|%3b|\||%7c)(?:\s|%20)*(?:cat|wget|curl|id|uname|bash|sh)(?:\s|%20|$)|\$\((?:\w|%)|%24%28|/\.env(?:$|\?|\.)|/\.git/|/wp-config\.php|/\.aws/|/id_rsa|/server-status|/actuator/(?:env|heapdump)|/vendor/phpunit/|/cgi-bin/.*(?:\.\.|%2e)|/boaform/|/HNAP1|/shell\?|/\.well-known/.*\.php</field>
+    <field name="DownstreamStatus" type="pcre2">^2\d\d$</field>
+    <description>Traefik: attack pattern from $(ClientHost) answered with $(DownstreamStatus): $(RequestHost) $(RequestPath)</description>
+    <mitre>
+      <id>T1190</id>
+    </mitre>
+    <group>attack,web_attack,</group>
+  </rule>
+
+  <rule id="234611" level="6">
+    <if_sid>234600</if_sid>
+    <field name="RequestPath" type="pcre2">(?i)union(?:\s|%20|\+|/\*\*/)+(?:all(?:\s|%20|\+)+)?select|(?:'|%27)(?:\s|%20|\+)*or(?:\s|%20|\+)+(?:'|%27)?\d+(?:'|%27)?(?:\s|%20|\+)*(?:=|%3d)|\b(?:sleep|benchmark|pg_sleep)(?:\(|%28)|information_schema|(?:\.\.|%2e%2e|%252e%252e)(?:/|%2f|\\|%5c)|/etc/(?:passwd|shadow)|\$\{jndi:|%24%7bjndi|\$\{(?:\$\{|lower:|env:)|(?:\x3c|%3c)script|javascript:|on(?:error|load)(?:=|%3d)|(?:;|%3b|\||%7c)(?:\s|%20)*(?:cat|wget|curl|id|uname|bash|sh)(?:\s|%20|$)|\$\((?:\w|%)|%24%28|/\.env(?:$|\?|\.)|/\.git/|/wp-config\.php|/\.aws/|/id_rsa|/server-status|/actuator/(?:env|heapdump)|/vendor/phpunit/|/cgi-bin/.*(?:\.\.|%2e)|/boaform/|/HNAP1|/shell\?|/\.well-known/.*\.php</field>
+    <description>Traefik: attack pattern from $(ClientHost), refused with $(DownstreamStatus): $(RequestHost) $(RequestPath)</description>
+    <mitre>
+      <id>T1190</id>
+    </mitre>
+    <group>attack,web_attack,</group>
+  </rule>
+
+  <rule id="234612" level="10" frequency="10" timeframe="120">
+    <if_matched_sid>234611</if_matched_sid>
+    <same_field>ClientHost</same_field>
+    <description>Traefik: ten or more attack requests from $(ClientHost) within two minutes.</description>
+    <mitre>
+      <id>T1190</id>
+    </mitre>
+  </rule>
+
+  <rule id="234613" level="6">
+    <if_sid>234600</if_sid>
+    <field name="request_User-Agent" type="pcre2">(?i)sqlmap|nikto|nuclei|masscan|zgrab|gobuster|dirbuster|feroxbuster|ffuf|wpscan|nmap|acunetix|netsparker|qualys|openvas|wfuzz|httpx|python-requests/[\d.]+$|go-http-client|libwww-perl|curl/[\d.]+$</field>
+    <description>Traefik: request from a scanning tool at $(ClientHost): $(request_User-Agent)</description>
+    <mitre>
+      <id>T1595.002</id>
+    </mitre>
+  </rule>
+
+  <rule id="234620" level="4">
+    <if_sid>234600</if_sid>
+    <field name="DownstreamStatus">^401$</field>
+    <description>Traefik: authentication refused for $(ClientHost) at $(RequestHost) $(RequestPath).</description>
+    <mitre>
+      <id>T1110</id>
+    </mitre>
+    <group>authentication_failed,</group>
+  </rule>
+
+  <rule id="234621" level="10" frequency="10" timeframe="120">
+    <if_matched_sid>234620</if_matched_sid>
+    <same_field>ClientHost</same_field>
+    <description>Traefik: ten or more refused authentications from $(ClientHost) within two minutes.</description>
+    <mitre>
+      <id>T1110</id>
+    </mitre>
+    <group>authentication_failures,</group>
+  </rule>
+
+  <rule id="234622" level="1">
+    <if_sid>234600</if_sid>
+    <field name="DownstreamStatus">^404$</field>
+    <description>Traefik: not found for $(ClientHost): $(RequestPath)</description>
+  </rule>
+
+  <rule id="234623" level="10" frequency="40" timeframe="120">
+    <if_matched_sid>234622</if_matched_sid>
+    <same_field>ClientHost</same_field>
+    <description>Traefik: forty or more not-found responses to $(ClientHost) within two minutes (content discovery or scanning).</description>
+    <mitre>
+      <id>T1595.003</id>
+    </mitre>
+  </rule>
+
+  <rule id="234624" level="1">
+    <if_sid>234600</if_sid>
+    <field name="DownstreamStatus" type="pcre2">^5\d\d$</field>
+    <description>Traefik: server error $(DownstreamStatus) for $(RequestHost) $(RequestPath)</description>
+  </rule>
+
+  <rule id="234625" level="8" frequency="30" timeframe="120">
+    <if_matched_sid>234624</if_matched_sid>
+    <same_field>RequestHost</same_field>
+    <description>Traefik: thirty or more server errors for $(RequestHost) within two minutes.</description>
+    <mitre>
+      <id>T1499</id>
+    </mitre>
+  </rule>
+
+</group>

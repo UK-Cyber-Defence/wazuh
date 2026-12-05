@@ -1,0 +1,71 @@
+<!--
+  UK Cyber Defence, 2026-12-05 (UTC): Akamai App and API Protector (Kona Site Defender) security events from the SIEM
+  API. ID range 234800-234899.
+
+  Events are written one JSON object per line by tools/collectors/akamai_siem.py, which decodes Akamai's attack
+  fields and adds readable copies: akamai_log ("siem"), ak_client_ip, ak_host, ak_method, ak_path, ak_status,
+  ak_country, ak_applied_action (deny, alert, monitor, tarpit, slow and custom deny actions), ak_rules, ak_messages,
+  ak_tags (such as ASE/WEB_ATTACK/SQLI or AKAMAI/BOT/...) and ak_actions.
+-->
+<group name="akamai,waf,web,">
+
+  <rule id="234800" level="0">
+    <decoded_as>json</decoded_as>
+    <field name="akamai_log">^siem$</field>
+    <description>Akamai security events grouped.</description>
+  </rule>
+
+  <rule id="234810" level="10">
+    <if_sid>234800</if_sid>
+    <field name="ak_applied_action" type="pcre2">(?i)^(?:alert|monitor|none)$</field>
+    <field name="ak_tags" type="pcre2">(?i)WEB_ATTACK|/SQLI|/XSS|/CMDI|/LFI|/RFI|/PHPI|/WAT|/PROTOCOL|/CVE|/OUTBOUND|ADAPTIVE</field>
+    <description>Akamai: web attack from $(ak_client_ip) ($(ak_country)) was only alerted, not blocked: $(ak_messages) at $(ak_host)$(ak_path), status $(ak_status)</description>
+    <mitre>
+      <id>T1190</id>
+    </mitre>
+    <group>attack,web_attack,</group>
+  </rule>
+
+  <rule id="234811" level="5">
+    <if_sid>234800</if_sid>
+    <field name="ak_tags" type="pcre2">(?i)WEB_ATTACK|/SQLI|/XSS|/CMDI|/LFI|/RFI|/PHPI|/WAT|/PROTOCOL|/CVE|/OUTBOUND|ADAPTIVE</field>
+    <description>Akamai blocked a web attack from $(ak_client_ip) ($(ak_country)) with $(ak_applied_action): $(ak_messages) at $(ak_host)$(ak_path)</description>
+    <mitre>
+      <id>T1190</id>
+    </mitre>
+    <group>attack,web_attack,</group>
+  </rule>
+
+  <rule id="234812" level="10" frequency="20" timeframe="120">
+    <if_matched_sid>234811</if_matched_sid>
+    <same_field>ak_client_ip</same_field>
+    <description>Akamai blocked twenty or more web attacks from $(ak_client_ip) within two minutes.</description>
+    <mitre>
+      <id>T1190</id>
+    </mitre>
+  </rule>
+
+  <rule id="234813" level="6">
+    <if_sid>234800</if_sid>
+    <field name="ak_tags" type="pcre2">(?i)/DOS|RATE|/SLOW_POST|/URL_PROTECTION</field>
+    <description>Akamai rate control or denial-of-service protection triggered by $(ak_client_ip) at $(ak_host)$(ak_path): $(ak_applied_action)</description>
+    <mitre>
+      <id>T1498</id>
+    </mitre>
+  </rule>
+
+  <rule id="234814" level="4">
+    <if_sid>234800</if_sid>
+    <field name="ak_tags" type="pcre2">(?i)/BOT/</field>
+    <description>Akamai bot detection: $(ak_client_ip) at $(ak_host)$(ak_path), $(ak_applied_action) ($(ak_messages)).</description>
+    <mitre>
+      <id>T1595</id>
+    </mitre>
+  </rule>
+
+  <rule id="234819" level="3">
+    <if_sid>234800</if_sid>
+    <description>Akamai security event: $(ak_applied_action) for $(ak_client_ip) at $(ak_host)$(ak_path): $(ak_messages)</description>
+  </rule>
+
+</group>

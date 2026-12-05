@@ -1,0 +1,41 @@
+<!--
+  UK Cyber Defence, 2026-12-05 (UTC): SpamAssassin spamd log. Rules: rules/235000-spamassassin.xml.
+
+    spamd[1234]: spamd: result: Y 15 - BAYES_99,URIBL_PH_SURBL scantime=0.5,size=1234,user=amavis,uid=110,
+    required_score=5.0,rhost=localhost,raddr=127.0.0.1,rport=40000,mid=<id@example.com>,autolearn=spam
+    spamd[1234]: spamd: unauthorized connection from host.example [203.0.113.5]:40000 to port 783, fd 5
+-->
+<decoder name="spamassassin">
+  <program_name>^spamd$</program_name>
+</decoder>
+
+<decoder name="spamassassin-fields">
+  <parent>spamassassin</parent>
+  <regex type="pcre2">spamd: result: ([YN.]) (-?\d+) - (\S*) </regex>
+  <order>spamassassin.spam, spamassassin.score, spamassassin.tests</order>
+</decoder>
+<decoder name="spamassassin-fields">
+  <parent>spamassassin</parent>
+  <regex type="pcre2">spamd: result: .*?\buser=([^,]+),</regex>
+  <order>spamassassin.user</order>
+</decoder>
+<decoder name="spamassassin-fields">
+  <parent>spamassassin</parent>
+  <regex type="pcre2">spamd: result: .*?\brequired_score=([-\d.]+),</regex>
+  <order>spamassassin.required</order>
+</decoder>
+<decoder name="spamassassin-fields">
+  <parent>spamassassin</parent>
+  <regex type="pcre2">spamd: result: .*?\bmid=\x3c([^\x3e]*)\x3e</regex>
+  <order>spamassassin.mid</order>
+</decoder>
+<decoder name="spamassassin-fields">
+  <parent>spamassassin</parent>
+  <regex type="pcre2">(?:unauthori[sz]ed connection|connection) from \S* \[([0-9A-Fa-f.:]+)\]</regex>
+  <order>srcip</order>
+</decoder>
+<decoder name="spamassassin-fields">
+  <parent>spamassassin</parent>
+  <regex type="pcre2">spamd: (unauthori[sz]ed connection|server killed by \w+|server successfully spawned|still running as root|cannot \w+|error\w*)</regex>
+  <order>spamassassin.event</order>
+</decoder>

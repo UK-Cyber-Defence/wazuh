@@ -1,0 +1,97 @@
+<!--
+  UK Cyber Defence, 2026-12-05 (UTC): Rspamd spam filter, decoded by decoders/00-rspamd_decoders.xml. ID range
+  234900-234999.
+
+  Rspamd's actions are its own: no action, greylist, add header, rewrite subject, soft reject and reject. Symbols
+  named here are Rspamd's and its common modules': CLAM_VIRUS and similar antivirus symbols, PHISHING and PHISHED_*,
+  MIME_BAD_EXTENSION, MIME_DOUBLE_BAD_EXTENSION and OLETOOLS. Spam rejected from outside is routine and kept below the
+  alert level; the rules look for malware, phishing, dangerous attachments, spam sent by an authenticated local user
+  (a sign of a compromised mailbox) and attacks on the controller.
+-->
+<group name="rspamd,mail,">
+
+  <rule id="234900" level="0">
+    <decoded_as>rspamd</decoded_as>
+    <description>Rspamd log grouped.</description>
+  </rule>
+
+  <rule id="234901" level="0">
+    <decoded_as>rspamd-syslog</decoded_as>
+    <description>Rspamd log (syslog) grouped.</description>
+  </rule>
+
+  <rule id="234910" level="10">
+    <if_sid>234900, 234901</if_sid>
+    <field name="rspamd.symbols" type="pcre2">\b(?:CLAM_VIRUS|AV_VIRUS|SANE_VIRUS|ICAP_VIRUS|KAS_VIRUS|AVAST_VIRUS|FPROT_VIRUS|SOPHOS_VIRUS|DRWEB_VIRUS|ESET_VIRUS|VIRUS_FOUND|AV_VERDICT_VIRUS)\b</field>
+    <description>Rspamd: malware in mail from $(rspamd.from) ($(srcip)) to $(rspamd.rcpts), $(rspamd.action).</description>
+    <mitre>
+      <id>T1566.001</id>
+    </mitre>
+    <group>malware,</group>
+  </rule>
+
+  <rule id="234911" level="12">
+    <if_sid>234900, 234901</if_sid>
+    <field name="rspamd.user">\.+</field>
+    <field name="rspamd.action" type="pcre2">^(?:reject|soft reject|rewrite subject|add header)$</field>
+    <description>Rspamd: authenticated user $(rspamd.user) sent mail scored as spam ($(rspamd.score)/$(rspamd.required), $(rspamd.action)) from $(srcip); the mailbox may be compromised.</description>
+    <mitre>
+      <id>T1078</id>
+    </mitre>
+    <group>rspamd_outbound_spam,</group>
+  </rule>
+
+  <rule id="234912" level="13" frequency="10" timeframe="600">
+    <if_matched_sid>234911</if_matched_sid>
+    <same_field>rspamd.user</same_field>
+    <description>Rspamd: authenticated user $(rspamd.user) sent ten or more spam messages within ten minutes.</description>
+    <mitre>
+      <id>T1078</id>
+    </mitre>
+  </rule>
+
+  <rule id="234913" level="8">
+    <if_sid>234900, 234901</if_sid>
+    <field name="rspamd.symbols" type="pcre2">\b(?:PHISHING|PHISHED_\w+|PHISHED)\b</field>
+    <description>Rspamd: phishing link in mail from $(rspamd.from) ($(srcip)) to $(rspamd.rcpts), $(rspamd.action).</description>
+    <mitre>
+      <id>T1566.002</id>
+    </mitre>
+  </rule>
+
+  <rule id="234914" level="8">
+    <if_sid>234900, 234901</if_sid>
+    <field name="rspamd.symbols" type="pcre2">\b(?:MIME_DOUBLE_BAD_EXTENSION|MIME_BAD_EXTENSION|MIME_ARCHIVE_IN_ARCHIVE|OLETOOLS\w*|MIME_BAD_UNICODE)\b</field>
+    <description>Rspamd: dangerous attachment in mail from $(rspamd.from) ($(srcip)) to $(rspamd.rcpts), $(rspamd.action).</description>
+    <mitre>
+      <id>T1566.001</id>
+    </mitre>
+  </rule>
+
+  <rule id="234915" level="8">
+    <if_sid>234900, 234901</if_sid>
+    <field name="rspamd.controller" type="pcre2">(?i)incorrect|absent|wrong|invalid</field>
+    <description>Rspamd: controller password refused: $(rspamd.controller)</description>
+    <mitre>
+      <id>T1110</id>
+    </mitre>
+    <group>authentication_failed,</group>
+  </rule>
+
+  <rule id="234916" level="10" frequency="5" timeframe="300">
+    <if_matched_sid>234915</if_matched_sid>
+    <description>Rspamd: five or more controller password failures within five minutes.</description>
+    <mitre>
+      <id>T1110</id>
+    </mitre>
+    <group>authentication_failures,</group>
+  </rule>
+
+  <!-- Every other scan result: kept for search, not stored as an alert. -->
+  <rule id="234919" level="2">
+    <if_sid>234900, 234901</if_sid>
+    <field name="rspamd.action">\.+</field>
+    <description>Rspamd: $(rspamd.action) ($(rspamd.score)/$(rspamd.required)) for mail from $(rspamd.from) ($(srcip)).</description>
+  </rule>
+
+</group>

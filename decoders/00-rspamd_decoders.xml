@@ -1,0 +1,104 @@
+<!--
+  UK Cyber Defence, 2026-12-05 (UTC): Rspamd spam filter log. Rules: rules/234900-rspamd.xml.
+
+  Each scanned message produces one rspamd_task_write_log line, in Rspamd's default log format:
+    2026-12-05 10:00:00 #1234(normal) <a1b2c3>; task; rspamd_task_write_log: id: <msg@example.com>,
+    qid: <4ABC123>, ip: 203.0.113.5, user: alice, from: <a@example.com>, (default: T (reject): [16.50/15.00]
+    [BAYES_SPAM(5.10){99.98%;},CLAM_VIRUS(15.00){Eicar-Test-Signature;}]), len: 1234, time: 120.5ms, ...
+    rcpts: <b@example.net>, mime_rcpts: <b@example.net>
+  "user:" appears only for mail submitted by an authenticated user, which is how outbound spam from a compromised
+  mailbox is told apart. Controller (web interface) password failures are logged by rspamd_controller_check_password.
+  Two parents: "rspamd" for lines read from /var/log/rspamd/rspamd.log, and "rspamd-syslog" for lines through syslog
+  or journald under the program name rspamd.
+-->
+<decoder name="rspamd">
+  <prematch type="pcre2">#\d+\((?:normal|controller|rspamd_proxy|main|hs_helper|fuzzy)\) </prematch>
+</decoder>
+
+<decoder name="rspamd-fields">
+  <parent>rspamd</parent>
+  <regex type="pcre2">#\d+\((\w+)\) </regex>
+  <order>rspamd.process</order>
+</decoder>
+<decoder name="rspamd-fields">
+  <parent>rspamd</parent>
+  <regex type="pcre2">rspamd_task_write_log: .*?\(default: [FTS] \(([a-z ]+)\): \[(-?[\d.]+)/(-?[\d.]+)\] \[(.*?)\]\)</regex>
+  <order>rspamd.action, rspamd.score, rspamd.required, rspamd.symbols</order>
+</decoder>
+<decoder name="rspamd-fields">
+  <parent>rspamd</parent>
+  <regex type="pcre2">rspamd_task_write_log: .*?\bip: ([0-9A-Fa-f.:]+),</regex>
+  <order>srcip</order>
+</decoder>
+<decoder name="rspamd-fields">
+  <parent>rspamd</parent>
+  <regex type="pcre2">rspamd_task_write_log: .*?\buser: ([^,]+),</regex>
+  <order>rspamd.user</order>
+</decoder>
+<decoder name="rspamd-fields">
+  <parent>rspamd</parent>
+  <regex type="pcre2">rspamd_task_write_log: .*?\bfrom: \x3c([^\x3e]*)\x3e</regex>
+  <order>rspamd.from</order>
+</decoder>
+<decoder name="rspamd-fields">
+  <parent>rspamd</parent>
+  <regex type="pcre2">rspamd_task_write_log: .*?\bqid: \x3c([^\x3e]*)\x3e</regex>
+  <order>rspamd.qid</order>
+</decoder>
+<decoder name="rspamd-fields">
+  <parent>rspamd</parent>
+  <regex type="pcre2">rspamd_task_write_log: .*?\brcpts: \x3c([^\x3e]*)\x3e</regex>
+  <order>rspamd.rcpts</order>
+</decoder>
+<decoder name="rspamd-fields">
+  <parent>rspamd</parent>
+  <regex type="pcre2">rspamd_controller_check_password: (.*?)\s*$</regex>
+  <order>rspamd.controller</order>
+</decoder>
+
+<decoder name="rspamd-syslog">
+  <program_name>^rspamd</program_name>
+  <prematch type="pcre2">#\d+\((?:normal|controller|rspamd_proxy|main|hs_helper|fuzzy)\) </prematch>
+</decoder>
+
+<decoder name="rspamd-syslog-fields">
+  <parent>rspamd-syslog</parent>
+  <regex type="pcre2">#\d+\((\w+)\) </regex>
+  <order>rspamd.process</order>
+</decoder>
+<decoder name="rspamd-syslog-fields">
+  <parent>rspamd-syslog</parent>
+  <regex type="pcre2">rspamd_task_write_log: .*?\(default: [FTS] \(([a-z ]+)\): \[(-?[\d.]+)/(-?[\d.]+)\] \[(.*?)\]\)</regex>
+  <order>rspamd.action, rspamd.score, rspamd.required, rspamd.symbols</order>
+</decoder>
+<decoder name="rspamd-syslog-fields">
+  <parent>rspamd-syslog</parent>
+  <regex type="pcre2">rspamd_task_write_log: .*?\bip: ([0-9A-Fa-f.:]+),</regex>
+  <order>srcip</order>
+</decoder>
+<decoder name="rspamd-syslog-fields">
+  <parent>rspamd-syslog</parent>
+  <regex type="pcre2">rspamd_task_write_log: .*?\buser: ([^,]+),</regex>
+  <order>rspamd.user</order>
+</decoder>
+<decoder name="rspamd-syslog-fields">
+  <parent>rspamd-syslog</parent>
+  <regex type="pcre2">rspamd_task_write_log: .*?\bfrom: \x3c([^\x3e]*)\x3e</regex>
+  <order>rspamd.from</order>
+</decoder>
+<decoder name="rspamd-syslog-fields">
+  <parent>rspamd-syslog</parent>
+  <regex type="pcre2">rspamd_task_write_log: .*?\bqid: \x3c([^\x3e]*)\x3e</regex>
+  <order>rspamd.qid</order>
+</decoder>
+<decoder name="rspamd-syslog-fields">
+  <parent>rspamd-syslog</parent>
+  <regex type="pcre2">rspamd_task_write_log: .*?\brcpts: \x3c([^\x3e]*)\x3e</regex>
+  <order>rspamd.rcpts</order>
+</decoder>
+<decoder name="rspamd-syslog-fields">
+  <parent>rspamd-syslog</parent>
+  <regex type="pcre2">rspamd_controller_check_password: (.*?)\s*$</regex>
+  <order>rspamd.controller</order>
+</decoder>
+
