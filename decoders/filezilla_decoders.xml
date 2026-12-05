@@ -1,0 +1,40 @@
+<!--
+  UK Cyber Defence import, 2026-12-04 (UTC): FileZilla Server.
+  Source: https://github.com/Halino/Wazuh-FileZilla at commit 47a949a6a6d7, files wazuh/rules/filezilla_rules.xml, wazuh/decoders/filezilla_decoders.xml.
+  Licence: MIT; the upstream licence and copyright notice are in licenses/Halino__Wazuh-FileZilla.txt.
+  Rule IDs renumbered 110200-110208 -> 220700-220708 in upstream order; references to stock or
+  existing rules are unchanged.
+  Change: prematch narrowed from "Session N " anywhere to the FileZilla Server form "[FTP Session N ".
+-->
+<!--
+  FileZilla Server FTP decoders for Wazuh.
+
+  FileZilla Server writes an FTP session log where each line carries a session
+  marker: "... Session N IP ..." (pre-login) or "... Session N IP user ..."
+  (post-login). This decoder is content-based: it prematches on the plain
+  "Session N " token, so log lines decode WITHOUT any syslog header.
+
+  IMPORTANT - timestamp handling:
+    Use the out_format shown in ossec-filezilla.conf.snippet. It adds a stable
+    `filezilla:` program prefix before FileZilla's ISO8601 timestamp, preventing
+    the syslog predecoder from consuming the timestamp incorrectly. The original
+    timestamp remains available in the event; changing FileZilla logging is not
+    required. Headerless legacy lines continue to match as well.
+
+  Fields extracted:
+    session      = FTP session number
+    srcip        = client IP (lazy \S+? so it does not swallow the optional user)
+    dstuser      = FTP user (only present after login)
+    ftp_message  = the FTP command / server reply that follows the bracket
+-->
+
+<decoder name="filezilla">
+  <prematch type="pcre2">\[(?:FTPS?|SFTP) Session \d+ </prematch>
+</decoder>
+<decoder name="filezilla">
+  <parent>filezilla</parent>
+  <!-- bracket is [FTP Session N IP] (pre-login) OR [FTP Session N IP user] (post-login):
+       (\S+?) lazy = srcip, optional group = dstuser -> matches BOTH forms. -->
+  <regex type="pcre2">Session (\d+) (\S+?)(?: (\S+))?\] (.+)$</regex>
+  <order>session,srcip,dstuser,ftp_message</order>
+</decoder>

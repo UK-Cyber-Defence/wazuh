@@ -1,0 +1,62 @@
+<!--
+  UK Cyber Defence import, 2026-12-04 (UTC): Aruba ClearPass (RADIUS accounting).
+  Source: https://github.com/SAMsploit1/wazuh-detections at commit 0783308d4f62, files clearpass/aruba_clearpass_rules.xml, clearpass/aruba_clearpass_decoders.xml.
+  Licence: MIT; the upstream licence and copyright notice are in licenses/SAMsploit1__wazuh-detections.txt.
+  Rule IDs renumbered 100100-100111 -> 220500-220505 in upstream order; references to stock or
+  existing rules are unchanged.
+-->
+<group name="aruba,clearpass,nac,radius,">
+
+  <!-- Base: one quiet parent so children can chain; level 0 = no alert noise -->
+  <rule id="220500" level="0">
+    <decoded_as>aruba-clearpass</decoded_as>
+    <description>ClearPass RADIUS accounting event.</description>
+  </rule>
+
+  <rule id="220501" level="3">
+    <if_sid>220500</if_sid>
+    <field name="acct_status_type" type="pcre2">^Start$</field>
+    <description>ClearPass: session started for $(user_name) ($(host_mac)) on $(called_station_id), IP $(ip_address).</description>
+    <group>nac_session,</group>
+  </rule>
+
+  <rule id="220502" level="3">
+    <if_sid>220500</if_sid>
+    <field name="acct_status_type" type="pcre2">^Stop$</field>
+    <description>ClearPass: session stopped for $(user_name) ($(host_mac)).</description>
+    <group>nac_session,</group>
+  </rule>
+
+  <rule id="220503" level="5">
+    <if_sid>220502</if_sid>
+    <field name="acct_terminate_cause" type="pcre2">^(Admin-Reset|Admin-Reboot|NAS-Error)$</field>
+    <description>ClearPass: session for $(user_name) ended abnormally ($(acct_terminate_cause)).</description>
+    <group>nac_session,</group>
+  </rule>
+
+  <!-- Detection: one MAC, two different identities inside 10 minutes.
+       Shared credentials, MAC spoofing, or a device re-registered to another user. -->
+  <rule id="220504" level="10" frequency="2" timeframe="600">
+    <if_matched_sid>220501</if_matched_sid>
+    <same_field>host_mac</same_field>
+    <different_field>user_name</different_field>
+    <description>ClearPass: MAC $(host_mac) authenticated as multiple users within 10 minutes (possible MAC spoofing or credential sharing).</description>
+    <mitre>
+      <id>T1078</id>
+    </mitre>
+    <group>nac_anomaly,</group>
+  </rule>
+
+  <!-- Detection: one identity, 3+ different devices inside 10 minutes. -->
+  <rule id="220505" level="10" frequency="3" timeframe="600">
+    <if_matched_sid>220501</if_matched_sid>
+    <same_field>user_name</same_field>
+    <different_field>host_mac</different_field>
+    <description>ClearPass: user $(user_name) active on 3+ different devices within 10 minutes (possible credential theft or sharing).</description>
+    <mitre>
+      <id>T1078</id>
+    </mitre>
+    <group>nac_anomaly,</group>
+  </rule>
+
+</group>

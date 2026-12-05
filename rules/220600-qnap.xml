@@ -1,0 +1,192 @@
+<!--
+  UK Cyber Defence import, 2026-12-04 (UTC): QNAP NAS (QuLog).
+  Source: https://github.com/Halino/Wazuh-QNAP at commit 7368008eccfd, files wazuh/rules/qnap_rules.xml, wazuh/decoders/qnap_decoders.xml.
+  Licence: MIT; the upstream licence and copyright notice are in licenses/Halino__Wazuh-QNAP.txt.
+  Rule IDs renumbered 110100-110118 -> 220600-220618 in upstream order; references to stock or
+  existing rules are unchanged.
+-->
+<!--
+  QNAP QuLog rules for Wazuh.
+  Rule IDs 110100-110118 (a dedicated block to avoid clashes with other rulesets).
+  Covers authentication, file operations, ransomware-style mass deletion, malware
+  detection, storage/SMART health and backups. MITRE ATT&CK mappings included.
+-->
+<group name="qnap,syslog,">
+
+  <!-- Grouping rule: any decoded QuLog message. -->
+  <rule id="220600" level="0">
+    <decoded_as>qnap-qulog</decoded_as>
+    <description>QNAP QuLog message.</description>
+    <group>qnap,</group>
+  </rule>
+
+  <!-- ===================== Authentication ===================== -->
+
+  <!-- Failed access / login. -->
+  <rule id="220601" level="6">
+    <if_sid>220600</if_sid>
+    <field name="qnap_action" type="pcre2">(?i)fail|denied|deny|invalid|unauthor|reject|block</field>
+    <description>QNAP: FAILED access - user $(dstuser) from $(srcip) via $(qnap_conntype).</description>
+    <group>qnap,authentication_failed,</group>
+    <mitre>
+      <id>T1078</id>
+    </mitre>
+  </rule>
+
+  <!-- Successful login. -->
+  <rule id="220602" level="3">
+    <if_sid>220600</if_sid>
+    <field name="qnap_action" type="pcre2">(?i)login success|logged in|sign.?in success|^\s*(login|connect)\s*$</field>
+    <description>QNAP: login OK - user $(dstuser) from $(srcip) via $(qnap_conntype) on $(qnap_resource).</description>
+    <group>qnap,authentication_success,</group>
+  </rule>
+
+  <!-- Brute force: repeated failures from the same source. -->
+  <rule id="220603" level="10" frequency="5" timeframe="120">
+    <if_matched_sid>220601</if_matched_sid>
+    <same_source_ip />
+    <description>QNAP: BRUTE FORCE from $(srcip).</description>
+    <group>qnap,authentication_failures,</group>
+    <mitre>
+      <id>T1110</id>
+    </mitre>
+  </rule>
+
+  <!-- ===================== File operations / ransomware ===================== -->
+
+  <!-- Single delete (audit). -->
+  <rule id="220604" level="3">
+    <if_sid>220600</if_sid>
+    <field name="qnap_action" type="pcre2">(?i)delete|remove|rmdir</field>
+    <description>QNAP: delete of '$(qnap_resource)' by $(dstuser)@$(srcip) via $(qnap_conntype).</description>
+    <group>qnap,</group>
+  </rule>
+
+  <!-- macOS Time Machine / backup-bundle housekeeping: silence to avoid false ransomware. -->
+  <rule id="220605" level="0">
+    <if_sid>220604</if_sid>
+    <field name="qnap_resource" type="pcre2">(?i)time_machine|\.sparsebundle|smbdelete|\.com\.apple\.timemachine|backupbundle|\.bands</field>
+    <description>QNAP: automatic Time Machine / macOS backup deletion (housekeeping) - silenced.</description>
+    <group>qnap,</group>
+  </rule>
+
+  <!-- Mass deletion from one source = possible ransomware / incident. -->
+  <rule id="220606" level="12" frequency="25" timeframe="60">
+    <if_matched_sid>220604</if_matched_sid>
+    <same_source_ip />
+    <description>QNAP: MASS DELETION by $(dstuser)@$(srcip) - possible ransomware / incident.</description>
+    <group>qnap,security,</group>
+    <mitre>
+      <id>T1486</id>
+    </mitre>
+  </rule>
+
+  <!-- NFS backend I/O is automatic and high-volume: silence, but keep a delete base
+       for the NFS mass-delete correlation below. -->
+  <!-- level 1 + no_log: keep it out of the alert stream, but a level-0 rule does NOT feed
+       an if_matched_sid correlation, so 110109 (NFS mass-delete) would never fire at level 0. -->
+  <rule id="220607" level="1">
+    <if_sid>220600</if_sid>
+    <field name="qnap_conntype" type="pcre2">(?i)nfs</field>
+    <field name="qnap_action" type="pcre2">(?i)delete|remove|rmdir</field>
+    <options>no_log</options>
+    <description>QNAP: automatic NFS delete (storage backend) - base for NFS mass-delete.</description>
+    <group>qnap,</group>
+  </rule>
+
+  <rule id="220608" level="0">
+    <if_sid>220600</if_sid>
+    <field name="qnap_conntype" type="pcre2">(?i)nfs</field>
+    <description>QNAP: automatic NFS I/O (storage backend) - silenced.</description>
+    <group>qnap,</group>
+  </rule>
+
+  <rule id="220609" level="12" frequency="100" timeframe="60">
+    <if_matched_sid>220607</if_matched_sid>
+    <same_source_ip />
+    <description>QNAP: MASS DELETION over NFS from $(srcip) - possible ransomware / incident.</description>
+    <group>qnap,security,</group>
+    <mitre>
+      <id>T1486</id>
+    </mitre>
+  </rule>
+
+  <!-- File access denied over a file-sharing protocol. -->
+  <rule id="220610" level="6">
+    <if_sid>220600</if_sid>
+    <field name="qnap_conntype" type="pcre2">(?i)samba|smb|cifs|afp|webdav</field>
+    <field name="qnap_action" type="pcre2">(?i)denied|no permission|forbidden|reject</field>
+    <description>QNAP: file access DENIED ($(qnap_conntype)) to '$(qnap_resource)' - $(dstuser)@$(srcip).</description>
+    <group>qnap,access_denied,</group>
+  </rule>
+
+  <!-- ===================== System / event log ===================== -->
+
+  <!-- Security-relevant event categories. -->
+  <rule id="220611" level="6">
+    <if_sid>220600</if_sid>
+    <field name="qnap_category" type="pcre2">(?i)secur|warn|error|firmware|certificate|malware|antivirus|abnormal|attack|intrusion</field>
+    <description>QNAP event [$(qnap_category)]: $(qnap_content)</description>
+    <group>qnap,</group>
+  </rule>
+
+  <!-- Hardware / storage / SMART problems. -->
+  <rule id="220612" level="7">
+    <if_sid>220600</if_sid>
+    <field name="qnap_content" type="pcre2">(?i)s\.m\.a\.r\.t|temperature is over|bad sector|disk.{0,12}(error|fail|abnormal|unhealthy|degrad)|volume.{0,12}(error|crash|inactive|degrad)|raid.{0,12}(degrad|rebuild|fail)|pool.{0,12}(error|fail)</field>
+    <description>QNAP HARDWARE/STORAGE [$(qnap_app)]: $(qnap_content)</description>
+    <group>qnap,</group>
+  </rule>
+
+  <!-- Malware detected by the QNAP antivirus / Malware Remover. -->
+  <rule id="220613" level="10">
+    <if_sid>220600</if_sid>
+    <field name="qnap_content" type="pcre2">(?i)infected|quarantin|trojan|(virus|threat|malware)e?s? (found|detect)|(found|detect)\w{0,3} \d+ (virus|threat|malware)|removed \d+ (virus|threat|malware)</field>
+    <description>QNAP MALWARE detected [$(qnap_app)]: $(qnap_content)</description>
+    <group>qnap,security,malware,</group>
+    <mitre>
+      <id>T1486</id>
+    </mitre>
+  </rule>
+
+  <!-- Backup / sync / snapshot / replication failure. -->
+  <rule id="220614" level="6">
+    <if_sid>220600</if_sid>
+    <field name="qnap_content" type="pcre2">(?i)(backup|sync|snapshot|replicat).{0,30}(fail|error|incomplete|abort|cannot)</field>
+    <description>QNAP BACKUP failed [$(qnap_app)]: $(qnap_content)</description>
+    <group>qnap,</group>
+  </rule>
+
+  <!-- Snapshot deleted (routine retention, but worth an audit trail). -->
+  <rule id="220615" level="3">
+    <if_sid>220600</if_sid>
+    <field name="qnap_app" type="pcre2">(?i)snapshot</field>
+    <field name="qnap_content" type="pcre2">(?i)delet|remov</field>
+    <description>QNAP snapshot removed [$(qnap_app)]: $(qnap_content) (routine retention; check if unexpected).</description>
+    <group>qnap,</group>
+  </rule>
+
+  <!-- Routine operational chatter: silence. -->
+  <rule id="220616" level="0">
+    <if_sid>220600</if_sid>
+    <field name="qnap_content" type="pcre2">(?i)(finished|completed|success|started|created|changed fan speed|is over .{0,3}.?c.{0,30}(normal|recover)|scanning\.?$|smart fan|stopped scanning|up to date|enabled|disabled)</field>
+    <description>QNAP routine [$(qnap_app)/$(qnap_category)]: $(qnap_content) - operational, silenced.</description>
+    <group>qnap,</group>
+  </rule>
+
+  <!-- SMART temperature transient (over threshold / returned to normal): dashboard only. -->
+  <rule id="220617" level="4">
+    <if_sid>220612</if_sid>
+    <field name="qnap_content" type="pcre2">(?i)temperature (is over|has returned to normal)|returned to normal level</field>
+    <description>QNAP SMART: disk temperature transient - $(qnap_content)</description>
+    <group>qnap,</group>
+  </rule>
+
+  <!-- Sustained overheating: many temperature events in one hour. -->
+  <rule id="220618" level="7" frequency="6" timeframe="3600">
+    <if_matched_sid>220617</if_matched_sid>
+    <description>QNAP SMART: SUSTAINED disk overheating (many temperature events in 1h) - check fans / disk.</description>
+    <group>qnap,</group>
+  </rule>
+
+</group>

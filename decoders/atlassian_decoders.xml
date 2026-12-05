@@ -1,0 +1,17 @@
+<!--
+  UK Cyber Defence import, 2026-12-04 (UTC): Atlassian Cloud (organisation audit log).
+  Source: https://github.com/kboykov/wazuh-atlassian at commit cb06a02cf90b, files ruleset/125-atlassian_rules.xml, ruleset/125-atlassian_decoders.xml.
+  Licence: MIT; the upstream licence and copyright notice are in licenses/kboykov__wazuh-atlassian.txt.
+  Rule IDs renumbered 125000-125092 -> 220900-220922 in upstream order; references to stock or
+  existing rules are unchanged.
+  Needs the upstream collector (integration/atlassian_events.py), which polls the Atlassian organisation audit API and writes JSON tagged "atl_integration":"atlassian".
+-->
+<!--
+  Atlassian Organizations "Events" API decoder
+  Consumes the flat atl_* JSON records emitted by
+  /var/ossec/integrations/atlassian_events.py
+-->
+<decoder name="atlassian-json">
+  <prematch>"atl_integration":"atlassian"</prematch>
+  <plugin_decoder>JSON_Decoder</plugin_decoder>
+</decoder>

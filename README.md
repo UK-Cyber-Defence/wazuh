@@ -1,12 +1,86 @@
 # Wazuh Rules — UK Cyber Defence
 
-Community-driven collection of custom [Wazuh](https://wazuh.com/) SIEM detection rules maintained by **UK Cyber Defence**.
+Custom [Wazuh](https://wazuh.com/) rules, decoders and CDB lists maintained by **UK Cyber Defence** and deployed on its production Wazuh cluster. They extend the stock Wazuh 4.14 ruleset with detections for further products, cloud services and threats, mapped to [MITRE ATT&CK](https://attack.mitre.org/) where it applies.
 
-## Overview
+This document starts with how to deploy the ruleset. [Rule Coverage](#rule-coverage) describes what the rules detect and where they came from, and [Repository Contents](#repository-contents) lists every file.
 
-This repository provides production-ready Wazuh rule files that extend the default Wazuh ruleset with focused detection capabilities. Each rule file targets a specific threat domain and is mapped to the [MITRE ATT&CK](https://attack.mitre.org/) framework.
+## Deployment
 
-The `rules/`, `decoders/` and `lists/` folders hold the production UK Cyber Defence ruleset. They were last synchronised from the live manager on **2026-11-30** and then cleaned, so deploying them brings the manager up to this clean state. Rules scoped to individual customers (agent labels, host names, user accounts or addresses) are kept in a separate private repository and deployed alongside this one. In public comments, customer and host names appear as `[customer]`, `[host]`, `[account]` and `[address]`. The ruleset contains no duplicate rule IDs, repeated rules, superseded files, or duplicated decoders and list entries. [`RULE_ID_COLLISIONS.md`](RULE_ID_COLLISIONS.md) records what was removed and why, and `tools/check-duplicates.py` checks that it stays that way. It also includes the rules published on the [Wazuh engineering blog](https://wazuh.com/blog/category/engineering/) between December 2024 and November 2026 that it did not already have (see [Wazuh Engineering Blog Rules](#wazuh-engineering-blog-rules)). A full inventory is in [Repository Contents](#repository-contents) below.
+### Quick Start
+
+On a Wazuh 4.x cluster, deploy in this order:
+
+1. Clone this repository (and, for UK Cyber Defence's own cluster, the private client repository `wazuh-private`) onto the master node.
+2. On **every** node, master and workers, declare the CDB lists the rules use. The cluster never copies `ossec.conf`, and a rule whose list is not declared is dropped.
+3. On the master only, deploy this repository without a restart, then the private repository, which restarts the manager once with the complete ruleset.
+
+```bash
+git clone https://github.com/UK-Cyber-Defence/wazuh.git
+sudo ./wazuh/tools/declare-lists.sh --no-restart lists seed-lists   # on the master and on each worker
+sudo ./wazuh/deploy.sh --dry-run                                     # optional: show what would change
+sudo ./wazuh/deploy.sh --no-restart                                  # master only
+sudo ./wazuh-private/deploy.sh                                       # master only; restarts the manager
+```
+
+Without the private repository, run `sudo ./wazuh/deploy.sh` on its own; it restarts the manager itself. If a list is not declared, `deploy.sh` stops before changing anything and prints the `declare-lists.sh` command to run. Several rule sets also need something on the endpoint or log source before they can fire; see [Prerequisites](#prerequisites).
+
+### What deploy.sh Does
+
+`deploy.sh` installs this repository onto a Wazuh manager. Run it on the cluster **master** node only; the master replicates `etc/rules`, `etc/decoders` and `etc/lists` to the workers. `--dry-run` shows what would change without changing anything. The script:
+
+1. Refuses to run unless it is root, Wazuh is installed, the node is not a cluster worker and the clone has no uncommitted changes (`--allow-dirty` overrides the last check).
+2. Rejects symlinks, special files, unsafe file names and non-XML files in `rules/` or `decoders/`.
+3. Backs up `etc/rules`, `etc/decoders` and `etc/lists` to `/var/ossec/backup/ruleset-deploy/` (root only, last 20 kept).
+4. Installs only the files that have changed, atomically, as `wazuh:wazuh` mode `0660` (the Wazuh default, which keeps API and dashboard rule editing working).
+5. Installs each list in `seed-lists/` only if it does not already exist on the manager. These are allowlists and feed-filled lists that each environment maintains, so the script never overwrites or removes them.
+6. Removes files it installed on a previous run that are no longer in the repository, and any file listed in `retired.txt` (the superseded and duplicate files removed from this repository). It never removes any other file, and it never removes a list that `ossec.conf` still declares.
+7. Runs `wazuh-analysisd -t`. It rolls back to the backup and stops on any error, or if the deployment causes a rule or list that was loading before to be dropped (warnings 1103 and 7616). Drops that were already present before the run are reported but do not stop it.
+8. Restarts `wazuh-manager` and checks it is active, rolling back if it does not come back. Use `--no-restart` to skip this step.
+
+Each run is logged with UTC timestamps to `/var/log/wazuh-ruleset-deploy.log`, and a lock stops two deployments overlapping.
+
+### Private Client Rules
+
+When the private client rules are deployed as well, deploy this repository first without a restart, then the private one, so the manager restarts once with the complete rule set:
+
+```bash
+sudo ./wazuh/deploy.sh --no-restart
+sudo ./wazuh-private/deploy.sh
+```
+
+### CDB Lists
+
+CDB lists are referenced from `ossec.conf` by path (for example `etc/lists/known-scanners`). The compiled `.cdb` files are built by `wazuh-analysisd` when the manager restarts, so they are deliberately not kept in this repository.
+
+`deploy.sh` installs list files but does not edit `ossec.conf`. `tools/declare-lists.sh` adds any missing `<list>` declarations to the `<ruleset>` block for lists in `lists/` or `seed-lists/`, tests the configuration (restoring `ossec.conf` if the test fails) and restarts the manager. The cluster never copies `ossec.conf`, so run it on **every** node, workers included.
+
+Declare new lists **before** deploying the rules that use them. A rule whose list is not declared is dropped, so `deploy.sh` checks the declarations before it changes anything: if a list the rules use is not declared, it stops and prints the command below. Declaring a list before its file arrives is harmless; `declare-lists.sh` reports such a list as not on the manager yet, and `deploy.sh` installs it:
+
+```bash
+sudo ./wazuh/tools/declare-lists.sh --dry-run lists seed-lists   # show what would be added
+sudo ./wazuh/tools/declare-lists.sh --no-restart lists seed-lists   # on the master and on each worker
+sudo ./wazuh/deploy.sh                                                 # then deploy on the master
+```
+
+To retire a list, delete its `<list>` line from `ossec.conf` on every node and check the configuration with `wazuh-analysisd -t`. While a list is still declared, `deploy.sh` keeps its file on the manager and says so; once the declaration has gone, the next deployment removes the file.
+
+## Prerequisites
+
+- [Wazuh](https://wazuh.com/) 4.x or later
+- [Sysmon](https://learn.microsoft.com/en-us/sysinternals/downloads/sysmon) deployed on monitored endpoints (Windows, Linux, or macOS) for Sysmon-based rules
+- Office 365 and/or AWS integrations configured in Wazuh for the corresponding cloud rules
+- Google Workspace audit log ingestion via the Wazuh gcloud module or custom integration for Google Workspace rules
+- Microsoft Purview audit log ingestion via the Wazuh Office 365 module or syslog forwarding for Purview rules
+- Forcepoint syslog forwarding configured for Forcepoint rules
+- Proofpoint TAP API integration or syslog forwarding configured for Proofpoint rules
+- Sysmon for Linux, Suricata with the ThreatDefence ruleset, the SOCFortress YARA scan, Apache or Nginx access logs, the PingCastle active response and the Sysmon watchdog for the corresponding SOCFortress rules (see [`SOCFORTRESS_SYNC.md`](SOCFORTRESS_SYNC.md#what-each-import-needs))
+- The log sources and collectors listed in [`COMMUNITY_RULES.md`](COMMUNITY_RULES.md#what-each-technology-needs) for the UniFi, MikroTik, WatchGuard, Cisco Catalyst 1200, ClearPass, QNAP, FileZilla, 1Password, Atlassian, Proxmox, Cowrie and Linux CVE rules
+
+## Rule Coverage
+
+The `rules/`, `decoders/` and `lists/` folders hold the production UK Cyber Defence ruleset. They were last synchronised from the live manager on **2026-11-30** and then cleaned, so deploying them brings the manager up to this clean state. Rules scoped to individual customers (agent labels, host names, user accounts or addresses) are kept in a separate private repository and deployed alongside this one. In public comments, customer and host names appear as `[customer]`, `[host]`, `[account]` and `[address]`. The ruleset contains no duplicate rule IDs, repeated rules, superseded files, or duplicated decoders and list entries; [`RULE_ID_COLLISIONS.md`](RULE_ID_COLLISIONS.md) records what was removed and why, and `tools/check-duplicates.py` checks that it stays that way.
+
+Besides UK Cyber Defence's own detections, the ruleset includes the rules published on the [Wazuh engineering blog](https://wazuh.com/blog/category/engineering/) between December 2024 and November 2026 ([Wazuh Engineering Blog Rules](#wazuh-engineering-blog-rules)), the current [SOCFortress ruleset](#socfortress-rules), and rules for further products from community repositories ([Community Rules](#community-rules)).
 
 ### Forcepoint Rules
 
@@ -235,60 +309,27 @@ Each rule needs the log source or agent configuration its article describes. Rul
 
 Much of this ruleset began as the [SOCFortress ruleset](https://github.com/socfortress/Wazuh-Rules). It was compared rule by rule with the current SOCFortress repository on 2026-12-01, and the 792 rules that were missing have been imported. They comprise the Agentic AI Attacks detections (IDs 210000 to 213999, from [ThreatDefence agentic-attack-detections](https://github.com/ThreatDefence/agentic-attack-detections)), PingCastle findings (700400), Sysmon sensor health (200600, in `rules/sysmon_sensor_health_rules.xml`), ETW autologger tampering in the Sysmon Event 12 to 14 files, 59 PowerShell script-block detections (101400 to 101458), one Sysmon Event 1 rule (101283) and three Linux Sysmon noise rules (114139 to 114141). [`SOCFORTRESS_SYNC.md`](SOCFORTRESS_SYNC.md) records the comparison, what each rule needs on the endpoint or log source, the changes made on import, and four faults in existing rules that the testing found and fixed. The most significant is that the Linux Sysmon chain (114131) had never fired; Linux hosts running Sysmon for Linux will start to alert once this version is deployed.
 
-## Deployment
+### Community Rules
 
-`deploy.sh` installs this repository onto a Wazuh manager. Run it on the cluster **master** node only; the master replicates `etc/rules`, `etc/decoders` and `etc/lists` to the workers.
+On 2026-12-04, GitHub was searched for Wazuh rule repositories updated in the previous twelve months, looking for log sources that neither this ruleset nor the stock Wazuh ruleset covered. 233 rules from 13 permissively licensed repositories were imported, with IDs 220000 to 221307:
 
-```bash
-git clone https://github.com/UK-Cyber-Defence/wazuh.git
-sudo ./wazuh/deploy.sh --dry-run     # show what would change
-sudo ./wazuh/deploy.sh               # install, test and restart
-```
+| Technology | Rule file | Decoders |
+|---|---|---|
+| Ubiquiti UniFi (CEF export) | `rules/220000-unifi.xml` | `decoders/00-unifi_decoders.xml` |
+| MikroTik RouterOS | `rules/220100-mikrotik.xml` | `decoders/mikrotik_decoders.xml` |
+| WatchGuard Firebox | `rules/220200-watchguard.xml` | `decoders/watchguard_decoders.xml` |
+| Cisco Catalyst 1200 switches | `rules/220400-cisco_catalyst_1200.xml` | `decoders/cisco_catalyst_1200_decoders.xml` |
+| Aruba ClearPass | `rules/220500-aruba_clearpass.xml` | `decoders/aruba_clearpass_decoders.xml` |
+| QNAP NAS | `rules/220600-qnap.xml` | `decoders/qnap_decoders.xml` |
+| FileZilla Server | `rules/220700-filezilla.xml` | `decoders/filezilla_decoders.xml` |
+| 1Password | `rules/220800-onepassword.xml` | `decoders/onepassword_decoders.xml` |
+| Atlassian Cloud | `rules/220900-atlassian.xml` | `decoders/atlassian_decoders.xml` |
+| Proxmox VE and Backup Server | `rules/221000-proxmox.xml` | `decoders/proxmox_decoders.xml` |
+| Cowrie honeypot | `rules/221100-cowrie.xml` | stock `json` |
+| CVE-2026-43284 (Dirty Frag) | `rules/221200-dirty_frag.xml` | stock `auditd` |
+| CVE-2026-31431 (Copy Fail) | `rules/221300-copy_fail.xml` | stock `auditd` |
 
-The script:
-
-1. Refuses to run unless it is root, Wazuh is installed, the node is not a cluster worker and the clone has no uncommitted changes (`--allow-dirty` overrides the last check).
-2. Rejects symlinks, special files, unsafe file names and non-XML files in `rules/` or `decoders/`.
-3. Backs up `etc/rules`, `etc/decoders` and `etc/lists` to `/var/ossec/backup/ruleset-deploy/` (root only, last 20 kept).
-4. Installs only the files that have changed, atomically, as `wazuh:wazuh` mode `0660` (the Wazuh default, which keeps API and dashboard rule editing working).
-5. Installs each list in `seed-lists/` only if it does not already exist on the manager. These are allowlists and feed-filled lists that each environment maintains, so the script never overwrites or removes them.
-6. Removes files it installed on a previous run that are no longer in the repository, and any file listed in `retired.txt` (the superseded and duplicate files removed from this repository). It never removes any other file, and it never removes a list that `ossec.conf` still declares.
-7. Runs `wazuh-analysisd -t`. It rolls back to the backup and stops on any error, or if the deployment causes a rule or list that was loading before to be dropped (warnings 1103 and 7616). Drops that were already present before the run are reported but do not stop it.
-8. Restarts `wazuh-manager` and checks it is active, rolling back if it does not come back. Use `--no-restart` to skip this step.
-
-Each run is logged with UTC timestamps to `/var/log/wazuh-ruleset-deploy.log`, and a lock stops two deployments overlapping.
-
-When the private client rules are deployed as well, deploy this repository first without a restart, then the private one, so the manager restarts once with the complete rule set:
-
-```bash
-sudo ./wazuh/deploy.sh --no-restart
-sudo ./wazuh-private/deploy.sh
-```
-
-CDB lists are referenced from `ossec.conf` by path (for example `etc/lists/known-scanners`). The compiled `.cdb` files are built by `wazuh-analysisd` when the manager restarts, so they are deliberately not kept in this repository.
-
-`deploy.sh` installs list files but does not edit `ossec.conf`. `tools/declare-lists.sh` adds any missing `<list>` declarations to the `<ruleset>` block for lists in `lists/` or `seed-lists/`, tests the configuration (restoring `ossec.conf` if the test fails) and restarts the manager. The cluster never copies `ossec.conf`, so run it on **every** node, workers included.
-
-Declare new lists **before** deploying the rules that use them. A rule whose list is not declared is dropped, so `deploy.sh` checks the declarations before it changes anything: if a list the rules use is not declared, it stops and prints the command below. Declaring a list before its file arrives is harmless; `declare-lists.sh` reports such a list as not on the manager yet, and `deploy.sh` installs it:
-
-```bash
-sudo ./wazuh/tools/declare-lists.sh --dry-run lists seed-lists   # show what would be added
-sudo ./wazuh/tools/declare-lists.sh --no-restart lists seed-lists   # on the master and on each worker
-sudo ./wazuh/deploy.sh                                                 # then deploy on the master
-```
-
-To retire a list, delete its `<list>` line from `ossec.conf` on every node and check the configuration with `wazuh-analysisd -t`. While a list is still declared, `deploy.sh` keeps its file on the manager and says so; once the declaration has gone, the next deployment removes the file.
-
-## Prerequisites
-
-- [Wazuh](https://wazuh.com/) 4.x or later
-- [Sysmon](https://learn.microsoft.com/en-us/sysinternals/downloads/sysmon) deployed on monitored endpoints (Windows, Linux, or macOS) for Sysmon-based rules
-- Office 365 and/or AWS integrations configured in Wazuh for the corresponding cloud rules
-- Google Workspace audit log ingestion via the Wazuh gcloud module or custom integration for Google Workspace rules
-- Microsoft Purview audit log ingestion via the Wazuh Office 365 module or syslog forwarding for Purview rules
-- Forcepoint syslog forwarding configured for Forcepoint rules
-- Proofpoint TAP API integration or syslog forwarding configured for Proofpoint rules
-- Sysmon for Linux, Suricata with the ThreatDefence ruleset, the SOCFortress YARA scan, Apache or Nginx access logs, the PingCastle active response and the Sysmon watchdog for the corresponding SOCFortress rules (see [`SOCFORTRESS_SYNC.md`](SOCFORTRESS_SYNC.md#what-each-import-needs))
+[`COMMUNITY_RULES.md`](COMMUNITY_RULES.md) records how the search was done, what each technology needs, the corrections made to five of the sources, the candidates that were rejected and why, and the tests. Each imported file names its source and licence in its header, and the licences are in `licenses/`.
 
 ## Severity Levels
 
@@ -296,50 +337,23 @@ Rule levels across all files in `rules/`, using the standard Wazuh level meaning
 
 | Level | Meaning | Count |
 |-------|---------|-------|
-| 0 | Ignored / base rule | 69 |
-| 1 | None | 235 |
-| 2 | System low priority notification | 9 |
-| 3 | Successful or authorised event | 666 |
-| 4 | System low priority error | 19 |
-| 5 | User-generated error | 186 |
-| 6 | Low-relevance attack | 54 |
-| 7 | "Bad word" match | 221 |
-| 8 | First-time seen event | 178 |
-| 9 | Error from invalid source | 17 |
-| 10 | Multiple user-generated errors | 963 |
-| 11 | Integrity checking warning | 13 |
-| 12 | High-importance event | 580 |
+| 0 | Ignored / base rule | 78 |
+| 1 | None | 236 |
+| 2 | System low priority notification | 19 |
+| 3 | Successful or authorised event | 706 |
+| 4 | System low priority error | 30 |
+| 5 | User-generated error | 216 |
+| 6 | Low-relevance attack | 74 |
+| 7 | "Bad word" match | 238 |
+| 8 | First-time seen event | 208 |
+| 9 | Error from invalid source | 27 |
+| 10 | Multiple user-generated errors | 998 |
+| 11 | Integrity checking warning | 16 |
+| 12 | High-importance event | 593 |
 | 13 | Unusual error (high importance) | 740 |
 | 14 | High-importance security event | 88 |
-| 15 | Severe attack | 56 |
+| 15 | Severe attack | 60 |
 | 16 | — | 13 |
-
-## Contributing
-
-Contributions are welcome. To add or improve rules:
-
-1. Fork this repository.
-2. Create a feature branch (`git checkout -b my-new-rules`).
-3. Add or modify rule files following the existing naming and ID conventions.
-4. Ensure every rule includes a `<description>`, appropriate `<group>` tags, and MITRE ATT&CK `<id>` mappings where applicable.
-5. Test your rules with `wazuh-analysisd -t` before submitting.
-6. Open a pull request with a clear description of the changes.
-
-### Rule ID Ranges
-
-Each rule file should use its own ID range. Before adding a file, check the inventory below, choose an unused range and add the file to the inventory. Rules that apply to a single customer belong in the private repository, not here.
-
-Before committing, run the duplicate check against both repositories. It must report no duplicates:
-
-```bash
-python3 tools/check-duplicates.py . ../wazuh-private
-```
-
-IDs 130000 to 136799 are used by the Wazuh blog files, 100 per article; 136800 to 149999 are free for future blog articles. IDs 210000 to 219999 are reserved for the SOCFortress Agentic AI Attacks files, 200600 to 200699 for Sysmon sensor health, and 101400 to 101458 hold the renumbered SOCFortress PowerShell script-block rules.
-
-Wazuh reads rule files in name order, and a rule can only name a parent that has already loaded. When an event matches a rule, Wazuh tries that rule's children with the level-0 children first, then the others from the highest level down; load order only decides between children of the same level. A new rule can therefore take events from an existing rule in any file if its level is higher, and from a rule in a later file if the levels are equal. Before adding rules, test them against every existing rule that shares a parent, as described in [`SOCFORTRESS_SYNC.md`](SOCFORTRESS_SYNC.md#testing). In Wazuh's default regex syntax (OS_Regex) an unescaped `.` is a literal dot: use `\.+` or PCRE2 to mean any characters. FIM rules that check a file's hash against a malware list belong in `100001-fim_malware_hash_checks.xml`, so they load before every path-based FIM rule.
-
-When a file replaces an older one, delete the older file in the same commit and add its manager path to `retired.txt`, so `deploy.sh` removes it from the manager. Leaving superseded copies deployed is how the duplicates removed on 2026-11-30 built up.
 
 ## Repository Contents
 
@@ -491,6 +505,19 @@ Rule counts exclude `overwrite="yes"` rules, which redefine built-in Wazuh rules
 | `rules/211000-agentic_ai_windows.xml` | 211000 | 211234 | 235 | 0 |
 | `rules/212000-agentic_ai_linux.xml` | 212000 | 212343 | 344 | 0 |
 | `rules/213000-agentic_ai_web.xml` | 213000 | 213085 | 86 | 0 |
+| `rules/220000-unifi.xml` | 220000 | 220004 | 5 | 0 |
+| `rules/220100-mikrotik.xml` | 220100 | 220106 | 7 | 0 |
+| `rules/220200-watchguard.xml` | 220200 | 220207 | 8 | 0 |
+| `rules/220400-cisco_catalyst_1200.xml` | 220400 | 220455 | 56 | 0 |
+| `rules/220500-aruba_clearpass.xml` | 220500 | 220505 | 6 | 0 |
+| `rules/220600-qnap.xml` | 220600 | 220618 | 19 | 0 |
+| `rules/220700-filezilla.xml` | 220700 | 220708 | 9 | 0 |
+| `rules/220800-onepassword.xml` | 220800 | 220837 | 38 | 0 |
+| `rules/220900-atlassian.xml` | 220900 | 220922 | 23 | 0 |
+| `rules/221000-proxmox.xml` | 221000 | 221039 | 40 | 0 |
+| `rules/221100-cowrie.xml` | 221100 | 221104 | 5 | 0 |
+| `rules/221200-dirty_frag.xml` | 221200 | 221208 | 9 | 0 |
+| `rules/221300-copy_fail.xml` | 221300 | 221307 | 8 | 0 |
 | `rules/300001-win_sigma_rules_builtin.xml` | 300001 | 300007 | 7 | 0 |
 | `rules/300100-cisco_secure_endpoint.xml` | 300100 | 300102 | 3 | 0 |
 | `rules/400200-open-audit.xml` | 400201 | 400225 | 24 | 0 |
@@ -507,24 +534,29 @@ Rule counts exclude `overwrite="yes"` rules, which redefine built-in Wazuh rules
 | `rules/local_rules.xml` | 100200 | 100417 | 32 | 0 |
 | `rules/sysmon_sensor_health_rules.xml` | 200600 | 200666 | 25 | 0 |
 
-**Totals:** 157 rule files, 4096 rules, 11 overrides of built-in rules.
+**Totals:** 170 rule files, 4329 rules, 11 overrides of built-in rules.
 
 ### Decoder Files
 
+- `decoders/00-unifi_decoders.xml`
 - `decoders/CEF_decoders.xml`
 - `decoders/CIsco-Meraki.xml`
 - `decoders/Forcepoint.xml`
 - `decoders/Microsoft_Purview.xml`
 - `decoders/Proofpoint.xml`
 - `decoders/apt_repository_tampering_decoders.xml`
+- `decoders/aruba_clearpass_decoders.xml`
+- `decoders/atlassian_decoders.xml`
 - `decoders/auditd_decoders.xml`
 - `decoders/cisco-ise-decoders.xml`
+- `decoders/cisco_catalyst_1200_decoders.xml`
 - `decoders/custom_azure.xml`
 - `decoders/decoder-linux-sysmon.xml`
 - `decoders/decoder-manager-logs.xml`
 - `decoders/decoder-synology.xml`
 - `decoders/dependency_track_decoders.xml`
 - `decoders/dns_tunneling_attacks_decoders.xml`
+- `decoders/filezilla_decoders.xml`
 - `decoders/fortigate-descoders.xml`
 - `decoders/frigidstealer_decoders.xml`
 - `decoders/hashicorp_vault_decoders.xml`
@@ -534,15 +566,20 @@ Rule counts exclude `overwrite="yes"` rules, which redefine built-in Wazuh rules
 - `decoders/maltrail_decoders.xml`
 - `decoders/mariadb_server_decoders.xml`
 - `decoders/meraki_decoders.xml`
+- `decoders/mikrotik_decoders.xml`
 - `decoders/mongodb-mongobleed-decoders.xml`
 - `decoders/naxsi-opnsense_decoders.xml`
 - `decoders/nextcloud_decoders.xml`
+- `decoders/onepassword_decoders.xml`
 - `decoders/pfsense-decoders.xml`
+- `decoders/proxmox_decoders.xml`
 - `decoders/pulse_agent_decoders.xml`
+- `decoders/qnap_decoders.xml`
 - `decoders/rapid_scada_decoders.xml`
 - `decoders/rogueplanet_decoders.xml`
 - `decoders/suid_sgid_binaries_decoders.xml`
 - `decoders/trivy_container_images_decoders.xml`
+- `decoders/watchguard_decoders.xml`
 - `decoders/yara_decoders.xml`
 - `decoders/zz_json_catchall_decoders.xml`
 
@@ -603,13 +640,45 @@ Seed lists, installed only when missing (see [Deployment](#deployment)):
 | `seed-lists/` | Allowlists and feed-filled lists that `deploy.sh` installs only when missing |
 | `SOCFORTRESS_SYNC.md` | Comparison with the SOCFortress ruleset on 2026-12-01: what was imported, changed and fixed, and how it was tested |
 | `WAZUH_BLOG_COVERAGE.md` | Review of the Wazuh engineering blog (December 2024 to November 2026) against this ruleset |
+| `LICENSE` | MIT licence for UK Cyber Defence's own content; see [Licence](#licence) for the parts it does not cover |
+| `COMMUNITY_RULES.md` | GitHub search of 2026-12-04: community rules imported, corrected and rejected, and how they were tested |
+| `licenses/` | Licences of the community and third-party sources imported into this ruleset |
 | `RULE_ID_COLLISIONS.md` | Result of the last duplicate check and the record of the 2026-11-30 clean-up |
+
+## Contributing
+
+Contributions are welcome. To add or improve rules:
+
+1. Fork this repository.
+2. Create a feature branch (`git checkout -b my-new-rules`).
+3. Add or modify rule files following the existing naming and ID conventions.
+4. Ensure every rule includes a `<description>`, appropriate `<group>` tags, and MITRE ATT&CK `<id>` mappings where applicable.
+5. Test your rules with `wazuh-analysisd -t` before submitting.
+6. Open a pull request with a clear description of the changes.
+
+### Rule ID Ranges
+
+Each rule file should use its own ID range. Before adding a file, check the inventory below, choose an unused range and add the file to the inventory. Rules that apply to a single customer belong in the private repository, not here.
+
+Before committing, run the duplicate check against both repositories. It must report no duplicates:
+
+```bash
+python3 tools/check-duplicates.py . ../wazuh-private
+```
+
+IDs 130000 to 136799 are used by the Wazuh blog files, 100 per article; 136800 to 149999 are free for future blog articles. IDs 210000 to 219999 are reserved for the SOCFortress Agentic AI Attacks files and 220000 to 229999 for community imports, 100 per technology (221400 onwards are free), 200600 to 200699 for Sysmon sensor health, and 101400 to 101458 hold the renumbered SOCFortress PowerShell script-block rules.
+
+Wazuh reads rule files in name order, and a rule can only name a parent that has already loaded. When an event matches a rule, Wazuh tries that rule's children with the level-0 children first, then the others from the highest level down; load order only decides between children of the same level. A new rule can therefore take events from an existing rule in any file if its level is higher, and from a rule in a later file if the levels are equal. New parent decoders load after the stock decoders but can take lines from this repository's decoders whose file names sort later, so a prematch must be specific to its product. Before adding rules, test them against every existing rule that shares a parent, as described in [`SOCFORTRESS_SYNC.md`](SOCFORTRESS_SYNC.md#testing). In Wazuh's default regex syntax (OS_Regex) an unescaped `.` is a literal dot: use `\.+` or PCRE2 to mean any characters. FIM rules that check a file's hash against a malware list belong in `100001-fim_malware_hash_checks.xml`, so they load before every path-based FIM rule.
+
+When a file replaces an older one, delete the older file in the same commit and add its manager path to `retired.txt`, so `deploy.sh` removes it from the manager. Leaving superseded copies deployed is how the duplicates removed on 2026-11-30 built up.
 
 ## Licence
 
-This project is open source. See the repository for licence details.
+UK Cyber Defence's own rules, decoders, lists, scripts and documentation in this repository are released under the [MIT licence](LICENSE), copyright 2026 UK Cyber Defence Ltd. Content that comes from other projects keeps its original licence and credits, and the MIT licence does not cover it:
 
-Rules imported from [socfortress/Wazuh-Rules](https://github.com/socfortress/Wazuh-Rules) are used under the MIT licence, and the Agentic AI Attacks rules derive from [ThreatDefence agentic-attack-detections](https://github.com/ThreatDefence/agentic-attack-detections), also MIT licensed. The imported files keep their upstream headers and credits.
+- **Third-party rules.** The rules imported from [socfortress/Wazuh-Rules](https://github.com/socfortress/Wazuh-Rules) are used under the MIT licence stated in that project's README, and the Agentic AI Attacks rules derive from [ThreatDefence agentic-attack-detections](https://github.com/ThreatDefence/agentic-attack-detections), also MIT licensed. The community rules listed in [`COMMUNITY_RULES.md`](COMMUNITY_RULES.md) are used under the MIT or BSD-3-Clause licences of their source repositories; the copyright notice and licence of each are in `licenses/`, and each imported file names its source in its header.
+- **Changes to the stock Wazuh ruleset.** The rules marked `overwrite="yes"` (in `rules/109100-win_sysmon_new_events.xml` and `rules/900000-cyber_defence_rules.xml`) and the template header of `decoders/local_decoder.xml` modify parts of the Wazuh ruleset, copyright Wazuh, Inc. They remain under Wazuh's licence, the [GNU General Public License version 2](https://github.com/wazuh/wazuh/blob/main/LICENSE).
+- **Wazuh blog rules.** The rules adapted from articles on the [Wazuh engineering blog](https://wazuh.com/blog/category/engineering/) (see [`WAZUH_BLOG_COVERAGE.md`](WAZUH_BLOG_COVERAGE.md)) are Wazuh, Inc.'s work, used here with credit to the article each one comes from.
 
 ## Author
 

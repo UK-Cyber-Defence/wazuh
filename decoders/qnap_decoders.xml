@@ -1,0 +1,44 @@
+<!--
+  UK Cyber Defence import, 2026-12-04 (UTC): QNAP NAS (QuLog).
+  Source: https://github.com/Halino/Wazuh-QNAP at commit 7368008eccfd, files wazuh/rules/qnap_rules.xml, wazuh/decoders/qnap_decoders.xml.
+  Licence: MIT; the upstream licence and copyright notice are in licenses/Halino__Wazuh-QNAP.txt.
+  Rule IDs renumbered 110100-110118 -> 220600-220618 in upstream order; references to stock or
+  existing rules are unchanged.
+-->
+<!--
+  QNAP QuLog decoders for Wazuh.
+
+  QNAP NAS (QTS / QuTS hero) send their System / Connection logs via the QuLog
+  Center "syslog client" as messages from the process `qulogd`, in two shapes:
+
+    Connection log:
+      qulogd[...]: conn log: Users: <user>, Source IP: <ip>, Computer name: <host>,
+                   Connection type: <smb|afp|nfs|http|...>, Accessed resources: <path>, Action: <action>
+    Event (system) log:
+      qulogd[...]: event log: Users: <user>, Source IP: <ip>, Computer name: <host>,
+                   Application: <app>, Category: <cat>, Content: <free text>
+
+  Configure the NAS: Control Panel > QuLog Center > send logs to a syslog server
+  (your Wazuh manager or a relay), then collect that syslog on the Wazuh side.
+-->
+
+<!-- Parent: any message from qulogd. -->
+<decoder name="qnap-qulog">
+  <program_name>qulogd</program_name>
+</decoder>
+
+<!-- Connection log: user / source IP / host / connection type / resource / action. -->
+<decoder name="qnap-conn">
+  <parent>qnap-qulog</parent>
+  <prematch>conn log: </prematch>
+  <regex type="pcre2">conn log: Users:\s*([^,]*),\s*Source IP:\s*([^,]*),\s*Computer name:\s*([^,]*),\s*Connection type:\s*([^,]*),\s*Accessed resources:\s*([^,]*),\s*Action:\s*([^,.]*)</regex>
+  <order>dstuser,srcip,qnap_host,qnap_conntype,qnap_resource,qnap_action</order>
+</decoder>
+
+<!-- Event (system) log: user / source IP / host / application / category / content. -->
+<decoder name="qnap-event">
+  <parent>qnap-qulog</parent>
+  <prematch>event log: </prematch>
+  <regex type="pcre2">event log: Users:\s*([^,]*),\s*Source IP:\s*([^,]*),\s*Computer name:\s*([^,]*),\s*Application:\s*([^,]*),\s*Category:\s*([^,]*),\s*Content:\s*(.*)</regex>
+  <order>dstuser,srcip,qnap_host,qnap_app,qnap_category,qnap_content</order>
+</decoder>

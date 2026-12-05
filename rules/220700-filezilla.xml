@@ -1,0 +1,101 @@
+<!--
+  UK Cyber Defence import, 2026-12-04 (UTC): FileZilla Server.
+  Source: https://github.com/Halino/Wazuh-FileZilla at commit 47a949a6a6d7, files wazuh/rules/filezilla_rules.xml, wazuh/decoders/filezilla_decoders.xml.
+  Licence: MIT; the upstream licence and copyright notice are in licenses/Halino__Wazuh-FileZilla.txt.
+  Rule IDs renumbered 110200-110208 -> 220700-220708 in upstream order; references to stock or
+  existing rules are unchanged.
+-->
+<!--
+  FileZilla Server FTP rules for Wazuh.
+  Rule IDs 110200-110208 (a dedicated block to avoid clashes with other rulesets).
+  Covers login attempts, authentication success/failure, brute force and file
+  operations (download / upload / delete) with a mass-download exfil correlation.
+  MITRE ATT&CK mappings included.
+-->
+<group name="filezilla,ftp,syslog,">
+
+  <!-- Grouping rule: any decoded FileZilla FTP message. -->
+  <rule id="220700" level="0">
+    <decoded_as>filezilla</decoded_as>
+    <description>FileZilla FTP message.</description>
+    <group>filezilla,ftp,</group>
+  </rule>
+
+  <!-- ===================== Authentication ===================== -->
+
+  <!-- Login attempt (USER command). -->
+  <rule id="220701" level="5">
+    <if_sid>220700</if_sid>
+    <field name="ftp_message" type="pcre2">^USER </field>
+    <description>FileZilla: login attempt (USER ...) from $(srcip).</description>
+    <group>filezilla,ftp,authentication_attempt,</group>
+  </rule>
+
+  <!-- Login failed (530 reply). -->
+  <rule id="220702" level="6">
+    <if_sid>220700</if_sid>
+    <field name="ftp_message" type="pcre2">^530 </field>
+    <description>FileZilla: LOGIN FAILED from $(srcip).</description>
+    <group>filezilla,ftp,authentication_failed,</group>
+    <mitre>
+      <id>T1078</id>
+    </mitre>
+  </rule>
+
+  <!-- Login OK (230 reply). -->
+  <rule id="220703" level="3">
+    <if_sid>220700</if_sid>
+    <field name="ftp_message" type="pcre2">^230 </field>
+    <description>FileZilla: login OK - $(dstuser) from $(srcip).</description>
+    <group>filezilla,ftp,authentication_success,</group>
+  </rule>
+
+  <!-- Brute force: repeated login failures from the same source. -->
+  <rule id="220704" level="10" frequency="5" timeframe="120">
+    <if_matched_sid>220702</if_matched_sid>
+    <same_source_ip />
+    <description>FileZilla: BRUTE FORCE from $(srcip).</description>
+    <group>filezilla,ftp,authentication_failures,</group>
+    <mitre>
+      <id>T1110</id>
+    </mitre>
+  </rule>
+
+  <!-- ===================== File operations ===================== -->
+
+  <!-- Download (RETR). -->
+  <rule id="220705" level="3">
+    <if_sid>220700</if_sid>
+    <field name="ftp_message" type="pcre2">^RETR </field>
+    <description>FTP DOWNLOAD: $(dstuser) from $(srcip) - $(ftp_message)</description>
+    <group>filezilla,ftp,</group>
+  </rule>
+
+  <!-- Upload (STOR / APPE). -->
+  <rule id="220706" level="5">
+    <if_sid>220700</if_sid>
+    <field name="ftp_message" type="pcre2">^(STOR|APPE) </field>
+    <description>FTP UPLOAD: $(dstuser) from $(srcip) - $(ftp_message)</description>
+    <group>filezilla,ftp,</group>
+  </rule>
+
+  <!-- Delete (DELE / RMD). -->
+  <rule id="220707" level="4">
+    <if_sid>220700</if_sid>
+    <field name="ftp_message" type="pcre2">^(DELE|RMD) </field>
+    <description>FTP delete: $(dstuser) from $(srcip) - $(ftp_message)</description>
+    <group>filezilla,ftp,</group>
+  </rule>
+
+  <!-- Mass download from one source = possible leeching / data exfiltration. -->
+  <rule id="220708" level="4" frequency="50" timeframe="600">
+    <if_matched_sid>220705</if_matched_sid>
+    <same_source_ip />
+    <description>FTP: MASS download from $(srcip) ($(dstuser)) - many files in a short time (possible leeching/exfil).</description>
+    <group>filezilla,ftp,</group>
+    <mitre>
+      <id>T1030</id>
+    </mitre>
+  </rule>
+
+</group>

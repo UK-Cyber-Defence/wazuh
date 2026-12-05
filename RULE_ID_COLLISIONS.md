@@ -1,6 +1,6 @@
 # Duplicate Check and Clean-up Record
 
-**Last checked:** 2026-12-01 (UTC), after the SOCFortress sync (158 rule files, 4,163 rules across both repositories)
+**Last checked:** 2026-12-04 (UTC), after the community rules import (171 rule files, 4,396 rules across both repositories)
 **Result:** no duplicate rule IDs, no duplicate rules, decoders or list entries, and no rule that chains to a rule loaded after it.
 
 Run the check before every commit and after every synchronisation from the live manager. Include the private repository when you have it, because Wazuh loads both together:
@@ -86,3 +86,7 @@ Three changes alter alerting. The six InvisibleFerret and Defender rules (999506
 ## SOCFortress Sync on 2026-12-01
 
 The rules imported from the SOCFortress repository use IDs that were free in both repositories. Where the upstream ID was already in use here, the rule was renumbered: upstream PowerShell rules 100551 to 100559 and 101300 to 101349 are 101400 to 101458, upstream 101177 (XCopy Archiving) is 101283, and upstream 200200 to 200202 are 114139 to 114141. Exclusions 900019 and 900021 were removed: they used the group `sysmon_event_1`, which no rule carries, and 890016 and 890018 already hold the same logic under the correct group `sysmon_event1`. Details are in [`SOCFORTRESS_SYNC.md`](SOCFORTRESS_SYNC.md).
+
+## Community Rules Import on 2026-12-04
+
+The rules imported from community repositories were renumbered into IDs 220000 to 221307, a block of 100 per technology, all free in both repositories and in the stock ruleset. No existing rule or decoder name was changed. Details are in [`COMMUNITY_RULES.md`](COMMUNITY_RULES.md).

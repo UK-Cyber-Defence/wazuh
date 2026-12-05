@@ -1,0 +1,40 @@
+<!--
+  UK Cyber Defence import, 2026-12-04 (UTC): Aruba ClearPass (RADIUS accounting).
+  Source: https://github.com/SAMsploit1/wazuh-detections at commit 0783308d4f62, files clearpass/aruba_clearpass_rules.xml, clearpass/aruba_clearpass_decoders.xml.
+  Licence: MIT; the upstream licence and copyright notice are in licenses/SAMsploit1__wazuh-detections.txt.
+  Rule IDs renumbered 100100-100111 -> 220500-220505 in upstream order; references to stock or
+  existing rules are unchanged.
+  Change: the status, session and terminate-cause child decoders are renamed aruba-clearpass-fields, so that all four run (Wazuh applies only the first matching child unless siblings share a name). Without this the Start/Stop and correlation rules never fired.
+-->
+<!--
+  HPE Aruba ClearPass - RADIUS Accounting (syslog export, "Common" columns)
+  v2: PCRE2 captures, consistent lowercase field names, status/terminate-cause/SSID fields,
+  fixes v1 bug where nas_port_type was mapped to host_mac.
+-->
+<decoder name="aruba-clearpass">
+  <prematch>Radius Accounting </prematch>
+</decoder>
+
+<decoder name="aruba-clearpass-fields">
+  <parent>aruba-clearpass</parent>
+  <regex type="pcre2">user_name=([^,]*),nas_ip=([^,]*),nas_port=[^,]*,nas_port_type=([^,]*),calling_station_id=([^,]*),called_station_id=([^,]*),ip_address=([^,]*),</regex>
+  <order>user_name,nas_ip,nas_port_type,host_mac,called_station_id,ip_address</order>
+</decoder>
+
+<decoder name="aruba-clearpass-fields">
+  <parent>aruba-clearpass</parent>
+  <regex type="pcre2">acct_status_type=([^,]*),</regex>
+  <order>acct_status_type</order>
+</decoder>
+
+<decoder name="aruba-clearpass-fields">
+  <parent>aruba-clearpass</parent>
+  <regex type="pcre2">acct_session_time=(\d+)</regex>
+  <order>acct_session_time</order>
+</decoder>
+
+<decoder name="aruba-clearpass-fields">
+  <parent>aruba-clearpass</parent>
+  <regex type="pcre2">acct_terminate_cause=([^,]*),</regex>
+  <order>acct_terminate_cause</order>
+</decoder>

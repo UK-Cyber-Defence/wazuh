@@ -1,0 +1,102 @@
+<!--
+  UK Cyber Defence import, 2026-12-04 (UTC): WatchGuard Firebox.
+  Source: https://github.com/avsuthar77/wazuh-watchguard-decoders at commit 095cf0d0d645, files rules/watchguard_rules.xml, decoders/watchguard_decoders.xml.
+  Licence: MIT; the upstream licence and copyright notice are in licenses/avsuthar77__wazuh-watchguard-decoders.txt.
+  Rule IDs renumbered 114502-114523 -> 220200-220207 in upstream order; references to stock or
+  existing rules are unchanged.
+  Levels changed: successful management login 12 to 5, successful VPN login 12 to 3, single failed WSM and IKEv2 logins 12 to 5, alias added 12 to 8 (upstream raised every one of these at level 12).
+  Change: every parent prematch now requires a WatchGuard msg_id ("XXXX-XXXX") before the upstream phrase; upstream matched phrases such as "was rejected" and "VPN user" anywhere in any log.
+-->
+<!-- WatchGuard Firebox decoders for Wazuh. Tested on Wazuh 4.x -->
+
+<!-- Management login (msg_id 3E00-0002) -->
+<decoder name="watchguard-mgmt-login">
+  <prematch type="pcre2">msg_id="3E00-0002" Management user</prematch>
+  <regex>^(\S+) (\S+) \(\S+\) \S+: msg_id="3E00-0002" Management user (\S+) from (\S+) logged in</regex>
+  <order>firewall_ip,firewall_name,dstuser,srcip</order>
+</decoder>
+
+<!-- WSM login rejected -->
+<decoder name="watchguard-wsm-login-fail">
+  <prematch type="pcre2">msg_id="[0-9A-F]{4}-[0-9A-F]{4}".*?log in attempt was rejected</prematch>
+  <regex>^\s*(\S+) (\S+) \(\S+\) \S+: msg_id="\S+" \S+ \S+ (\S+) from (\S+) log in attempt was rejected</regex>
+  <order>firewall_ip,firewall_name,dstuser,srcip</order>
+</decoder>
+
+<!-- Mobile VPN login -->
+<decoder name="watchguard-vpn-login">
+  <prematch type="pcre2">msg_id="[0-9A-F]{4}-[0-9A-F]{4}".*?VPN user</prematch>
+  <regex>^\s*(\S+) (\S+) \(\S+\) \S+: msg_id="\S+" \S+ VPN user (\S+) from (\S+) logged in assigned virtual IP is (\S+)</regex>
+  <order>firewall_ip,firewall_name,dstuser,srcip,dstip</order>
+</decoder>
+
+<!-- IKEv2 / Admin authentication rejected -->
+<decoder name="watchguard-ikev2-login-fail">
+  <prematch type="pcre2">msg_id="[0-9A-F]{4}-[0-9A-F]{4}".*?was rejected</prematch>
+  <regex type="pcre2">^(\S+) (\S+) \(\S+\) \S+: msg_id="\S+" Authentication of IKEv2 user \[(\S+)\] from (\S+) was rejected</regex>
+  <order>firewall_ip,firewall_name,dstuser,srcip</order>
+</decoder>
+
+<!-- IKEv2 authentication accepted -->
+<decoder name="watchguard-ikev2-login">
+  <prematch type="pcre2">msg_id="[0-9A-F]{4}-[0-9A-F]{4}".*?Authentication of IKEv2 user </prematch>
+  <regex type="pcre2">^(\S+) (\S+) \(\S+\) \S+: msg_id="\S+" Authentication of IKEv2 user \[(\S+)\] from (\S+) was accepted</regex>
+  <order>firewall_ip,firewall_name,dstuser,srcip</order>
+</decoder>
+
+<!-- Config change: Alias / Policy added, deleted, modified -->
+<decoder name="watchguard-alias-added">
+  <prematch type="pcre2">msg_id="[0-9A-F]{4}-[0-9A-F]{4}".*? added Alias </prematch>
+  <regex type="pcre2">^(\S+)\s+(\S+)\s+\S+\s+\S+:\s+\S+\s+Management user\s+(\S+)\s+from\s+(\S+)\s+added Alias\s+(\S+)</regex>
+  <order>firewall_ip,firewall_name,dstuser,srcip,alias_name</order>
+</decoder>
+
+<decoder name="watchguard-policy-added">
+  <prematch type="pcre2">msg_id="[0-9A-F]{4}-[0-9A-F]{4}".*? added Policy </prematch>
+  <regex type="pcre2">^(\S+)\s+(\S+)\s+\S+\s+\S+:\s+\S+\s+Management user\s+(\S+)\s+from\s+(\S+)\s+added Policy\s+(\S+)</regex>
+  <order>firewall_ip,firewall_name,dstuser,srcip,policy_name</order>
+</decoder>
+
+<decoder name="watchguard-alias-deleted">
+  <prematch type="pcre2">msg_id="[0-9A-F]{4}-[0-9A-F]{4}".*? deleted Alias </prematch>
+  <regex type="pcre2">^(\S+)\s+(\S+)\s+\S+\s+\S+:\s+\S+\s+Management user\s+(\S+)\s+from\s+(\S+)\s+deleted Alias\s+(\S+)</regex>
+  <order>firewall_ip,firewall_name,dstuser,srcip,alias_name</order>
+</decoder>
+
+<decoder name="watchguard-policy-deleted">
+  <prematch type="pcre2">msg_id="[0-9A-F]{4}-[0-9A-F]{4}".*? deleted Policy </prematch>
+  <regex type="pcre2">^(\S+)\s+(\S+)\s+\S+\s+\S+:\s+\S+\s+Management user\s+(\S+)\s+from\s+(\S+)\s+deleted Policy\s+(\S+)</regex>
+  <order>firewall_ip,firewall_name,dstuser,srcip,policy_name</order>
+</decoder>
+
+<decoder name="watchguard-alias-modified">
+  <prematch type="pcre2">msg_id="[0-9A-F]{4}-[0-9A-F]{4}".*? modified Alias </prematch>
+  <regex type="pcre2">^(\S+)\s+(\S+)\s+\S+\s+\S+:\s+\S+\s+Management user\s+(\S+)\s+from\s+(\S+)\s+modified Alias\s+(\S+)</regex>
+  <order>firewall_ip,firewall_name,dstuser,srcip,alias_name</order>
+</decoder>
+
+<decoder name="watchguard-policy-modified">
+  <prematch type="pcre2">msg_id="[0-9A-F]{4}-[0-9A-F]{4}".*? modified Policy </prematch>
+  <regex type="pcre2">^(\S+)\s+(\S+)\s+\S+\s+\S+:\s+\S+\s+Management user\s+(\S+)\s+from\s+(\S+)\s+modified Policy\s+(\S+)</regex>
+  <order>firewall_ip,firewall_name,dstuser,srcip,policy_name</order>
+</decoder>
+
+<!-- Traffic logs (3000-0148, 3000-0151) with optional FQDN and GeoIP -->
+<decoder name="watchguard-traffic-0148">
+  <prematch type="pcre2">firewall: msg_id="3000-0148"</prematch>
+  <regex type="pcre2">^(\S+)\s+(\S+)\s+\S+\s+firewall:\s+msg_id="3000-0148"\s+(?:fqdn_dst_match="[^"]*"\s+)?(\w+)\s+(\S+)\s+(\S+)\s+\d+\s+\w+\s+\d+\s+\d+\s+(\d+\.\d+\.\d+\.\d+)\s+(\d+\.\d+\.\d+\.\d+)(?:.*?geo_src="([A-Z]{3})")?(?:.*?geo_dst="([A-Z]{3})")?</regex>
+  <order>firewall_ip,firewall_name,action,src_interface,dst_interface,srcip,dstip,geo_src,geo_dst</order>
+</decoder>
+
+<decoder name="watchguard-traffic-0151">
+  <prematch type="pcre2">firewall: msg_id="3000-0151"</prematch>
+  <regex type="pcre2">^(\S+)\s+(\S+)\s+\S+\s+firewall:\s+msg_id="3000-0151"\s+(?:fqdn_dst_match="[^"]*"\s+)?(\w+)\s+(\S+)\s+(\S+)\s+\w+\s+(\d+\.\d+\.\d+\.\d+)\s+(\d+\.\d+\.\d+\.\d+)(?:.*?geo_src="([A-Z]{3})")?(?:.*?geo_dst="([A-Z]{3})")?</regex>
+  <order>firewall_ip,firewall_name,action,src_interface,dst_interface,srcip,dstip,geo_src,geo_dst</order>
+</decoder>
+
+<!-- Blocked site (3000-0173) -->
+<decoder name="watchguard-blocked-site">
+  <prematch type="pcre2">firewall: msg_id="3000-0173"</prematch>
+  <regex type="pcre2">^(\S+) ([^ (]+) .* msg_id="3000-0173" (?:fqdn_dst_match="([^ "]+)" )?(\S+) (\S+) (\S+) \S+ (\S+) \S+ \S+ (\S+) (\S+)(?:.*?geo_src="([A-Z]{3})")?(?:.*?geo_dst="([A-Z]{3})")?</regex>
+  <order>firewall_ip,firewall_name,fqdn_blocked,action,src_interface,dst_interface,protocol,srcip,dstip,geo_src,geo_dst</order>
+</decoder>
