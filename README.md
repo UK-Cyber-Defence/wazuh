@@ -1,4 +1,22 @@
-# Wazuh Rules — UK Cyber Defence
+<a href="https://cyber-defence.io"><picture><source media="(prefers-color-scheme: dark)" srcset="images/logo-dark.svg"><img src="images/logo-light.svg" alt="UK Cyber Defence" align="right" width="100" height="100"></picture></a>
+
+# Wazuh Rules — UK Cyber Defence [![UK Cyber Defence][brand-shield]][site-url]
+> The detection rules running on UK Cyber Defence's own Wazuh cluster, shared openly so that every Wazuh user can put them to work.
+
+[![Stars][stars-shield]][stars-url]
+[![Forks][forks-shield]][forks-url]
+[![Licence][license-shield]][license-url]
+[![Last commit][commit-shield]][commit-url]
+[![Wazuh 4.14][wazuh-shield]][wazuh-url]
+[![MITRE ATT&CK][mitre-shield]][mitre-url]
+[![Community][matrix-shield]][matrix-url]
+[![Visit us][site-shield]][site-url]
+
+<p align="center">
+  <a href="https://cyber-defence.io"><strong>UK Cyber Defence »</strong></a>
+  <br />
+  <a href="https://documentation.wazuh.com/4.14/">Wazuh Docs</a> · <a href="https://attack.mitre.org/">MITRE ATT&amp;CK</a> · <a href="https://github.com/UK-Cyber-Defence/wazuh-zeek-node">Zeek Node</a> · <a href="https://github.com/UK-Cyber-Defence/wazuh-zeek-pinode">Zeek Pi Node</a> · <a href="https://github.com/UK-Cyber-Defence/wazuh/issues">Report an issue</a>
+</p>
 
 Custom [Wazuh](https://wazuh.com/) rules, decoders and CDB lists maintained by **UK Cyber Defence** and deployed on its production Wazuh cluster. They extend the stock Wazuh 4.14 ruleset with detections for further products, cloud services and threats, mapped to [MITRE ATT&CK](https://attack.mitre.org/) where it applies.
 
@@ -845,3 +863,22 @@ UK Cyber Defence's own rules, decoders, lists, scripts and documentation in this
 ## Author
 
 **Peter Bassill** — [UK Cyber Defence](https://cyber-defence.io) ([peter@cyber-defence.io](mailto:peter@cyber-defence.io))
+
+<!-- Badges -->
+[brand-shield]: https://img.shields.io/badge/UK%20Cyber%20Defence-Detect%20%C2%B7%20Defend%20%C2%B7%20Disrupt-39b7c4
+[site-shield]: https://img.shields.io/badge/Visit%20us-cyber--defence.io-39b7c4
+[site-url]: https://cyber-defence.io
+[stars-shield]: https://img.shields.io/github/stars/UK-Cyber-Defence/wazuh
+[stars-url]: https://github.com/UK-Cyber-Defence/wazuh/stargazers
+[forks-shield]: https://img.shields.io/github/forks/UK-Cyber-Defence/wazuh
+[forks-url]: https://github.com/UK-Cyber-Defence/wazuh/network/members
+[license-shield]: https://img.shields.io/github/license/UK-Cyber-Defence/wazuh
+[license-url]: https://github.com/UK-Cyber-Defence/wazuh/blob/main/LICENSE
+[commit-shield]: https://img.shields.io/github/last-commit/UK-Cyber-Defence/wazuh
+[commit-url]: https://github.com/UK-Cyber-Defence/wazuh/commits/main
+[wazuh-shield]: https://img.shields.io/badge/Wazuh-4.14-3595F9
+[wazuh-url]: https://documentation.wazuh.com/4.14/
+[matrix-shield]: https://img.shields.io/badge/Community-%23community%3Acomms.cyber--defence.io-000000?logo=matrix&logoColor=white
+[matrix-url]: https://matrix.to/#/#community:comms.cyber-defence.io
+[mitre-shield]: https://img.shields.io/badge/MITRE%20ATT%26CK-mapped-C8102E
+[mitre-url]: https://attack.mitre.org/
