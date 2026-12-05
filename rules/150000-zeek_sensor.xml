@@ -12,8 +12,10 @@
                  UKCD::* notices, intel.log from the Hive and malicious-ioc
                  lists, and zeek_health.log.
   Lists .......: etc/lists/zeek-approved-inbound-hosts (150000) and
-                 etc/lists/zeek-domain-controllers (150110), both in
-                 seed-lists/.
+                 etc/lists/zeek-domain-controllers (150110, 150132), both
+                 in seed-lists/.
+  Reserved ....: Wazuh's own 0780-fireeye_rules.xml uses 150100 to 150103
+                 and 150150, so those IDs are never used here.
 
   Level-0 rules are tried before their higher-level siblings, so the only
   level-0 rules here are exceptions below a detection. Rules that count
@@ -76,6 +78,17 @@
     <description>Zeek: $(id.orig_h) used a cleartext service (port $(id.resp_p)) on $(id.resp_h); credentials can be read on the network</description>
     <mitre>
       <id>T1040</id>
+    </mitre>
+  </rule>
+
+  <rule id="150005" level="8">
+    <if_sid>132710</if_sid>
+    <field name="ukcd_reason">^outbound_tunnel_service$</field>
+    <description>Zeek: internal host $(id.orig_h) opened SSH on a non-standard port, SOCKS or IRC to internet host $(id.resp_h) port $(id.resp_p) - possible tunnel, proxy or command channel</description>
+    <mitre>
+      <id>T1572</id>
+      <id>T1090</id>
+      <id>T1071</id>
     </mitre>
   </rule>
 </group>
@@ -194,6 +207,42 @@
       <id>T1040</id>
     </mitre>
   </rule>
+
+  <!-- Attack tools that announce themselves in the User-Agent. Authorised
+       commercial scanners (Nessus, Qualys, OpenVAS) are left out. A scan
+       sends hundreds of requests, so each rule reports once in 5 minutes. -->
+  <rule id="150027" level="10" ignore="300">
+    <if_sid>132712</if_sid>
+    <field name="user_agent" type="pcre2">(?i)sqlmap|nikto|nmap scripting engine|\bnuclei\b|wpscan|masscan|zgrab|gobuster|dirbuster|feroxbuster|fuzz faster u fool|\bffuf\b|wfuzz|dirsearch|commix|xsstrike|\bhydra\b|jaeles|arachni|skipfish|w3af|whatweb|interactsh</field>
+    <field name="id.orig_h" type="pcre2">^(?:10\.|192\.168\.|172\.(?:1[6-9]|2\d|3[01])\.|f[cd][0-9a-f]{2}:)</field>
+    <description>Zeek: internal host $(id.orig_h) ran web attack tool "$(user_agent)" against $(id.resp_h) ($(host))</description>
+    <mitre>
+      <id>T1595.002</id>
+      <id>T1046</id>
+    </mitre>
+    <group>web_scan,recon,</group>
+  </rule>
+
+  <rule id="150026" level="6" ignore="300">
+    <if_sid>132712</if_sid>
+    <field name="user_agent" type="pcre2">(?i)sqlmap|nikto|nmap scripting engine|\bnuclei\b|wpscan|masscan|zgrab|gobuster|dirbuster|feroxbuster|fuzz faster u fool|\bffuf\b|wfuzz|dirsearch|commix|xsstrike|\bhydra\b|jaeles|arachni|skipfish|w3af|whatweb|interactsh</field>
+    <description>Zeek: web attack tool "$(user_agent)" used from $(id.orig_h) against $(id.resp_h) ($(host))</description>
+    <mitre>
+      <id>T1595.002</id>
+    </mitre>
+    <group>web_scan,recon,</group>
+  </rule>
+
+  <rule id="150028" level="8">
+    <if_sid>132712</if_sid>
+    <field name="user_agent" type="pcre2">^CertUtil URL Agent$</field>
+    <field name="uri" type="pcre2" negate="yes">(?i)\.(?:crl|crt|cer|p7b|p7c)(?:\?|$)</field>
+    <description>Zeek: certutil on $(id.orig_h) downloaded $(host)$(uri) - living-off-the-land tool transfer</description>
+    <mitre>
+      <id>T1105</id>
+      <id>T1218</id>
+    </mitre>
+  </rule>
 </group>
 
 <!-- ================================================================== -->
@@ -246,6 +295,17 @@
     <mitre>
       <id>T1105</id>
       <id>T1059</id>
+    </mitre>
+  </rule>
+
+  <rule id="150044" level="10">
+    <if_sid>132715</if_sid>
+    <field name="mime_type" type="pcre2">^application/(?:x-dosexec|x-executable|x-sharedlib)$</field>
+    <field name="filename" type="pcre2">(?i)\.(?:pdf|docx?|xlsx?|pptx?|rtf|txt|csv|log|jpe?g|png|gif|bmp|ico|svg|mp3|mp4|avi|zip|rar|7z|html?)$</field>
+    <description>Zeek: executable named $(filename) transferred over $(source) between $(id.resp_h) and $(id.orig_h) - an executable disguised as a document or image</description>
+    <mitre>
+      <id>T1036.008</id>
+      <id>T1105</id>
     </mitre>
   </rule>
 
@@ -425,6 +485,74 @@
     </mitre>
   </rule>
 
+  <rule id="150074" level="10">
+    <if_sid>150067</if_sid>
+    <field name="msg">Cryptocurrency mining</field>
+    <description>Zeek: cryptocurrency miner on $(src) signed in to a mining pool - $(msg)</description>
+    <mitre>
+      <id>T1496</id>
+    </mitre>
+    <group>cryptomining,</group>
+  </rule>
+
+  <rule id="150071" level="6">
+    <if_sid>132716</if_sid>
+    <field name="note">^UKCD::Remote_Access_Tool$</field>
+    <description>Zeek: $(src) used remote access tool $(sub) - $(msg)</description>
+    <mitre>
+      <id>T1219</id>
+    </mitre>
+  </rule>
+
+  <rule id="150072" level="8">
+    <if_sid>132716</if_sid>
+    <field name="note">^UKCD::Tunnel_Service$</field>
+    <description>Zeek: $(src) used tunnelling service $(sub) - $(msg)</description>
+    <mitre>
+      <id>T1572</id>
+      <id>T1090</id>
+    </mitre>
+  </rule>
+
+  <rule id="150073" level="5">
+    <if_sid>132716</if_sid>
+    <field name="note">^UKCD::File_Sharing_Service$</field>
+    <description>Zeek: $(src) used file-sharing site $(sub) - $(msg)</description>
+    <mitre>
+      <id>T1567.002</id>
+      <id>T1102</id>
+    </mitre>
+  </rule>
+
+  <rule id="150136" level="7">
+    <if_sid>132716</if_sid>
+    <field name="note">^UKCD::LDAP_Cleartext_Bind$</field>
+    <description>Zeek: LDAP password sent in clear - $(msg)</description>
+    <mitre>
+      <id>T1040</id>
+      <id>T1552</id>
+    </mitre>
+    <group>cleartext_credentials,</group>
+  </rule>
+
+  <rule id="150137" level="5">
+    <if_sid>132716</if_sid>
+    <field name="note">^UKCD::SMBv1_In_Use$</field>
+    <description>Zeek: SMB version 1 in use - $(msg)</description>
+    <mitre>
+      <id>T1210</id>
+    </mitre>
+  </rule>
+
+  <rule id="150138" level="10">
+    <if_sid>132716</if_sid>
+    <field name="note">^UKCD::Unknown_DHCP_Server$</field>
+    <description>Zeek: rogue DHCP server - $(msg)</description>
+    <mitre>
+      <id>T1557.003</id>
+    </mitre>
+  </rule>
+
   <!-- Any other notice. Must follow the rules above. -->
   <rule id="150050" level="3">
     <if_sid>132716</if_sid>
@@ -570,6 +698,17 @@
     </mitre>
   </rule>
 
+  <rule id="150094" level="10" frequency="10" timeframe="120">
+    <if_matched_sid>150090</if_matched_sid>
+    <same_field>id.orig_h</same_field>
+    <description>Zeek: 10 or more RDP connections from $(id.orig_h) within 2 minutes - possible RDP password guessing</description>
+    <mitre>
+      <id>T1110.001</id>
+      <id>T1021.001</id>
+    </mitre>
+    <group>authentication_failures,</group>
+  </rule>
+
   <rule id="150092" level="3">
     <if_sid>132722</if_sid>
     <field name="software_type">\.+</field>
@@ -584,8 +723,9 @@
 </group>
 
 <!-- ================================================================== -->
-<!--  Windows protocols: SMB, Kerberos, NTLM, DCE/RPC                    -->
-<!--  (smb_files, kerberos, ntlm and dce_rpc are not shipped by default) -->
+<!--  Windows protocols: SMB, Kerberos, NTLM, DCE/RPC. The sensor ships  -->
+<!--  filtered copies (smb_files_wazuh, kerberos_wazuh, ntlm_wazuh,       -->
+<!--  dce_rpc_wazuh) by default; the full logs match the same rules.      -->
 <!-- ================================================================== -->
 <group name="zeek,zeek_sensor,zeek_windows,">
   <rule id="150096" level="6">
@@ -626,6 +766,49 @@
     </mitre>
   </rule>
 
+  <rule id="150126" level="5">
+    <if_sid>132724</if_sid>
+    <field name="error_msg">^KDC_ERR_CLIENT_REVOKED$</field>
+    <description>Zeek: Kerberos sign-in from $(id.orig_h) for $(client), an account that is disabled, expired or locked out</description>
+    <mitre>
+      <id>T1110</id>
+      <id>T1078</id>
+    </mitre>
+  </rule>
+
+  <rule id="150122" level="1">
+    <if_sid>132724</if_sid>
+    <field name="error_msg">^KDC_ERR_PREAUTH_FAILED$</field>
+    <description>Zeek: Kerberos pre-authentication failed (wrong password)</description>
+  </rule>
+
+  <rule id="150123" level="10" frequency="20" timeframe="120">
+    <if_matched_sid>150122</if_matched_sid>
+    <same_field>id.orig_h</same_field>
+    <description>Zeek: 20 or more failed Kerberos pre-authentications from $(id.orig_h) within 2 minutes - possible password guessing or spraying</description>
+    <mitre>
+      <id>T1110.003</id>
+      <id>T1110.001</id>
+    </mitre>
+    <group>authentication_failures,</group>
+  </rule>
+
+  <rule id="150124" level="1">
+    <if_sid>132724</if_sid>
+    <field name="error_msg">^KDC_ERR_C_PRINCIPAL_UNKNOWN$</field>
+    <description>Zeek: Kerberos request for an account that does not exist</description>
+  </rule>
+
+  <rule id="150125" level="8" frequency="20" timeframe="120">
+    <if_matched_sid>150124</if_matched_sid>
+    <same_field>id.orig_h</same_field>
+    <description>Zeek: 20 or more Kerberos requests for accounts that do not exist from $(id.orig_h) within 2 minutes - account name guessing (for example kerbrute)</description>
+    <mitre>
+      <id>T1087.002</id>
+      <id>T1110</id>
+    </mitre>
+  </rule>
+
   <rule id="150105" level="1">
     <if_sid>132725</if_sid>
     <field name="success">^false$</field>
@@ -650,6 +833,78 @@
     <description>Zeek: directory replication requested by $(id.orig_h), which is not a listed domain controller - possible DCSync</description>
     <mitre>
       <id>T1003.006</id>
+    </mitre>
+  </rule>
+
+  <rule id="150113" level="12">
+    <if_sid>132726</if_sid>
+    <field name="operation" type="pcre2">^BaseRegSaveKey(?:Ex)?$</field>
+    <description>Zeek: $(id.orig_h) saved a registry hive on $(id.resp_h) over remote registry - credential theft (SAM, SECURITY or SYSTEM hive)</description>
+    <mitre>
+      <id>T1003.002</id>
+      <id>T1003.004</id>
+    </mitre>
+  </rule>
+
+  <rule id="150114" level="8">
+    <if_sid>132726</if_sid>
+    <field name="operation" type="pcre2">^ExecMethod(?:Async)?$</field>
+    <description>Zeek: $(id.orig_h) executed a WMI method on $(id.resp_h) - possible remote execution</description>
+    <mitre>
+      <id>T1047</id>
+    </mitre>
+  </rule>
+
+  <rule id="150130" level="10">
+    <if_sid>132726</if_sid>
+    <field name="operation" type="pcre2">^(?:EfsRpc\w+|NetrDfsAddStdRoot|NetrDfsRemoveStdRoot)$</field>
+    <description>Zeek: $(id.orig_h) called $(operation) on $(id.resp_h) - possible coerced authentication (PetitPotam, DFSCoerce)</description>
+    <mitre>
+      <id>T1187</id>
+    </mitre>
+  </rule>
+
+  <rule id="150131" level="6">
+    <if_sid>132726</if_sid>
+    <field name="operation" type="pcre2">^(?:IsPathSupported|IsPathShadowCopied)$</field>
+    <description>Zeek: $(id.orig_h) called $(operation) on the file server VSS agent of $(id.resp_h) - possible coerced authentication (ShadowCoerce)</description>
+    <mitre>
+      <id>T1187</id>
+    </mitre>
+  </rule>
+
+  <rule id="150132" level="12">
+    <if_sid>132726</if_sid>
+    <field name="operation" type="pcre2">^RpcRemoteFindFirstPrinterChangeNotification(?:Ex)?$</field>
+    <list field="id.resp_h" lookup="address_match_key">etc/lists/zeek-domain-controllers</list>
+    <description>Zeek: $(id.orig_h) asked the print spooler on domain controller $(id.resp_h) for change notifications - possible coerced authentication (PrinterBug)</description>
+    <mitre>
+      <id>T1187</id>
+    </mitre>
+  </rule>
+
+  <rule id="150133" level="12">
+    <if_sid>132726</if_sid>
+    <field name="operation" type="pcre2">^(?:RpcAddPrinterDriverEx|RpcAsyncAddPrinterDriver)$</field>
+    <description>Zeek: $(id.orig_h) installed a printer driver on $(id.resp_h) over RPC - possible PrintNightmare exploitation</description>
+    <mitre>
+      <id>T1210</id>
+      <id>T1068</id>
+    </mitre>
+  </rule>
+
+  <rule id="150134" level="1">
+    <if_sid>132726</if_sid>
+    <field name="operation">^NetrServerAuthenticate3$</field>
+    <description>Zeek: Netlogon secure channel authentication</description>
+  </rule>
+
+  <rule id="150135" level="12" frequency="20" timeframe="60">
+    <if_matched_sid>150134</if_matched_sid>
+    <same_field>id.orig_h</same_field>
+    <description>Zeek: 20 or more Netlogon authentications from $(id.orig_h) within a minute - possible Zerologon (CVE-2020-1472)</description>
+    <mitre>
+      <id>T1210</id>
     </mitre>
   </rule>
 

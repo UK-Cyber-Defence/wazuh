@@ -111,17 +111,17 @@
   </rule>
   <rule id="132724" level="0">
     <if_sid>132700</if_sid>
-    <location>/kerberos.log</location>
+    <location>/kerberos</location>
     <description>Zeek: Kerberos record</description>
   </rule>
   <rule id="132725" level="0">
     <if_sid>132700</if_sid>
-    <location>/ntlm.log</location>
+    <location>/ntlm</location>
     <description>Zeek: NTLM record</description>
   </rule>
   <rule id="132726" level="0">
     <if_sid>132700</if_sid>
-    <location>/dce_rpc.log</location>
+    <location>/dce_rpc</location>
     <description>Zeek: DCE/RPC record</description>
   </rule>
   <rule id="132727" level="0">
