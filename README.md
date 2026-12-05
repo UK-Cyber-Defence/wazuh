@@ -376,7 +376,7 @@ Rule counts exclude `overwrite="yes"` rules, which redefine built-in Wazuh rules
 | `rules/100080-alienvault.xml` | 100080 | 100080 | 1 | 0 |
 | `rules/100099-Modsecurity.xml` | 100099 | 100099 | 1 | 0 |
 | `rules/100100-MITRE_TECHNIQUES_FROM_SYSMON_EVENT1.xml` | 100100 | 101283 | 861 | 0 |
-| `rules/101300-win_powershell_rules.xml` | 101300 | 101458 | 71 | 0 |
+| `rules/101300-win_powershell_rules.xml` | 101300 | 101458 | 70 | 0 |
 | `rules/101320-domain_stats_rules.xml` | 101320 | 101325 | 6 | 0 |
 | `rules/101335-opencti.xml` | 101335 | 101337 | 3 | 0 |
 | `rules/101340-maltrail.xml` | 101340 | 101344 | 5 | 0 |
@@ -530,12 +530,12 @@ Rule counts exclude `overwrite="yes"` rules, which redefine built-in Wazuh rules
 | `rules/800000-malware.xml` | 800001 | 800210 | 38 | 0 |
 | `rules/800114-socfortress_added.xml` | 800114 | 800115 | 2 | 0 |
 | `rules/800750-pulse_agent_rules.xml` | 800750 | 800760 | 11 | 0 |
-| `rules/900000-cyber_defence_rules.xml` | 96600 | 999956 | 454 | 2 |
+| `rules/900000-cyber_defence_rules.xml` | 96600 | 999956 | 453 | 2 |
 | `rules/999000-hive_indicators.xml` | 999000 | 999070 | 31 | 0 |
 | `rules/local_rules.xml` | 100200 | 100417 | 32 | 0 |
 | `rules/sysmon_sensor_health_rules.xml` | 200600 | 200666 | 25 | 0 |
 
-**Totals:** 171 rule files, 4341 rules, 5 overrides of built-in rules.
+**Totals:** 171 rule files, 4339 rules, 5 overrides of built-in rules.
 
 ### Decoder Files
 

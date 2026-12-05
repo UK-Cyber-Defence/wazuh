@@ -487,16 +487,7 @@
     <mitre><id>T1059.001</id></mitre>
   </rule>
 
-  <!-- Upstream 101324 -->
-  <rule id="101433" level="10">
-    <if_sid>91802</if_sid>
-    <!-- Skips script blocks in the malicious-powershell list, so that they still reach 101306 and 101308 (level 12). -->
-    <list field="win.eventdata.scriptBlockText" lookup="not_match_key">etc/lists/malicious-powershell</list>
-    <field name="win.eventdata.scriptBlockText" type="pcre2">(?i)Invoke-Command</field>
-    <options>no_full_log</options>
-    <description>Powershell script: Invoke-Command (remote execution) detected</description>
-    <mitre><id>T1059.001</id></mitre>
-  </rule>
+  <!-- Upstream 101324 (101433, Invoke-Command, level 10) removed on 2026-12-05: the stock rule 91822 (level 12) takes the same events first. -->
 
   <!-- Upstream 101325 -->
   <rule id="101434" level="10">

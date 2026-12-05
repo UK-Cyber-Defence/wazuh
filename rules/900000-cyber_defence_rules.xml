@@ -101,7 +101,7 @@
        61638, 61640, 91822 and 92055, matching on "data.win.eventdata.*". Analysisd names the field "win.eventdata.*"
        (the "data." prefix only exists in alerts.json), and an overwrite keeps the stock parent but replaces the
        stock conditions, so the six stock detections stopped firing altogether and so did their children
-       (900066, 890100, 890109, 990418, 990420, 999604-999606 and others). The stock rules are back as Wazuh ships
+       (900066, 890100, 890109, 990418, 999604-999606 and others). The stock rules are back as Wazuh ships
        them. The known-good hashes are now children at level 3, the level these launches had while the stock rules
        were broken, and the NinjaRMM path is a level-0 child, which Wazuh tries first. -->
   <rule id="990450" level="3">
@@ -3477,13 +3477,7 @@
                 <group>powershell,windows,false_positive,</group>
                 <mitre><id>T1059.001</id></mitre>
         </rule>
-        <rule id="990420" level="3">
-                <if_sid>91822</if_sid>
-                <field name="win.eventdata.path" type="pcre2">(?i)^C:\\+Packages\\+Plugins\\+Microsoft\.AdminCenter\.AdminCenter(\\|$)</field>
-                <description>Suppressed FP: Azure Arc AdminCenter extension scriptblock (rule 91822). Path: $(win.eventdata.path)</description>
-                <group>powershell,windows,false_positive,vm_extension,admin_center,</group>
-                <mitre><id>T1059.001</id></mitre>
-        </rule>
+        <!-- 990420 (Azure Arc AdminCenter extension) removed on 2026-12-05: 990418 matches every path it did. -->
 </group>
 
 <group name="sysmon,sysmon_eid10_detections,windows,local,">
