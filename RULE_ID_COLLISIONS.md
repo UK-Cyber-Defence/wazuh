@@ -1,6 +1,6 @@
 # Duplicate Check and Clean-up Record
 
-**Last checked:** 2026-12-04 (UTC), after the community rules import (171 rule files, 4,396 rules across both repositories)
+**Last checked:** 2026-12-05 (UTC), after adding the Zeek sensor rules, on this repository alone (171 rule files, 4,436 rules); last checked with the private repository on 2026-12-04, after the community rules import (171 rule files, 4,396 rules across both repositories)
 **Result:** no duplicate rule IDs, no duplicate rules, decoders or list entries, and no rule that chains to a rule loaded after it.
 
 Run the check before every commit and after every synchronisation from the live manager. Include the private repository when you have it, because Wazuh loads both together:

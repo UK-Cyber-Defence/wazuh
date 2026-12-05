@@ -1,17 +1,33 @@
 <!--
-  Network security monitoring with Wazuh and Zeek
+  Zeek: base rule, per-log dispatch and the Wazuh engineering blog rules
   Source ......: Wazuh engineering blog, https://wazuh.com/blog/network-security-monitoring-with-wazuh-and-zeek/
   Published ...: 2025-09-16
   Imported ....: 2026-12-01 (UTC) into the UK Cyber Defence public ruleset
+  Extended ....: 2026-12-05 (UTC) for the UK Cyber Defence Zeek sensor
+                 (https://github.com/UK-Cyber-Defence/wazuh-zeek-node)
   Load order ..: loads by its ID-prefixed name. The rules were checked
                  against every later-loading rule that shares a parent (see
                  WAZUH_BLOG_COVERAGE.md).
-  Rule IDs ....: 132700 to 132799. Each rule is marked with its original
-                 blog rule ID. Parent references point to the renumbered rules,
-                 to stock Wazuh rules, or to the matching rules already in this
-                 repository. Rules the repository already had are not repeated.
-  Requires ....: the log collection, integration or agent configuration
-                 described in the article above.
+  Rule IDs ....: 132700 to 132799. The blog rules (132700 to 132707) are each
+                 marked with their original blog rule ID. 132710 to 132732
+                 send each Zeek log to its own branch of the rule tree; the
+                 sensor's detections hang from them in
+                 150000-zeek_sensor.xml.
+  Requires ....: Zeek JSON logs read by a Wazuh agent from files whose path
+                 contains "zeek" and ends in the log's name (for example
+                 /opt/zeek/logs/current/dns.log), as the UK Cyber Defence
+                 Zeek node and the blog article both set up.
+
+  Dispatch ....: Zeek's JSON records do not name the log they come from, so
+                 each dispatch rule matches the end of the file path. A
+                 level-0 child is tried before its higher-level siblings,
+                 so every Zeek event from a known log takes its own branch
+                 and the blog rules below were moved under the matching
+                 branch. Blog rules that matched every resolved DNS query,
+                 rejected connection or TLS connection are now level 2 (not
+                 stored as alerts); Zeek's deduplicated notices and the
+                 sensor rules raise those findings instead. See
+                 WAZUH_BLOG_COVERAGE.md.
 -->
 <group name="zeek,">
   <!-- Wazuh blog rule 100900 -->
@@ -21,47 +37,179 @@
     <field name="ts">\.+</field>
     <description>Zeek alerts</description>
   </rule>
-  <!-- Wazuh blog rule 100901 -->
-  <rule id="132701" level="5">
+
+  <!-- =============================== Dispatch by log ================== -->
+  <rule id="132710" level="0">
     <if_sid>132700</if_sid>
+    <location>/conn</location>
+    <description>Zeek: connection record (conn.log, conn_wazuh.log)</description>
+  </rule>
+  <rule id="132711" level="0">
+    <if_sid>132700</if_sid>
+    <location>/dns.log</location>
+    <description>Zeek: DNS record</description>
+  </rule>
+  <rule id="132712" level="0">
+    <if_sid>132700</if_sid>
+    <location>/http.log</location>
+    <description>Zeek: HTTP record</description>
+  </rule>
+  <rule id="132713" level="0">
+    <if_sid>132700</if_sid>
+    <location>/ssl.log</location>
+    <description>Zeek: TLS record</description>
+  </rule>
+  <rule id="132714" level="0">
+    <if_sid>132700</if_sid>
+    <location>/x509.log</location>
+    <description>Zeek: certificate record</description>
+  </rule>
+  <rule id="132715" level="0">
+    <if_sid>132700</if_sid>
+    <location>/files</location>
+    <description>Zeek: file transfer record (files.log, files_wazuh.log)</description>
+  </rule>
+  <rule id="132716" level="0">
+    <if_sid>132700</if_sid>
+    <location>/notice.log</location>
+    <description>Zeek: notice</description>
+  </rule>
+  <rule id="132717" level="0">
+    <if_sid>132700</if_sid>
+    <location>/intel.log</location>
+    <description>Zeek: threat intelligence sighting</description>
+  </rule>
+  <rule id="132718" level="0">
+    <if_sid>132700</if_sid>
+    <location>/ssh.log</location>
+    <description>Zeek: SSH record</description>
+  </rule>
+  <rule id="132719" level="0">
+    <if_sid>132700</if_sid>
+    <location>/ftp.log</location>
+    <description>Zeek: FTP record</description>
+  </rule>
+  <rule id="132720" level="0">
+    <if_sid>132700</if_sid>
+    <location>/snmp.log</location>
+    <description>Zeek: SNMP record</description>
+  </rule>
+  <rule id="132721" level="0">
+    <if_sid>132700</if_sid>
+    <location>/rdp.log</location>
+    <description>Zeek: RDP record</description>
+  </rule>
+  <rule id="132722" level="0">
+    <if_sid>132700</if_sid>
+    <location>/software.log</location>
+    <description>Zeek: software record</description>
+  </rule>
+  <rule id="132723" level="0">
+    <if_sid>132700</if_sid>
+    <location>/smb_</location>
+    <description>Zeek: SMB record (smb_mapping.log, smb_files.log)</description>
+  </rule>
+  <rule id="132724" level="0">
+    <if_sid>132700</if_sid>
+    <location>/kerberos.log</location>
+    <description>Zeek: Kerberos record</description>
+  </rule>
+  <rule id="132725" level="0">
+    <if_sid>132700</if_sid>
+    <location>/ntlm.log</location>
+    <description>Zeek: NTLM record</description>
+  </rule>
+  <rule id="132726" level="0">
+    <if_sid>132700</if_sid>
+    <location>/dce_rpc.log</location>
+    <description>Zeek: DCE/RPC record</description>
+  </rule>
+  <rule id="132727" level="0">
+    <if_sid>132700</if_sid>
+    <location>/capture_loss.log</location>
+    <description>Zeek: capture loss record</description>
+  </rule>
+  <rule id="132728" level="0">
+    <if_sid>132700</if_sid>
+    <location>/reporter.log</location>
+    <description>Zeek: internal message</description>
+  </rule>
+  <rule id="132729" level="0">
+    <if_sid>132700</if_sid>
+    <location>/zeek_health.log</location>
+    <description>Zeek: sensor health check</description>
+  </rule>
+  <rule id="132730" level="0">
+    <if_sid>132700</if_sid>
+    <location>/weird.log</location>
+    <description>Zeek: protocol anomaly (weird)</description>
+  </rule>
+  <rule id="132731" level="0">
+    <if_sid>132700</if_sid>
+    <location>/dhcp.log</location>
+    <description>Zeek: DHCP record</description>
+  </rule>
+  <rule id="132732" level="0">
+    <if_sid>132700</if_sid>
+    <location>/known_</location>
+    <description>Zeek: asset record (known_hosts.log, known_services.log)</description>
+  </rule>
+
+  <!-- =============================== Wazuh blog rules ================= -->
+  <!-- Wazuh blog rule 100901. Moved under the DNS branch. Level 5 in the
+       article; level 2 here because it matches every resolved DNS query.
+       It stays the parent of the DNS spoofing rules (134700). -->
+  <rule id="132701" level="2">
+    <if_sid>132711</if_sid>
     <field name="query">\w+.</field>
     <field name="id.resp_p" type="pcre2">^53$</field>
     <field name="answers">\d+.\d+.\d+.\d+</field>
     <description>Zeek: DNS Query $(query) attempted from source ip $(id.orig_h) source port $(id.orig_p) resolved to IP(s) $(answers)</description>
   </rule>
-  <!-- Wazuh blog rule 100902 -->
+  <!-- Wazuh blog rule 100902. Moved under the DNS branch. -->
   <rule id="132702" level="0">
-    <if_sid>132700</if_sid>
+    <if_sid>132711</if_sid>
     <field name="id.orig_p">5353</field>
     <description>Zeek: Normal mDNS traffic - $(query) from source ip $(id.orig_h). Generally benign. Investigate only if the source is unexpected. </description>
   </rule>
-  <!-- Wazuh blog rule 100903 -->
-  <rule id="132703" level="7">
-    <if_sid>132700</if_sid>
+  <!-- Wazuh blog rule 100903. Moved under the connection branch. Level 7 in
+       the article; level 2 here because it matches every rejected
+       connection. 132704 and the sensor's scan notices report scans. -->
+  <rule id="132703" level="2">
+    <if_sid>132710</if_sid>
     <field name="conn_state">REJ</field>
     <description>Zeek: Connection from $(id.orig_h) to $(id.resp_h) $(id.resp_p) rejected</description>
   </rule>
-  <!-- Wazuh blog rule 100904 -->
+  <!-- Wazuh blog rule 100904. Now counts rejections from one source; the
+       article counted rejections from any source together. -->
   <rule id="132704" level="10" frequency="5" timeframe="20">
     <if_matched_sid>132703</if_matched_sid>
+    <same_field>id.orig_h</same_field>
     <description>Zeek: Multiple rejected connections from $(id.orig_h) (5+ in 20s - possible port scan activity)</description>
+    <mitre>
+      <id>T1046</id>
+    </mitre>
   </rule>
-  <!-- Wazuh blog rule 100905 -->
+  <!-- Wazuh blog rule 100905. Moved under the DNS branch. -->
 <!-- Suppresses alerts for DNS queries to the Wazuh CTI domain. -->
   <rule id="132705" level="0">
-    <if_sid>132700</if_sid>
+    <if_sid>132711</if_sid>
     <field name="query">cti.wazuh.com</field>
     <description>Zeek: DNS Query $(query) exclude</description>
   </rule>
-  <!-- Wazuh blog rule 100906 -->
-  <rule id="132706" level="8">
-    <if_sid>132700</if_sid>
+  <!-- Wazuh blog rule 100906. Moved under the TLS branch. Level 8 in the
+       article; level 2 here because it matches every connection to the
+       server. 150058 reports Zeek's notice, once per server per day. -->
+  <rule id="132706" level="2">
+    <if_sid>132713</if_sid>
     <field name="validation_status">self signed certificate</field>
     <description>Zeek: Client $(id.orig_h) connected to a server with self-signed certificate $(id.resp_h)</description>
   </rule>
-  <!-- Wazuh blog rule 100907 -->
-  <rule id="132707" level="12">
-    <if_sid>132700</if_sid>
+  <!-- Wazuh blog rule 100907. Moved under the TLS branch. Level 12 in the
+       article; level 2 here because it matches every connection to the
+       server. 150059 reports Zeek's notice, once per certificate per day. -->
+  <rule id="132707" level="2">
+    <if_sid>132713</if_sid>
     <field name="validation_status">certificate has expired</field>
     <description>Zeek: Client $(id.orig_h) connected to a server with expired certificate $(id.resp_h)</description>
   </rule>
