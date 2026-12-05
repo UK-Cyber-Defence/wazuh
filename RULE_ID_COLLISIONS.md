@@ -83,6 +83,8 @@ Three changes alter alerting. The six InvisibleFerret and Defender rules (999506
 
 `decoders/CEF_decoders.xml` and `decoders/maltrail_decoders.xml` both define a parent decoder named `CEF` with different matching and different child decoders. This is not an identical duplicate, so it has been left in place. Consolidate it once the Maltrail rules have been tested against both decoders.
 
+Resolved on 2026-12-05: the two `CEF` parents are merged into `decoders/CEF_decoders.xml` and `maltrail_decoders.xml` is retired. The duplicate parent had stopped the Maltrail fields being decoded, so the Maltrail severity rules 101341 to 101344 had never fired. See [`FAULT_FIXES.md`](FAULT_FIXES.md).
+
 ## SOCFortress Sync on 2026-12-01
 
 The rules imported from the SOCFortress repository use IDs that were free in both repositories. Where the upstream ID was already in use here, the rule was renumbered: upstream PowerShell rules 100551 to 100559 and 101300 to 101349 are 101400 to 101458, upstream 101177 (XCopy Archiving) is 101283, and upstream 200200 to 200202 are 114139 to 114141. Exclusions 900019 and 900021 were removed: they used the group `sysmon_event_1`, which no rule carries, and 890016 and 890018 already hold the same logic under the correct group `sysmon_event1`. Details are in [`SOCFORTRESS_SYNC.md`](SOCFORTRESS_SYNC.md).
