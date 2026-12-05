@@ -9,7 +9,7 @@ These rules cover applications that UK Cyber Defence's managed clients run but t
 
 No client is named here; client-specific tuning belongs in the private repository.
 
-The rules use IDs 231000 to 231999, 100 per product. Log formats and event IDs come from the vendors' own documentation and, for the remote access tools, from published forensic references; each file's header names its sources. The rules are UK Cyber Defence's own work, under the repository's MIT licence.
+The rules use IDs 231000 to 232299, 100 per product. SentinelOne, Zscaler and Apache Tomcat (232000 to 232299) were added later on 2026-12-05. Log formats and event IDs come from the vendors' own documentation and, for the remote access tools, from published forensic references; each file's header names its sources. The rules are UK Cyber Defence's own work, under the repository's MIT licence.
 
 ## What Each File Covers
 
@@ -25,6 +25,9 @@ The rules use IDs 231000 to 231999, 100 per product. Log formats and event IDs c
 | Cisco Duo | `rules/231700-duo.xml` | Wazuh's JSON decoder; Duo's DuoLogSync | Successful and denied authentications. Pushes reported as fraud (12). Repeated denials per user (10). Sign-ins with bypass codes (8). Administrator sign-in failures and lockouts (10), bypass codes created (10), administrator, policy and integration changes. |
 | Cisco Umbrella | `rules/231800-cisco_umbrella.xml` | Wazuh's AWS module | Blocked DNS requests (4). Blocks for malware, phishing, command and control, cryptomining or DNS tunnelling (10). Risky allowed domains (7). Repeated blocks per identity (10). Malicious files found by the secure web gateway (12). |
 | Bitdefender GravityZone | `rules/231900-gravityzone.xml` | `decoders/CEF_decoders.xml` | Malware detected (10), and malware that was not removed (13). Advanced Threat Control, HyperDetect, sandbox and EDR incidents (12). Ransomware mitigation (13). Network attack defence and Exchange malware (10). Anti-phishing and data protection blocks (6). High and very high severity events by the vendor's own rating. |
+| SentinelOne | `rules/232000-sentinelone.xml` | `decoders/sentinelone_decoders.xml`, `decoders/CEF_decoders.xml` | Active threats not mitigated (12), and three or more within ten minutes (13). Failed mitigations (12). Suspicious activity (10). Threats mitigated (8), resolved (5) or marked benign by a console user (7). Agents uninstalled or disabled (12), uninstall requests and approvals, decommissioning and passphrase requests (10). Anti-tamper changes (12). Protection policy changes, hashes allowed and exclusions added (10). Console sign-ins (3), failed sign-ins (6) and repeated failures (10), console users added (8), two-factor settings changed (10). Remote Shell (8), remote scripts (7) and file fetches (6). Every other console activity is kept at level 3. |
+| Zscaler Internet Access | `rules/232100-zscaler.xml` | Wazuh's JSON decoder; NSS feed formats below | Web: a threat allowed (12), command-and-control traffic whether blocked or not (12), threats and phishing blocked (10), five or more threats blocked for one user (12), DLP blocks (8) and DLP records (6). Firewall: a threat allowed (12), command-and-control traffic (12), intrusion prevention blocks (10). Admin audit: sign-ins (3), failed sign-ins (6) and repeated failures from one address (10), administrator and role changes (8), API key and authentication changes (10), security policy changes (6) and deletions (10). |
+| Apache Tomcat | `rules/232200-tomcat.xml` | `decoders/tomcat_decoders.xml`; Wazuh's web-accesslog decoder | Web applications deployed through the Manager application, seen in the access log (12) and the server log (10). Applications appearing while Tomcat runs (8). JSP pages or session files uploaded with HTTP PUT, CVE-2017-12617 and CVE-2025-24813 (12). Failed Manager sign-ins (5), password guessing (10) and attempts on locked accounts (10). Manager commands (8). AJP connector listening on every interface, CVE-2020-1938 (7). Server errors (5), starts and stops (3). |
 
 `rules/200930-duo.xml` is retired. Its single level-3 rule logged every Duo authentication alike, and only when the events arrived with the location `duo_auth_logs`. `rules/231700-duo.xml` replaces it.
 
@@ -71,6 +74,38 @@ Where a client uses one of these tools legitimately, the service-install rules s
 
 **Bitdefender GravityZone.** Configure the Event Push Service in CEF format and deliver it as syslog with Bitdefender's CEF connector. The events arrive as `CEF:0|Bitdefender|GravityZone|...`.
 
+**SentinelOne.** In the management console, go to Settings, Integrations, Syslog, enter the collector (the Wazuh manager's remote syslog listener, or an rsyslog server whose files a Wazuh agent reads) and choose CEF2 or CEF as the format, with TLS where the collector supports it. Then go to Settings, Notifications and tick Syslog for every notification type: the console only sends what is ticked there. Both formats decode, with or without a syslog header in front.
+
+**Zscaler Internet Access.** In the ZIA Admin Portal, add an NSS feed (or a Cloud NSS feed to an HTTPS listener) for each of the three log types, with the feed output type Custom (JSON for Cloud NSS) and the formats below, so that every record is one JSON object tagged with its `sourcetype`. Feed the records to Wazuh as syslog or as a file read with `log_format` `json`. Use the hex-encoded variables (`elogin`, `ehost`, `efilename`, `ethreatname`) as shown, so that a quote in a user name or file name cannot break the JSON.
+
+Web logs:
+
+```
+{"sourcetype":"zscalernss-web","event":{"time":"%s{time}","login":"%s{elogin}","cltip":"%s{cip}","host":"%s{ehost}","action":"%s{action}","reason":"%s{reason}","urlcategory":"%s{urlcat}","threatname":"%s{threatname}","malwarecategory":"%s{malwarecat}","malwareclass":"%s{malwareclass}","threatseverity":"%s{threatseverity}","dlpengine":"%s{dlpeng}","dlpdictionary":"%s{dlpdict}","filename":"%s{efilename}","sha256":"%s{filesha}","devicehostname":"%s{devicehostname}"}}
+```
+
+Firewall logs:
+
+```
+{"sourcetype":"zscalernss-fw","event":{"datetime":"%s{time}","login":"%s{elogin}","csip":"%s{csip}","cdip":"%s{cdip}","cdport":"%d{cdport}","cdfqdn":"%s{cdfqdn}","nwapp":"%s{nwapp}","rule":"%s{rulelabel}","ipsrule":"%s{ipsrulelabel}","action":"%s{action}","threatname":"%s{ethreatname}","threatcat":"%s{threatcat}"}}
+```
+
+Admin audit logs:
+
+```
+{"sourcetype":"zscalernss-audit","event":{"time":"%s{time}","recordid":"%d{recordid}","action":"%s{action}","category":"%s{category}","subcategory":"%s{subcategory}","resource":"%s{resource}","interface":"%s{interface}","adminid":"%s{adminid}","clientip":"%s{clientip}","result":"%s{result}","errorcode":"%s{errorcode}"}}
+```
+
+**Apache Tomcat.** On each Tomcat server, read the server log and the access log. On Linux, with Tomcat in `/opt/tomcat` (adjust the path; package installs use `/var/log/tomcat10`, `/var/log/tomcat9` and so on):
+
+```xml
+<localfile><location>/opt/tomcat/logs/catalina.out</location><log_format>syslog</log_format></localfile>
+<localfile><location>/opt/tomcat/logs/localhost.%Y-%m-%d.log</location><log_format>syslog</log_format></localfile>
+<localfile><location>/opt/tomcat/logs/localhost_access_log.%Y-%m-%d.txt</location><log_format>apache</log_format></localfile>
+```
+
+On Windows, read `catalina.<date>.log`, `localhost.<date>.log` and `localhost_access_log.<date>.txt` from Tomcat's `logs` folder the same way. Keep Tomcat's default `OneLineFormatter` for the server logs and the default common or combined pattern for the access log.
+
 ## Confidence and Limits
 
 Some formats are taken from documentation alone, so these rules should be checked against a client's live events when the collection is first switched on.
@@ -80,9 +115,17 @@ Some formats are taken from documentation alone, so these rules should be checke
 - **Splashtop and LogMeIn:** the event IDs come from forensic write-ups rather than vendor references.
 - **TeamViewer:** some versions write `Connections_incoming.txt` in UTF-16. If those lines arrive garbled, the TeamViewer rules will not fire.
 
+- **SentinelOne:** SentinelOne does not publish its list of activity types. The numbers used come from the management API's own list of types; newer consoles add types, so the most important detections (active threats, failed mitigations, agents uninstalled or disabled, anti-tamper, passphrases, exclusions, failed sign-ins, Remote Shell) also match the activity description. The CEF2 key names for the endpoint, user and file vary between console versions, so a rule may show those details empty; the activity description always names them.
+- **Zscaler:** the feed formats are UK Cyber Defence's, built from Zscaler's NSS variables; the rules depend on the keys in them. Admin audit category names are matched by keyword (ADMIN, ROLE, API, AUTHENTICATION and so on), because Zscaler does not publish the full list. Zscaler Private Access (ZPA) is not covered.
+- **Tomcat:** the server-log rules assume Tomcat's default `OneLineFormatter`. A deployment made through the Manager appears in the server log under an HTTP thread name (`http-nio-8080-exec-…`); a custom executor name would bypass rule 232205, but the access-log rule 232222 still applies.
+
 Arcserve and iBoss were in scope but have no rules. Arcserve does not document its Windows event IDs publicly in a form that can be checked. iBoss sends CEF, which the generic CEF rules (101345 to 101347) already raise by the vendor's severity.
 
 ## Testing
+
+**SentinelOne, Zscaler and Tomcat (added later on 2026-12-05).** `wazuh-analysisd -t` passes with no warnings and `tools/check-duplicates.py` finds no duplicates, including against Wazuh's own rule IDs. Ninety-five sample events reached the expected rule: SentinelOne in CEF and CEF2, each with and without a syslog header, for every rule; the three Zscaler feeds for every rule; and Tomcat server-log and access-log lines, including a Manager password-guessing series, a WAR upload, PUT uploads of a JSP page and a session file, an ordinary JSP request that stays at Wazuh's level-0 web rule, and an AJP connector bound to the loopback address that is not reported. Fifty-seven events from existing log sources, including Apache access lines, another vendor's CEF, GravityZone and JSON from other products, gave identical results on `main` and on the branch.
+
+**Products added first.**
 
 `wazuh-analysisd -t` passes, and `tools/check-duplicates.py` finds no duplicates across both repositories.
 
