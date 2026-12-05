@@ -1,0 +1,492 @@
+<!--
+  UK Cyber Defence Zeek sensor: industrial control systems
+  Source ......: UK Cyber Defence, https://github.com/UK-Cyber-Defence/wazuh-zeek-node
+  Written .....: 2026-12-05 (UTC)
+  Rule IDs ....: 150200 to 150299
+  Parents .....: dispatch rule 132733 (ics_wazuh.log) in 132700-zeek.xml,
+                 which loads first.
+  Requires ....: the UK Cyber Defence Zeek node, whose ukcd/ics.zeek writes
+                 ics_wazuh.log: one normalised record per ICS operation that
+                 changes a process or a controller, gives away
+                 reconnaissance, or fails. Zeek's own Modbus, DNP3 and MQTT
+                 analysers always feed it; with ZEEK_ICS=yes the CISA ICSNPP
+                 parsers add BACnet, EtherNet/IP and CIP, S7comm and
+                 S7comm-plus, OPC UA, PROFINET IO, GE SRTP and others.
+                 Identical records are reported once per ten minutes (the
+                 sensor's ZEEK_ICS_REPEAT_MINUTES), with the number of repeats.
+  Fields ......: ics_protocol, ics_category, ics_operation, ics_detail,
+                 ics_unit, ics_status, ics_src (the host that issued the
+                 operation), ics_dst (the device it was sent to),
+                 ics_direction (internal, inbound, outbound, external) and
+                 ics_repeats.
+  Lists .......: etc/lists/zeek-ics-masters      SCADA servers, HMIs and other
+                                                 hosts that write to and
+                                                 operate the process
+                 etc/lists/zeek-ics-engineering  engineering workstations that
+                                                 program, start, stop and
+                                                 configure controllers
+                 Both are seed lists (seed-lists/). Until they are filled
+                 in, every write, command and change is treated as coming
+                 from an unapproved host.
+  MITRE .......: techniques from ATT&CK for ICS (T0xxx), each rule with at
+                 least one ATT&CK for Enterprise technique as well: Wazuh's
+                 MITRE database holds Enterprise only, and an alert whose
+                 techniques are all unknown to it carries no MITRE block.
+
+  The approved, master-only and unapproved rules in each category exclude
+  one another through their list conditions, so the result does not depend
+  on rule order. Rules that only count events for a frequency rule are
+  level 2: Wazuh does not record an event whose final rule is level 0 for
+  if_matched_sid, and level 2 is below the alert threshold.
+-->
+
+<group name="zeek,zeek_sensor,zeek_ics,ics,">
+
+  <!-- ============================================================== -->
+  <!--  Direction                                                      -->
+  <!-- ============================================================== -->
+  <rule id="150200" level="12">
+    <if_sid>132733</if_sid>
+    <field name="ics_direction">^inbound$|^external$</field>
+    <description>Zeek ICS: internet host $(ics_src) sent $(ics_protocol) $(ics_operation) ($(ics_category)) to $(ics_dst) - an industrial device is reachable from the internet</description>
+    <mitre>
+      <id>T0883</id>
+      <id>T0886</id>
+      <id>T1190</id>
+    </mitre>
+    <group>network_exposure,</group>
+  </rule>
+
+  <rule id="150201" level="10">
+    <if_sid>132733</if_sid>
+    <field name="ics_direction">^outbound$</field>
+    <description>Zeek ICS: internal host $(ics_src) sent $(ics_protocol) $(ics_operation) ($(ics_category)) to internet host $(ics_dst)</description>
+    <mitre>
+      <id>T0886</id>
+      <id>T1071</id>
+    </mitre>
+  </rule>
+
+  <rule id="150202" level="0">
+    <if_sid>132733</if_sid>
+    <field name="ics_direction">^internal$</field>
+    <description>Zeek ICS: operation within the monitored networks</description>
+  </rule>
+
+  <!-- ============================================================== -->
+  <!--  Discovery                                                      -->
+  <!-- ============================================================== -->
+  <rule id="150205" level="0">
+    <if_sid>150202</if_sid>
+    <field name="ics_category">^discovery$</field>
+    <description>Zeek ICS: device identification or enumeration</description>
+  </rule>
+
+  <rule id="150206" level="2">
+    <if_sid>150205</if_sid>
+    <list field="ics_src" lookup="address_match_key">etc/lists/zeek-ics-masters</list>
+    <description>Zeek ICS: approved host $(ics_src) identified $(ics_dst) with $(ics_protocol) $(ics_operation)</description>
+  </rule>
+
+  <rule id="150207" level="2">
+    <if_sid>150205</if_sid>
+    <list field="ics_src" lookup="address_match_key">etc/lists/zeek-ics-engineering</list>
+    <description>Zeek ICS: engineering workstation $(ics_src) identified $(ics_dst) with $(ics_protocol) $(ics_operation)</description>
+  </rule>
+
+  <rule id="150208" level="6">
+    <if_sid>150205</if_sid>
+    <list field="ics_src" lookup="not_address_match_key">etc/lists/zeek-ics-masters</list>
+    <list field="ics_src" lookup="not_address_match_key">etc/lists/zeek-ics-engineering</list>
+    <description>Zeek ICS: $(ics_src), not an approved ICS host, identified $(ics_dst) with $(ics_protocol) $(ics_operation)</description>
+    <mitre>
+      <id>T0888</id>
+      <id>T0846</id>
+      <id>T1046</id>
+    </mitre>
+    <group>ics_recon,</group>
+  </rule>
+
+  <rule id="150209" level="10" frequency="8" timeframe="300">
+    <if_matched_sid>150208</if_matched_sid>
+    <same_field>ics_src</same_field>
+    <different_field>ics_dst</different_field>
+    <description>Zeek ICS: $(ics_src), not an approved ICS host, identified 8 or more industrial devices within 5 minutes - ICS reconnaissance sweep</description>
+    <mitre>
+      <id>T0846</id>
+      <id>T0888</id>
+      <id>T1046</id>
+    </mitre>
+    <group>ics_recon,</group>
+  </rule>
+
+  <!-- ============================================================== -->
+  <!--  Writes to process data                                         -->
+  <!-- ============================================================== -->
+  <rule id="150210" level="0">
+    <if_sid>150202</if_sid>
+    <field name="ics_category">^write$</field>
+    <description>Zeek ICS: write to process data</description>
+  </rule>
+
+  <rule id="150211" level="2">
+    <if_sid>150210</if_sid>
+    <list field="ics_src" lookup="address_match_key">etc/lists/zeek-ics-masters</list>
+    <description>Zeek ICS: approved master $(ics_src) wrote to $(ics_dst) with $(ics_protocol) $(ics_operation) $(ics_detail)</description>
+  </rule>
+
+  <rule id="150212" level="3">
+    <if_sid>150210</if_sid>
+    <list field="ics_src" lookup="not_address_match_key">etc/lists/zeek-ics-masters</list>
+    <list field="ics_src" lookup="address_match_key">etc/lists/zeek-ics-engineering</list>
+    <description>Zeek ICS: engineering workstation $(ics_src) wrote to $(ics_dst) with $(ics_protocol) $(ics_operation) $(ics_detail)</description>
+  </rule>
+
+  <rule id="150213" level="8">
+    <if_sid>150210</if_sid>
+    <list field="ics_src" lookup="not_address_match_key">etc/lists/zeek-ics-masters</list>
+    <list field="ics_src" lookup="not_address_match_key">etc/lists/zeek-ics-engineering</list>
+    <description>Zeek ICS: $(ics_src), not an approved ICS host, wrote to $(ics_dst) with $(ics_protocol) $(ics_operation) $(ics_detail)</description>
+    <mitre>
+      <id>T0855</id>
+      <id>T0836</id>
+      <id>T0831</id>
+      <id>T1565</id>
+    </mitre>
+    <group>ics_unauthorised_command,</group>
+  </rule>
+
+  <!-- ============================================================== -->
+  <!--  Commands to field outputs (DNP3 OPERATE, DIRECT_OPERATE)        -->
+  <!-- ============================================================== -->
+  <rule id="150215" level="0">
+    <if_sid>150202</if_sid>
+    <field name="ics_category">^operate$</field>
+    <description>Zeek ICS: command to a field output</description>
+  </rule>
+
+  <rule id="150216" level="2">
+    <if_sid>150215</if_sid>
+    <list field="ics_src" lookup="address_match_key">etc/lists/zeek-ics-masters</list>
+    <description>Zeek ICS: approved master $(ics_src) operated $(ics_detail) on $(ics_dst) with $(ics_protocol) $(ics_operation)</description>
+  </rule>
+
+  <rule id="150217" level="5">
+    <if_sid>150215</if_sid>
+    <list field="ics_src" lookup="not_address_match_key">etc/lists/zeek-ics-masters</list>
+    <list field="ics_src" lookup="address_match_key">etc/lists/zeek-ics-engineering</list>
+    <description>Zeek ICS: engineering workstation $(ics_src) operated $(ics_detail) on $(ics_dst) with $(ics_protocol) $(ics_operation)</description>
+    <mitre>
+      <id>T0855</id>
+      <id>T1565</id>
+    </mitre>
+  </rule>
+
+  <rule id="150218" level="10">
+    <if_sid>150215</if_sid>
+    <list field="ics_src" lookup="not_address_match_key">etc/lists/zeek-ics-masters</list>
+    <list field="ics_src" lookup="not_address_match_key">etc/lists/zeek-ics-engineering</list>
+    <description>Zeek ICS: $(ics_src), not an approved ICS host, operated $(ics_detail) on $(ics_dst) with $(ics_protocol) $(ics_operation)</description>
+    <mitre>
+      <id>T0855</id>
+      <id>T0831</id>
+      <id>T1565</id>
+    </mitre>
+    <group>ics_unauthorised_command,</group>
+  </rule>
+
+  <!-- ============================================================== -->
+  <!--  Stop, start, restart, reset and silencing of devices          -->
+  <!-- ============================================================== -->
+  <rule id="150220" level="0">
+    <if_sid>150202</if_sid>
+    <field name="ics_category">^state_change$</field>
+    <description>Zeek ICS: change of a controller's operating state</description>
+  </rule>
+
+  <rule id="150221" level="7">
+    <if_sid>150220</if_sid>
+    <list field="ics_src" lookup="address_match_key">etc/lists/zeek-ics-engineering</list>
+    <description>Zeek ICS: engineering workstation $(ics_src) changed the state of $(ics_dst): $(ics_protocol) $(ics_operation) $(ics_detail)</description>
+    <mitre>
+      <id>T0858</id>
+      <id>T0816</id>
+      <id>T1529</id>
+    </mitre>
+  </rule>
+
+  <rule id="150222" level="10">
+    <if_sid>150220</if_sid>
+    <list field="ics_src" lookup="address_match_key">etc/lists/zeek-ics-masters</list>
+    <list field="ics_src" lookup="not_address_match_key">etc/lists/zeek-ics-engineering</list>
+    <description>Zeek ICS: master $(ics_src), not an engineering workstation, changed the state of $(ics_dst): $(ics_protocol) $(ics_operation) $(ics_detail)</description>
+    <mitre>
+      <id>T0858</id>
+      <id>T0816</id>
+      <id>T0881</id>
+      <id>T1529</id>
+      <id>T1489</id>
+    </mitre>
+  </rule>
+
+  <rule id="150223" level="12">
+    <if_sid>150220</if_sid>
+    <list field="ics_src" lookup="not_address_match_key">etc/lists/zeek-ics-masters</list>
+    <list field="ics_src" lookup="not_address_match_key">etc/lists/zeek-ics-engineering</list>
+    <description>Zeek ICS: $(ics_src), not an approved ICS host, changed the state of $(ics_dst): $(ics_protocol) $(ics_operation) $(ics_detail)</description>
+    <mitre>
+      <id>T0858</id>
+      <id>T0816</id>
+      <id>T0881</id>
+      <id>T0814</id>
+      <id>T1529</id>
+      <id>T1489</id>
+    </mitre>
+    <group>ics_unauthorised_command,</group>
+  </rule>
+
+  <!-- ============================================================== -->
+  <!--  Logic, block, file and firmware transfer                       -->
+  <!-- ============================================================== -->
+  <rule id="150225" level="0">
+    <if_sid>150202</if_sid>
+    <field name="ics_category">^program$</field>
+    <description>Zeek ICS: program, block, file or firmware transfer</description>
+  </rule>
+
+  <rule id="150226" level="7">
+    <if_sid>150225</if_sid>
+    <list field="ics_src" lookup="address_match_key">etc/lists/zeek-ics-engineering</list>
+    <description>Zeek ICS: engineering workstation $(ics_src) transferred logic or files with $(ics_dst): $(ics_protocol) $(ics_operation) $(ics_detail)</description>
+    <mitre>
+      <id>T0843</id>
+      <id>T0845</id>
+      <id>T1105</id>
+    </mitre>
+  </rule>
+
+  <rule id="150227" level="10">
+    <if_sid>150225</if_sid>
+    <list field="ics_src" lookup="address_match_key">etc/lists/zeek-ics-masters</list>
+    <list field="ics_src" lookup="not_address_match_key">etc/lists/zeek-ics-engineering</list>
+    <description>Zeek ICS: master $(ics_src), not an engineering workstation, transferred logic or files with $(ics_dst): $(ics_protocol) $(ics_operation) $(ics_detail)</description>
+    <mitre>
+      <id>T0843</id>
+      <id>T0845</id>
+      <id>T0889</id>
+      <id>T1105</id>
+    </mitre>
+  </rule>
+
+  <rule id="150228" level="12">
+    <if_sid>150225</if_sid>
+    <list field="ics_src" lookup="not_address_match_key">etc/lists/zeek-ics-masters</list>
+    <list field="ics_src" lookup="not_address_match_key">etc/lists/zeek-ics-engineering</list>
+    <description>Zeek ICS: $(ics_src), not an approved ICS host, transferred logic or files with $(ics_dst): $(ics_protocol) $(ics_operation) $(ics_detail)</description>
+    <mitre>
+      <id>T0843</id>
+      <id>T0845</id>
+      <id>T0889</id>
+      <id>T0857</id>
+      <id>T1105</id>
+    </mitre>
+    <group>ics_unauthorised_command,</group>
+  </rule>
+
+  <!-- ============================================================== -->
+  <!--  Configuration and clock changes                                -->
+  <!-- ============================================================== -->
+  <rule id="150230" level="0">
+    <if_sid>150202</if_sid>
+    <field name="ics_category">^config$</field>
+    <description>Zeek ICS: configuration or clock change</description>
+  </rule>
+
+  <rule id="150231" level="2">
+    <if_sid>150230</if_sid>
+    <list field="ics_src" lookup="address_match_key">etc/lists/zeek-ics-masters</list>
+    <description>Zeek ICS: approved master $(ics_src) changed the configuration of $(ics_dst): $(ics_protocol) $(ics_operation) $(ics_detail)</description>
+  </rule>
+
+  <rule id="150232" level="3">
+    <if_sid>150230</if_sid>
+    <list field="ics_src" lookup="not_address_match_key">etc/lists/zeek-ics-masters</list>
+    <list field="ics_src" lookup="address_match_key">etc/lists/zeek-ics-engineering</list>
+    <description>Zeek ICS: engineering workstation $(ics_src) changed the configuration of $(ics_dst): $(ics_protocol) $(ics_operation) $(ics_detail)</description>
+  </rule>
+
+  <rule id="150233" level="8">
+    <if_sid>150230</if_sid>
+    <list field="ics_src" lookup="not_address_match_key">etc/lists/zeek-ics-masters</list>
+    <list field="ics_src" lookup="not_address_match_key">etc/lists/zeek-ics-engineering</list>
+    <description>Zeek ICS: $(ics_src), not an approved ICS host, changed the configuration of $(ics_dst): $(ics_protocol) $(ics_operation) $(ics_detail)</description>
+    <mitre>
+      <id>T0855</id>
+      <id>T0836</id>
+      <id>T1565</id>
+    </mitre>
+    <group>ics_unauthorised_command,</group>
+  </rule>
+
+  <!-- ============================================================== -->
+  <!--  Passwords and sign-ins                                         -->
+  <!-- ============================================================== -->
+  <rule id="150235" level="0">
+    <if_sid>150202</if_sid>
+    <field name="ics_category">^auth$</field>
+    <description>Zeek ICS: password or sign-in to a device</description>
+  </rule>
+
+  <rule id="150236" level="3">
+    <if_sid>150235</if_sid>
+    <list field="ics_src" lookup="address_match_key">etc/lists/zeek-ics-masters</list>
+    <description>Zeek ICS: approved master $(ics_src) signed in to $(ics_dst): $(ics_protocol) $(ics_operation) $(ics_detail)</description>
+  </rule>
+
+  <rule id="150237" level="3">
+    <if_sid>150235</if_sid>
+    <list field="ics_src" lookup="not_address_match_key">etc/lists/zeek-ics-masters</list>
+    <list field="ics_src" lookup="address_match_key">etc/lists/zeek-ics-engineering</list>
+    <description>Zeek ICS: engineering workstation $(ics_src) signed in to $(ics_dst): $(ics_protocol) $(ics_operation) $(ics_detail)</description>
+  </rule>
+
+  <rule id="150238" level="10">
+    <if_sid>150235</if_sid>
+    <list field="ics_src" lookup="not_address_match_key">etc/lists/zeek-ics-masters</list>
+    <list field="ics_src" lookup="not_address_match_key">etc/lists/zeek-ics-engineering</list>
+    <description>Zeek ICS: $(ics_src), not an approved ICS host, signed in to $(ics_dst): $(ics_protocol) $(ics_operation) $(ics_detail)</description>
+    <mitre>
+      <id>T0859</id>
+      <id>T0812</id>
+      <id>T1078</id>
+    </mitre>
+    <group>ics_unauthorised_command,</group>
+  </rule>
+
+  <!-- A sign-in by an approved host is still reported when it is weak. An
+       unapproved host's sign-in already raises 150238. -->
+  <rule id="150239" level="7">
+    <if_sid>150236, 150237</if_sid>
+    <field name="ics_detail">security policy None</field>
+    <description>Zeek ICS: $(ics_src) signed in to $(ics_dst) over $(ics_protocol) with no channel security ($(ics_detail)) - the credentials cross the network in clear</description>
+    <mitre>
+      <id>T0812</id>
+      <id>T1040</id>
+      <id>T1552</id>
+    </mitre>
+    <group>cleartext_credentials,</group>
+  </rule>
+
+  <rule id="150240" level="5">
+    <if_sid>150236, 150237</if_sid>
+    <field name="ics_detail">^anonymous</field>
+    <description>Zeek ICS: $(ics_src) opened an anonymous $(ics_protocol) session on $(ics_dst)</description>
+    <mitre>
+      <id>T0812</id>
+      <id>T1078</id>
+    </mitre>
+  </rule>
+
+  <!-- ============================================================== -->
+  <!--  Refused passwords and sign-ins                                 -->
+  <!-- ============================================================== -->
+  <rule id="150242" level="8">
+    <if_sid>150202</if_sid>
+    <field name="ics_category">^auth_failure$</field>
+    <description>Zeek ICS: $(ics_dst) refused a password or sign-in from $(ics_src): $(ics_protocol) $(ics_operation) ($(ics_status))</description>
+    <mitre>
+      <id>T0859</id>
+      <id>T1110</id>
+    </mitre>
+    <group>authentication_failed,</group>
+  </rule>
+
+  <rule id="150243" level="10" frequency="5" timeframe="300">
+    <if_matched_sid>150242</if_matched_sid>
+    <same_field>ics_src</same_field>
+    <description>Zeek ICS: 5 or more refused passwords or sign-ins from $(ics_src) within 5 minutes - password guessing against industrial devices</description>
+    <mitre>
+      <id>T0859</id>
+      <id>T1110</id>
+    </mitre>
+    <group>authentication_failures,</group>
+  </rule>
+
+  <!-- ============================================================== -->
+  <!--  Diagnostic functions                                           -->
+  <!-- ============================================================== -->
+  <rule id="150245" level="0">
+    <if_sid>150202</if_sid>
+    <field name="ics_category">^diagnostic$</field>
+    <description>Zeek ICS: diagnostic function</description>
+  </rule>
+
+  <rule id="150246" level="2">
+    <if_sid>150245</if_sid>
+    <list field="ics_src" lookup="address_match_key">etc/lists/zeek-ics-masters</list>
+    <description>Zeek ICS: approved master $(ics_src) ran $(ics_protocol) $(ics_operation) on $(ics_dst)</description>
+  </rule>
+
+  <rule id="150247" level="2">
+    <if_sid>150245</if_sid>
+    <list field="ics_src" lookup="not_address_match_key">etc/lists/zeek-ics-masters</list>
+    <list field="ics_src" lookup="address_match_key">etc/lists/zeek-ics-engineering</list>
+    <description>Zeek ICS: engineering workstation $(ics_src) ran $(ics_protocol) $(ics_operation) on $(ics_dst)</description>
+  </rule>
+
+  <rule id="150248" level="6">
+    <if_sid>150245</if_sid>
+    <list field="ics_src" lookup="not_address_match_key">etc/lists/zeek-ics-masters</list>
+    <list field="ics_src" lookup="not_address_match_key">etc/lists/zeek-ics-engineering</list>
+    <description>Zeek ICS: $(ics_src), not an approved ICS host, ran $(ics_protocol) $(ics_operation) $(ics_detail) on $(ics_dst)</description>
+    <mitre>
+      <id>T0888</id>
+      <id>T1082</id>
+    </mitre>
+    <group>ics_recon,</group>
+  </rule>
+
+  <!-- ============================================================== -->
+  <!--  Errors and exceptions                                          -->
+  <!-- ============================================================== -->
+  <rule id="150250" level="2">
+    <if_sid>150202</if_sid>
+    <field name="ics_category">^exception$</field>
+    <description>Zeek ICS: $(ics_dst) answered $(ics_protocol) $(ics_operation) from $(ics_src) with an error ($(ics_status))</description>
+  </rule>
+
+  <rule id="150251" level="10" frequency="10" timeframe="120">
+    <if_matched_sid>150250</if_matched_sid>
+    <same_field>ics_src</same_field>
+    <description>Zeek ICS: requests from $(ics_src) drew 10 or more distinct protocol errors within 2 minutes - possible function scanning or fuzzing of industrial devices</description>
+    <mitre>
+      <id>T0846</id>
+      <id>T0888</id>
+      <id>T0814</id>
+      <id>T1046</id>
+    </mitre>
+    <group>ics_recon,</group>
+  </rule>
+
+  <!-- ============================================================== -->
+  <!--  Conditions reported by the device itself                       -->
+  <!-- ============================================================== -->
+  <rule id="150255" level="6">
+    <if_sid>150202</if_sid>
+    <field name="ics_category">^device_event$</field>
+    <field name="ics_operation">^DEVICE_RESTART$</field>
+    <description>Zeek ICS: $(ics_src) reports that it has restarted ($(ics_protocol))</description>
+    <mitre>
+      <id>T0816</id>
+      <id>T1529</id>
+    </mitre>
+  </rule>
+
+  <rule id="150256" level="5">
+    <if_sid>150202</if_sid>
+    <field name="ics_category">^device_event$</field>
+    <field name="ics_operation">^DEVICE_TROUBLE$</field>
+    <description>Zeek ICS: $(ics_src) reports an abnormal condition ($(ics_protocol))</description>
+  </rule>
+
+</group>

@@ -306,11 +306,11 @@ The lists are regenerated with each monthly Hive Threat Analysis. Entries not se
 
 ### Zeek Network Sensor Rules
 
-**Files:** `rules/132700-zeek.xml` (base rule, dispatch and the Wazuh blog rules) and `rules/150000-zeek_sensor.xml` · **Rule IDs:** 132700–132732 and 150000–150119 (range reserved to 150999) · **31 + 73 rules** · **Seed lists:** `zeek-approved-inbound-hosts`, `zeek-domain-controllers`
+**Files:** `rules/132700-zeek.xml` (base rule, dispatch and the Wazuh blog rules), `rules/150000-zeek_sensor.xml` and `rules/150200-zeek_ics.xml` (industrial control systems) · **Rule IDs:** 132700–132733, 150000–150121 and 150200–150256 (range reserved to 150999, less Wazuh's own 150100–150103 and 150150) · **32 + 73 + 44 rules** · **Seed lists:** `zeek-approved-inbound-hosts`, `zeek-domain-controllers`, `zeek-ics-masters`, `zeek-ics-engineering`
 
 Alerts on network activity seen by the [UK Cyber Defence Zeek node](https://github.com/UK-Cyber-Defence/wazuh-zeek-node), a Zeek 9.0 LTS sensor on Ubuntu 26.04 LTS (bare metal or Docker) whose Wazuh agent forwards Zeek's JSON logs to the managers. No custom decoder is needed: the events are decoded by Wazuh's JSON decoder and `decoders/zz_json_catchall_decoders.xml`, and the rules use Zeek's own field names (`id.orig_h`, `query`, `note`, `seen.where` and so on).
 
-Zeek's records do not name the log they come from, so rules 132710 to 132732 send each event down its own branch by the end of the file path the agent reads (`/dns.log`, `/notice.log`, `/conn_wazuh.log` and so on). The detections hang from those branches. The node keeps the full logs on the sensor and forwards only what the rules use: notices, threat intelligence sightings, DNS, HTTP, TLS, SSH, FTP, SNMP, RDP, software, SMB share mappings, sensor health, and two filtered logs it writes for Wazuh. `conn_wazuh.log` holds only connections given a reason (`ukcd_reason`), and `files_wazuh.log` only executables, scripts, installers and disk images. Kerberos, NTLM, DCE/RPC and SMB file logs can be added on the node for the Windows rules below.
+Zeek's records do not name the log they come from, so rules 132710 to 132733 send each event down its own branch by the end of the file path the agent reads (`/dns.log`, `/notice.log`, `/conn_wazuh.log` and so on). The detections hang from those branches. The node keeps the full logs on the sensor and forwards only what the rules use: notices, threat intelligence sightings, DNS, HTTP, TLS, SSH, FTP, SNMP, RDP, software, SMB share mappings, sensor health, and three filtered logs it writes for Wazuh. `conn_wazuh.log` holds only connections given a reason (`ukcd_reason`), `files_wazuh.log` only executables, scripts, installers and disk images, and `ics_wazuh.log` only the industrial control system operations described [below](#industrial-control-systems). Kerberos, NTLM, DCE/RPC and SMB file logs can be added on the node for the Windows rules below.
 
 The node converts the Hive and malicious-ioc lists in this repository into Zeek intel files every day, so Zeek matches the indicators against every connection, DNS lookup, HTTP host, TLS server name and file hash it sees and writes one `intel.log` line per indicator, place and host pair per hour. Scans and DNS tunnelling are detected by the node's own Zeek scripts and arrive as notices (`UKCD::Port_Scan`, `UKCD::Address_Scan`, `UKCD::DNS_Tunnelling`); Zeek raises them when its five-minute counting interval ends.
 
@@ -326,23 +326,24 @@ The node converts the Hive and malicious-ioc lists in this repository into Zeek 
 | Zeek notices | Port and address scans, SSH and FTP password guessing, SQL injection, certificate and TLS weaknesses, Heartbleed, vulnerable software, DNS tunnelling, Windows shell signatures, capture loss | 150050–150070 |
 | Threat intelligence | Listed file hash transferred, connection to a listed address, listed domain contacted, listed attacker connected in | 150075–150079 |
 | Services | SSH logins from the internet, SSH guessing in one connection, FTP logins and uploads, default SNMP communities, legacy RDP security, new software | 150081–150093 |
-| Windows protocols | Administrative share mapped, executable written to one, Kerberoasting, NTLM password spraying, DCSync from a host that is not a domain controller, remote service and scheduled task creation | 150096–150112 |
+| Windows protocols | Administrative share mapped, executable written to one, Kerberoasting, NTLM password spraying, DCSync from a host that is not a domain controller, remote service and scheduled task creation | 150096–150112, 150120–150121 |
 | Sensor health | Packet loss, Zeek errors, sensor degraded or down | 150115–150119 |
+| Industrial control systems (`ics_wazuh.log`) | ICS traffic to or from the internet; writes, output commands, stops and starts, program and firmware transfers, configuration changes and sign-ins graded by whether the host is an approved master or engineering workstation; reconnaissance sweeps, password guessing, cleartext and anonymous sign-ins, error bursts from scanning or fuzzing, outstation restarts | 150200–150256 |
 
 #### Severity Levels
 
 | Level | Meaning | Count |
 |-------|---------|-------|
-| 0 | Base, dispatch and exception rules | 29 |
+| 0 | Base, dispatch and exception rules | 39 |
 | 1 | Counting rules for the frequency rules (not stored) | 4 |
-| 2 | Wazuh blog rules that match every DNS answer, rejected connection or TLS connection (not stored) | 4 |
-| 3 | Records kept for investigation | 5 |
-| 5 | Policy findings | 12 |
-| 6 | Suspicious activity | 5 |
-| 7 | Downloads, PowerShell, sensor problems | 8 |
-| 8 | Likely malicious or risky activity | 11 |
-| 10 | Attacks and intelligence matches | 18 |
-| 12 | High-importance attacks | 6 |
+| 2 | Wazuh blog rules that match every DNS answer, rejected connection or TLS connection, and routine ICS operations by approved hosts (not stored) | 12 |
+| 3 | Records kept for investigation | 9 |
+| 5 | Policy findings | 15 |
+| 6 | Suspicious activity | 8 |
+| 7 | Downloads, PowerShell, sensor problems, ICS changes by engineering workstations, cleartext ICS sign-ins | 11 |
+| 8 | Likely malicious or risky activity | 14 |
+| 10 | Attacks and intelligence matches | 26 |
+| 12 | High-importance attacks, ICS operations from the internet or from unapproved hosts that stop, start or reprogram controllers | 9 |
 | 14 | Malware hash transferred, successful Heartbleed | 2 |
 
 #### Lists
@@ -351,8 +352,31 @@ The node converts the Hive and malicious-ioc lists in this repository into Zeek 
 |---|---|---|
 | `zeek-approved-inbound-hosts` | 150000 | Internal hosts that may be reached from the internet on an administrative port, such as an SSH bastion or VPN concentrator. Until it is filled in, every such connection alerts. |
 | `zeek-domain-controllers` | 150110 | Domain controllers, which may request directory replication. Fill it in before forwarding `dce_rpc.log`, or every replication between domain controllers alerts. |
+| `zeek-ics-masters` | 150206–150248 | SCADA servers, HMIs, historians and other hosts that write to and operate the process all day. Their writes, output commands and configuration changes are counted but not stored. |
+| `zeek-ics-engineering` | 150206–150248 | Engineering workstations that program, start, stop and configure controllers. Their changes are kept as level 3 to 7 records rather than raised as attacks. |
 
-Both are seed lists: declare them with `tools/declare-lists.sh` on every node before deploying, then maintain them on the manager.
+All four are seed lists: declare them with `tools/declare-lists.sh` on every node before deploying, then maintain them on the manager. Until the two ICS lists are filled in, every ICS write, command and change is treated as coming from an unapproved host.
+
+#### Industrial Control Systems
+
+The node's `ics.zeek` reduces every industrial protocol it decodes to one record per operation in `ics_wazuh.log`, with the same fields whatever the protocol: `ics_protocol`, `ics_category`, `ics_operation`, `ics_detail` (register addresses and values, the DNP3 output and command, the BACnet object, the S7 block, the OPC UA node or user, never a password), `ics_unit`, `ics_status`, `ics_src` (the host that issued the operation), `ics_dst` (the device), `ics_direction` and `ics_repeats`. Zeek's own Modbus, DNP3 and MQTT analysers always feed it; with `ZEEK_ICS=yes` the node loads the CISA ICSNPP parsers for BACnet, EtherNet/IP and CIP, S7comm and S7comm-plus, OPC UA, PROFINET IO, GE SRTP, Omron FINS, Emerson ROC Plus, HART-IP, BSAP, GENISYS and C37.118 synchrophasors. Routine reads are never sent, and the sensor reports an identical operation once per ten minutes with a count of the repeats, so a plant's polling does not reach the managers.
+
+Rule 132733 sends the log down its own branch. Operations that cross the perimeter are graded first: anything from the internet is level 12 (150200) and an internal host issuing ICS commands to the internet is level 10 (150201). Operations inside the monitored networks are then graded by category and by who issued them:
+
+| Category | Approved master | Engineering workstation | Any other host |
+|---|---|---|---|
+| `discovery` (identification and enumeration) | 2 (150206) | 2 (150207) | 6 (150208); 10 for 8 or more devices in 5 minutes (150209) |
+| `write` (process data) | 2 (150211) | 3 (150212) | 8 (150213) |
+| `operate` (DNP3 output commands, HART fixed current, GENISYS controls) | 2 (150216) | 5 (150217) | 10 (150218) |
+| `state_change` (stop, start, restart, reset, silencing a device) | 10 (150222) | 7 (150221) | 12 (150223) |
+| `program` (logic, block, file or firmware transfer) | 10 (150227) | 7 (150226) | 12 (150228) |
+| `config` (configuration and clock changes) | 2 (150231) | 3 (150232) | 8 (150233) |
+| `auth` (passwords and sign-ins) | 3 (150236) | 3 (150237) | 10 (150238) |
+| `diagnostic` | 2 (150246) | 2 (150247) | 6 (150248) |
+
+Whoever signs in, an OPC UA sign-in over a channel with no security is level 7 (150239) and an anonymous session level 5 (150240). A refused password or sign-in is level 8 (150242), and five from one host within five minutes level 10 (150243). Error responses are counted (150250), and ten distinct errors drawn by one host within two minutes, the pattern of function scanning or protocol fuzzing, are level 10 (150251). A DNP3 outstation reporting that it has restarted is level 6 (150255) and one reporting trouble level 5 (150256).
+
+The rules carry techniques from MITRE ATT&CK for ICS (`T0xxx`) alongside ATT&CK for Enterprise. Wazuh's MITRE database holds Enterprise only, so every ICS rule names at least one Enterprise technique; without one, an alert would carry no MITRE block at all.
 
 #### Changes to the Wazuh Blog Zeek Rules
 
@@ -360,7 +384,9 @@ The blog rules (132700 to 132707) were written for a demonstration in which ever
 
 #### MITRE ATT&CK Coverage
 
-`T1003.006` `T1016` `T1021` `T1021.001` `T1021.002` `T1021.004` `T1040` `T1046` `T1048` `T1048.003` `T1053.005` `T1059` `T1059.001` `T1071` `T1071.004` `T1078` `T1078.001` `T1105` `T1110` `T1110.001` `T1110.003` `T1133` `T1187` `T1190` `T1543.003` `T1558.003` `T1568.002` `T1569.002` `T1570` `T1572` `T1595`
+`T1003.006` `T1016` `T1021` `T1021.001` `T1021.002` `T1021.004` `T1040` `T1046` `T1048` `T1048.003` `T1053.005` `T1059` `T1059.001` `T1071` `T1071.004` `T1078` `T1078.001` `T1082` `T1105` `T1110` `T1110.001` `T1110.003` `T1133` `T1187` `T1190` `T1489` `T1529` `T1543.003` `T1552` `T1558.003` `T1565` `T1568.002` `T1569.002` `T1570` `T1572` `T1595`
+
+ATT&CK for ICS: `T0812` `T0814` `T0816` `T0831` `T0836` `T0843` `T0845` `T0846` `T0855` `T0857` `T0858` `T0859` `T0881` `T0883` `T0886` `T0888` `T0889`
 
 ---
 
@@ -437,20 +463,20 @@ Rule levels across all files in `rules/`, using the standard Wazuh level meaning
 
 | Level | Meaning | Count |
 |-------|---------|-------|
-| 0 | Ignored / base rule | 104 |
-| 1 | None | 240 |
-| 2 | System low priority notification | 23 |
-| 3 | Successful or authorised event | 711 |
-| 4 | System low priority error | 30 |
-| 5 | User-generated error | 227 |
-| 6 | Low-relevance attack | 79 |
-| 7 | "Bad word" match | 245 |
-| 8 | First-time seen event | 218 |
-| 9 | Error from invalid source | 27 |
-| 10 | Multiple user-generated errors | 1015 |
-| 11 | Integrity checking warning | 16 |
-| 12 | High-importance event | 598 |
-| 13 | Unusual error (high importance) | 740 |
+| 0 | Ignored / base rule | 134 |
+| 1 | None | 239 |
+| 2 | System low priority notification | 33 |
+| 3 | Successful or authorised event | 741 |
+| 4 | System low priority error | 42 |
+| 5 | User-generated error | 267 |
+| 6 | Low-relevance attack | 97 |
+| 7 | "Bad word" match | 276 |
+| 8 | First-time seen event | 246 |
+| 9 | Error from invalid source | 33 |
+| 10 | Multiple user-generated errors | 1072 |
+| 11 | Integrity checking warning | 17 |
+| 12 | High-importance event | 620 |
+| 13 | Unusual error (high importance) | 743 |
 | 14 | High-importance security event | 90 |
 | 15 | Severe attack | 60 |
 | 16 | — | 13 |
@@ -532,7 +558,7 @@ Rule counts exclude `overwrite="yes"` rules, which redefine built-in Wazuh rules
 | `rules/132400-lodarat.xml` | 132400 | 132401 | 2 | 0 |
 | `rules/132500-defense_evasion.xml` | 132500 | 132502 | 3 | 0 |
 | `rules/132600-admin_by_request_abr.xml` | 132600 | 132605 | 6 | 0 |
-| `rules/132700-zeek.xml` | 132700 | 132732 | 31 | 0 |
+| `rules/132700-zeek.xml` | 132700 | 132733 | 32 | 0 |
 | `rules/132800-koske.xml` | 132800 | 132805 | 6 | 0 |
 | `rules/132900-gunra_ransomware.xml` | 132900 | 132904 | 5 | 0 |
 | `rules/133000-maranhao_stealer.xml` | 133000 | 133006 | 7 | 0 |
@@ -573,7 +599,8 @@ Rule counts exclude `overwrite="yes"` rules, which redefine built-in Wazuh rules
 | `rules/136500-air_gapped.xml` | 136500 | 136504 | 5 | 0 |
 | `rules/136600-apt_repository_tampering.xml` | 136600 | 136606 | 7 | 0 |
 | `rules/136700-linux_impact.xml` | 136700 | 136715 | 16 | 0 |
-| `rules/150000-zeek_sensor.xml` | 150000 | 150119 | 73 | 0 |
+| `rules/150000-zeek_sensor.xml` | 150000 | 150121 | 73 | 0 |
+| `rules/150200-zeek_ics.xml` | 150200 | 150256 | 44 | 0 |
 | `rules/200001-windows_chainsaw_rules.xml` | 200001 | 200008 | 8 | 0 |
 | `rules/200050-chainsaw_sigma_rules.xml` | 200050 | 200056 | 7 | 0 |
 | `rules/200070-sysmon_reload.xml` | 200070 | 200070 | 1 | 0 |
@@ -652,7 +679,7 @@ Rule counts exclude `overwrite="yes"` rules, which redefine built-in Wazuh rules
 | `rules/local_rules.xml` | 100200 | 100417 | 32 | 0 |
 | `rules/sysmon_sensor_health_rules.xml` | 200600 | 200666 | 25 | 0 |
 
-**Totals:** 187 rule files, 4577 rules, 5 overrides of built-in rules.
+**Totals:** 189 rule files, 4718 rules, 5 overrides of built-in rules.
 
 ### Decoder Files
 
@@ -800,7 +827,7 @@ Before committing, run the duplicate check against both repositories. It must re
 python3 tools/check-duplicates.py . ../wazuh-private
 ```
 
-IDs 130000 to 136799 are used by the Wazuh blog files, 100 per article; 136800 to 149999 are free for future blog articles. 150000 to 150999 are reserved for the UK Cyber Defence Zeek sensor rules (150000 to 150119 in use). IDs 210000 to 219999 are reserved for the SOCFortress Agentic AI Attacks files and 220000 to 229999 for community imports, 100 per technology (221400 onwards are free). IDs 230000 to 230999 are for rules about UK Cyber Defence's own estate (230700 onwards are free) and 231000 to 239999 for applications common in client estates (232000 onwards are free), 100 per technology, 200600 to 200699 for Sysmon sensor health, and 101400 to 101458 hold the renumbered SOCFortress PowerShell script-block rules.
+IDs 130000 to 136799 are used by the Wazuh blog files, 100 per article; 136800 to 149999 are free for future blog articles. 150000 to 150999 are reserved for the UK Cyber Defence Zeek sensor rules (150000 to 150121 and 150200 to 150256 in use), except 150100 to 150103 and 150150, which belong to Wazuh's own FireEye rules (`0780-fireeye_rules.xml`) and must never be reused. IDs 210000 to 219999 are reserved for the SOCFortress Agentic AI Attacks files and 220000 to 229999 for community imports, 100 per technology (221400 onwards are free). IDs 230000 to 230999 are for rules about UK Cyber Defence's own estate (230700 onwards are free) and 231000 to 239999 for applications common in client estates (232000 onwards are free), 100 per technology, 200600 to 200699 for Sysmon sensor health, and 101400 to 101458 hold the renumbered SOCFortress PowerShell script-block rules.
 
 Wazuh reads rule files in name order, and a rule can only name a parent that has already loaded. When an event matches a rule, Wazuh tries that rule's children with the level-0 children first, then the others from the highest level down; load order only decides between children of the same level. A new rule can therefore take events from an existing rule in any file if its level is higher, and from a rule in a later file if the levels are equal. A frequency rule (`if_matched_sid`) never fires over a level-0 rule, because Wazuh does not record an event whose final rule is level 0; give the counted rule level 1, which is still below the alert threshold. New parent decoders load after the stock decoders but can take lines from this repository's decoders whose file names sort later, so a prematch must be specific to its product. Before adding rules, test them against every existing rule that shares a parent, as described in [`SOCFORTRESS_SYNC.md`](SOCFORTRESS_SYNC.md#testing). In Wazuh's default regex syntax (OS_Regex) an unescaped `.` is a literal dot: use `\.+` or PCRE2 to mean any characters. Windows event channel fields under `win.eventdata` hold each backslash twice (`C:\\Windows\\System32`), while `win.system.message` holds it once; in PCRE2, separate path components with `\\+`, which matches either form. Inside analysisd fields have no `data.` prefix (that exists only in `alerts.json`), so write `win.eventdata.hashes`, not `data.win.eventdata.hashes`. To silence a stock rule for known-good activity, add a child rule rather than an `overwrite="yes"` copy: an overwrite keeps the stock parent but replaces all of the stock conditions. [`FAULT_FIXES.md`](FAULT_FIXES.md) records what each of these mistakes had broken. FIM rules that check a file's hash against a malware list belong in `100001-fim_malware_hash_checks.xml`, so they load before every path-based FIM rule.
 
