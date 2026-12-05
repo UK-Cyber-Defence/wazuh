@@ -1,0 +1,184 @@
+<!--
+  UK Cyber Defence, 2026-12-05 (UTC): VMware Carbon Black Cloud (Broadcom) alerts and audit logs. ID range
+  232300-232399. Both arrive as JSON, one object per line, from Carbon Black's MIT-licensed syslog connector
+  (cbc-syslog 2.x, output_format "json"), which passes the API records through unchanged, and are decoded by
+  Wazuh's JSON decoder. The Data Forwarder uses a different schema and is not covered.
+
+  Alerts carry org_key, type (CB_ANALYTICS, WATCHLIST, DEVICE_CONTROL, CONTAINER_RUNTIME, HOST_BASED_FIREWALL,
+  INTRUSION_DETECTION_SYSTEM), severity (1-10), reason, reason_code, device_name, device_username, process_name,
+  process_reputation, run_state (RAN, DID_NOT_RUN, DID_NOT_RUN_ONCE), sensor_action (ALLOW, DENY, BLOCK, TERMINATE)
+  and policy_applied (APPLIED, NOT_APPLIED). Audit records carry orgName, loginName, clientIp, description, flagged
+  and eventId. Field names are those of Carbon Black's alert and audit log APIs.
+-->
+<group name="carbon_black,edr,">
+
+  <rule id="232300" level="0">
+    <decoded_as>json</decoded_as>
+    <field name="org_key">\.+</field>
+    <field name="reason_code">\.+</field>
+    <description>Carbon Black Cloud alerts grouped.</description>
+  </rule>
+
+  <rule id="232301" level="0">
+    <decoded_as>json</decoded_as>
+    <field name="orgName">\.+</field>
+    <field name="loginName">\.+</field>
+    <field name="description">\.+</field>
+    <description>Carbon Black Cloud audit log grouped.</description>
+  </rule>
+
+  <!-- ================================================================ Alerts -->
+  <rule id="232310" level="13">
+    <if_sid>232300</if_sid>
+    <field name="process_reputation" type="pcre2">^(?:KNOWN_MALWARE|SUSPECT_MALWARE)$</field>
+    <field name="run_state">^RAN$</field>
+    <field name="policy_applied">^NOT_APPLIED$</field>
+    <description>Carbon Black: $(process_reputation) ran on $(device_name) and was not stopped ($(device_username)): $(reason)</description>
+    <mitre>
+      <id>T1204</id>
+    </mitre>
+    <group>malware,carbon_black_alert,</group>
+  </rule>
+
+  <rule id="232311" level="12">
+    <if_sid>232300</if_sid>
+    <field name="severity" type="pcre2">^(?:8|9|10)$</field>
+    <description>Carbon Black $(type) alert, severity $(severity), on $(device_name) ($(device_username)): $(reason)</description>
+    <mitre>
+      <id>T1204</id>
+    </mitre>
+    <group>carbon_black_alert,</group>
+  </rule>
+
+  <rule id="232312" level="10">
+    <if_sid>232300</if_sid>
+    <field name="severity" type="pcre2">^[5-7]$</field>
+    <description>Carbon Black $(type) alert, severity $(severity), on $(device_name) ($(device_username)): $(reason)</description>
+    <mitre>
+      <id>T1204</id>
+    </mitre>
+    <group>carbon_black_alert,</group>
+  </rule>
+
+  <rule id="232313" level="6">
+    <if_sid>232300</if_sid>
+    <field name="severity" type="pcre2">^[1-4]$</field>
+    <description>Carbon Black $(type) alert, severity $(severity), on $(device_name): $(reason)</description>
+  </rule>
+
+  <rule id="232314" level="12">
+    <if_sid>232300</if_sid>
+    <field name="reason" type="pcre2">(?i)ransomware|encrypt(?:ed|ion)? .{0,40}files|shadow cop(?:y|ies)</field>
+    <description>Carbon Black: ransomware behaviour on $(device_name) ($(device_username)): $(reason)</description>
+    <mitre>
+      <id>T1486</id>
+      <id>T1490</id>
+    </mitre>
+    <group>malware,carbon_black_alert,</group>
+  </rule>
+
+  <rule id="232315" level="12">
+    <if_sid>232300</if_sid>
+    <field name="reason" type="pcre2">(?i)tamper|(?:stop|disable|uninstall|unload)\w* .{0,30}(?:sensor|carbon black)</field>
+    <description>Carbon Black: attempt to tamper with the sensor on $(device_name) ($(device_username)): $(reason)</description>
+    <mitre>
+      <id>T1562.001</id>
+    </mitre>
+    <group>carbon_black_alert,</group>
+  </rule>
+
+  <rule id="232316" level="12" frequency="5" timeframe="600">
+    <if_matched_group>carbon_black_alert</if_matched_group>
+    <same_field>device_name</same_field>
+    <description>Carbon Black: five or more alerts of severity 5 or above on $(device_name) within ten minutes.</description>
+    <mitre>
+      <id>T1204</id>
+    </mitre>
+  </rule>
+
+  <!-- ============================================================= Audit log -->
+  <rule id="232320" level="3">
+    <if_sid>232301</if_sid>
+    <field name="description" type="pcre2">(?i)^logged in successfully</field>
+    <description>Carbon Black console sign-in by $(loginName) from $(clientIp).</description>
+    <group>authentication_success,</group>
+  </rule>
+
+  <rule id="232321" level="6">
+    <if_sid>232301</if_sid>
+    <field name="description" type="pcre2">(?i)fail\w* (?:to )?log\s?in|log\s?in fail|invalid (?:password|credentials|login)|authentication fail</field>
+    <description>Carbon Black console sign-in failed for $(loginName) from $(clientIp): $(description)</description>
+    <mitre>
+      <id>T1110</id>
+    </mitre>
+    <group>authentication_failed,</group>
+  </rule>
+
+  <rule id="232322" level="10" frequency="5" timeframe="300">
+    <if_matched_sid>232321</if_matched_sid>
+    <same_field>clientIp</same_field>
+    <description>Carbon Black: five or more failed console sign-ins from $(clientIp) within five minutes.</description>
+    <mitre>
+      <id>T1110</id>
+    </mitre>
+    <group>authentication_failures,</group>
+  </rule>
+
+  <rule id="232323" level="10">
+    <if_sid>232301</if_sid>
+    <field name="description" type="pcre2">(?i)bypass|uninstall|deregister|(?:delet|remov)\w* (?:the )?(?:device|sensor)</field>
+    <description>Carbon Black: $(loginName) put a sensor in bypass or removed it: $(description)</description>
+    <mitre>
+      <id>T1562.001</id>
+    </mitre>
+  </rule>
+
+  <rule id="232324" level="8">
+    <if_sid>232301</if_sid>
+    <field name="description" type="pcre2">(?i)api (?:key|id)|api_key|connector|access level</field>
+    <description>Carbon Black: $(loginName) changed API keys or connectors: $(description)</description>
+    <mitre>
+      <id>T1098</id>
+    </mitre>
+  </rule>
+
+  <rule id="232325" level="8">
+    <if_sid>232301</if_sid>
+    <field name="description" type="pcre2">(?i)(?:add|creat|invit|delet|remov)\w* (?:a )?(?:new )?user|role|two.?factor|mfa|saml|sso</field>
+    <description>Carbon Black: $(loginName) changed console users or authentication: $(description)</description>
+    <mitre>
+      <id>T1098</id>
+    </mitre>
+  </rule>
+
+  <rule id="232326" level="6">
+    <if_sid>232301</if_sid>
+    <field name="description" type="pcre2">(?i)(?:updat|modif|chang|creat)\w* .{0,30}(?:policy|rule|reputation|approv|exclusion|allow)</field>
+    <description>Carbon Black: $(loginName) changed a policy or reputation list: $(description)</description>
+    <mitre>
+      <id>T1562.001</id>
+    </mitre>
+  </rule>
+
+  <rule id="232327" level="10">
+    <if_sid>232301</if_sid>
+    <field name="description" type="pcre2">(?i)(?:delet|remov)\w* .{0,30}(?:policy|rule)|(?:add|approv)\w* .{0,40}(?:approved list|allow ?list|exclusion|bypass)</field>
+    <description>Carbon Black: $(loginName) deleted a policy or allowed an application: $(description)</description>
+    <mitre>
+      <id>T1562.001</id>
+    </mitre>
+  </rule>
+
+  <rule id="232328" level="8">
+    <if_sid>232301</if_sid>
+    <field name="flagged">^true$</field>
+    <description>Carbon Black flagged a console action by $(loginName) from $(clientIp): $(description)</description>
+  </rule>
+
+  <!-- Every other audit record; last, so that the rules of the same level above win ties. -->
+  <rule id="232329" level="3">
+    <if_sid>232301</if_sid>
+    <description>Carbon Black console: $(loginName) from $(clientIp): $(description)</description>
+  </rule>
+
+</group>

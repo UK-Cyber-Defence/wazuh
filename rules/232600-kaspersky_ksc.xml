@@ -1,0 +1,128 @@
+<!--
+  UK Cyber Defence, 2026-12-05 (UTC): Kaspersky Security Center (KSC) events exported to a SIEM, covering Kaspersky
+  Endpoint Security (KES) detections reported through the Administration Server. ID range 232600-232699.
+
+  KSC can export in Syslog format (RFC 5424, event in [event@23668 ...] structured data, decoded by
+  decoders/kaspersky_ksc_decoders.xml) or in CEF (decoded by the CEF and cef-raw decoders). Both put the event
+  type, a fixed code such as GNRL_EV_VIRUS_FOUND whatever the console language, in ksc.event_type, and the rules
+  key on it. The Syslog export also gives the host (ksc.host), user (ksc.user), object (ksc.object), threat name
+  (ksc.threat) and the event's display name in the console language (ksc.event_name).
+
+  Stock Wazuh covers only KES task-state messages on a local KES for Linux (rule 17000); this file covers the
+  centrally managed estate.
+-->
+<group name="kaspersky,ksc,edr,">
+
+  <rule id="232600" level="0">
+    <decoded_as>kaspersky-ksc</decoded_as>
+    <field name="ksc.event_type">\.+</field>
+    <description>Kaspersky Security Center events (Syslog export) grouped.</description>
+  </rule>
+
+  <rule id="232601" level="0">
+    <if_sid>101345, 101348</if_sid>
+    <field name="application" type="pcre2">(?i)kaspersky</field>
+    <description>Kaspersky Security Center events (CEF export) grouped.</description>
+  </rule>
+
+  <rule id="232602" level="0">
+    <if_sid>232601</if_sid>
+    <field name="ksc.event_type">\.+</field>
+    <description>Kaspersky Security Center events (CEF export) with an event type grouped.</description>
+  </rule>
+
+  <rule id="232610" level="12">
+    <if_sid>232600, 232602</if_sid>
+    <field name="ksc.event_type">^GNRL_EV_OBJECT_NOTCURED$</field>
+    <description>Kaspersky: malicious object could not be disinfected on $(ksc.host) ($(ksc.user)): $(ksc.threat) in $(ksc.object)</description>
+    <mitre>
+      <id>T1204</id>
+    </mitre>
+    <group>malware,ksc_detection,</group>
+  </rule>
+
+  <rule id="232611" level="10">
+    <if_sid>232600, 232602</if_sid>
+    <field name="ksc.event_type">^GNRL_EV_VIRUS_FOUND$</field>
+    <description>Kaspersky: malicious object detected on $(ksc.host) ($(ksc.user)): $(ksc.threat) in $(ksc.object)</description>
+    <mitre>
+      <id>T1204</id>
+    </mitre>
+    <group>malware,ksc_detection,</group>
+  </rule>
+
+  <rule id="232612" level="8">
+    <if_sid>232600, 232602</if_sid>
+    <field name="ksc.event_type">^GNRL_EV_VIRUS_FOUND_AND_REPORTED$</field>
+    <description>Kaspersky: dangerous link or object reported on $(ksc.host) ($(ksc.user)): $(ksc.threat) $(ksc.object)</description>
+    <mitre>
+      <id>T1189</id>
+    </mitre>
+    <group>ksc_detection,</group>
+  </rule>
+
+  <rule id="232613" level="8">
+    <if_sid>232600, 232602</if_sid>
+    <field name="ksc.event_type">^GNRL_EV_SUSPICIOUS_OBJECT_FOUND$</field>
+    <description>Kaspersky: suspicious object detected on $(ksc.host) ($(ksc.user)): $(ksc.threat) in $(ksc.object)</description>
+    <mitre>
+      <id>T1204</id>
+    </mitre>
+    <group>ksc_detection,</group>
+  </rule>
+
+  <rule id="232614" level="10">
+    <if_sid>232600, 232602</if_sid>
+    <field name="ksc.event_type">^GNRL_EV_ATTACK_DETECTED$</field>
+    <description>Kaspersky: network attack detected on $(ksc.host): $(ksc.p1) over $(ksc.object)</description>
+    <mitre>
+      <id>T1190</id>
+    </mitre>
+    <group>ksc_detection,</group>
+  </rule>
+
+  <rule id="232615" level="5">
+    <if_sid>232600, 232602</if_sid>
+    <field name="ksc.event_type" type="pcre2">^GNRL_EV_OBJECT_(?:CURED|DELETED|QUARANTINED|REPORTED)$</field>
+    <description>Kaspersky: object dealt with on $(ksc.host): $(ksc.event_type) $(ksc.threat) in $(ksc.object)</description>
+  </rule>
+
+  <rule id="232616" level="5">
+    <if_sid>232600, 232602</if_sid>
+    <field name="ksc.event_type">^GNRL_EV_PASSWD_ARCHIVE_FOUND$</field>
+    <description>Kaspersky: password-protected archive could not be scanned on $(ksc.host): $(ksc.object)</description>
+    <mitre>
+      <id>T1027</id>
+    </mitre>
+  </rule>
+
+  <rule id="232617" level="12">
+    <if_sid>232600, 232602</if_sid>
+    <field name="ksc.event_type" type="pcre2">(?i)PROTECTION_(?:OFF|DISABLED)|RTP_(?:OFF|STOPPED)|APP_(?:STOPPED|UNINSTALLED)|SELFDEFENSE|TAMPER</field>
+    <description>Kaspersky: protection turned off, stopped or tampered with on $(ksc.host): $(ksc.event_type) $(ksc.event_name)</description>
+    <mitre>
+      <id>T1562.001</id>
+    </mitre>
+  </rule>
+
+  <rule id="232620" level="12" frequency="5" timeframe="600">
+    <if_matched_group>ksc_detection</if_matched_group>
+    <same_field>ksc.host</same_field>
+    <description>Kaspersky: five or more detections on $(ksc.host) within ten minutes.</description>
+    <mitre>
+      <id>T1204</id>
+    </mitre>
+  </rule>
+
+  <!-- Every other KSC event; last, so that the rules above win. -->
+  <rule id="232629" level="3">
+    <if_sid>232600, 232602</if_sid>
+    <description>Kaspersky Security Center on $(ksc.host): $(ksc.event_type) $(ksc.event_name)</description>
+  </rule>
+
+  <rule id="232630" level="3">
+    <if_sid>232601</if_sid>
+    <description>Kaspersky Security Center (CEF): $(type) $(category)</description>
+  </rule>
+
+</group>

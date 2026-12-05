@@ -1,0 +1,69 @@
+<!--
+  UK Cyber Defence, 2026-12-05 (UTC): Kaspersky Security Center (KSC) events exported to a SIEM in KSC's Syslog
+  format (Administration Server properties > SIEM, format Syslog), RFC 5424 with the event in structured data:
+    1 2026-12-05T08:00:00.000Z pc01.corp.local KES|12.0.0.0 - GNRL_EV_VIRUS_FOUND [event@23668 p1="<sha256>"
+    p2="C:\\Users\\bob\\eicar.com" p5="EICAR-Test-File" p7="CORP\\bob" et="GNRL_EV_VIRUS_FOUND" tdn="File Threat
+    Protection" etdn="Malicious object detected" hdn="PC01" hip="192.0.2.10" gn="Workstations" kscfqdn="ksc01"] ...
+  23668 is Kaspersky's IANA enterprise number. The event type (et) is a fixed code whatever the console language, so
+  the rules key on it; the display names (etdn, tdn) are in the console's language. For malware events p1 is the
+  SHA-256, p2 the object, p5 the threat name and p7 the user (Kaspersky's GNRL_EA_PARAM_1 to 9); for network attacks
+  p1 is the attack name and p2 the protocol.
+  Written for this repository; the field layout was checked against the samples of the MIT-licensed
+  V1p3rL0rd/ksc-integration-with-wazuh-siem and Kaspersky's KSC Open API reference.
+  KSC's CEF export is decoded by decoders/CEF_decoders.xml and decoders/cef_raw_decoders.xml, which put the event
+  type in the same field, ksc.event_type. Rules: rules/232600-kaspersky_ksc.xml.
+-->
+<decoder name="kaspersky-ksc">
+  <prematch type="pcre2">\[event@23668 </prematch>
+</decoder>
+
+<decoder name="kaspersky-ksc-fields">
+  <parent>kaspersky-ksc</parent>
+  <regex type="pcre2">\[event@23668 [^\]]*?\bet="([^"]*)"</regex>
+  <order>ksc.event_type</order>
+</decoder>
+<decoder name="kaspersky-ksc-fields">
+  <parent>kaspersky-ksc</parent>
+  <regex type="pcre2">\[event@23668 [^\]]*?\betdn="([^"]*)"</regex>
+  <order>ksc.event_name</order>
+</decoder>
+<decoder name="kaspersky-ksc-fields">
+  <parent>kaspersky-ksc</parent>
+  <regex type="pcre2">\[event@23668 [^\]]*?\btdn="([^"]*)"</regex>
+  <order>ksc.task</order>
+</decoder>
+<decoder name="kaspersky-ksc-fields">
+  <parent>kaspersky-ksc</parent>
+  <regex type="pcre2">\[event@23668 [^\]]*?\bhdn="([^"]*)"</regex>
+  <order>ksc.host</order>
+</decoder>
+<decoder name="kaspersky-ksc-fields">
+  <parent>kaspersky-ksc</parent>
+  <regex type="pcre2">\[event@23668 [^\]]*?\bhip="([^"]*)"</regex>
+  <order>ksc.host_ip</order>
+</decoder>
+<decoder name="kaspersky-ksc-fields">
+  <parent>kaspersky-ksc</parent>
+  <regex type="pcre2">\[event@23668 [^\]]*?\bgn="([^"]*)"</regex>
+  <order>ksc.group</order>
+</decoder>
+<decoder name="kaspersky-ksc-fields">
+  <parent>kaspersky-ksc</parent>
+  <regex type="pcre2">\[event@23668 [^\]]*?\bp1="([^"]*)"</regex>
+  <order>ksc.p1</order>
+</decoder>
+<decoder name="kaspersky-ksc-fields">
+  <parent>kaspersky-ksc</parent>
+  <regex type="pcre2">\[event@23668 [^\]]*?\bp2="((?:[^"\\]|\\.)*)"</regex>
+  <order>ksc.object</order>
+</decoder>
+<decoder name="kaspersky-ksc-fields">
+  <parent>kaspersky-ksc</parent>
+  <regex type="pcre2">\[event@23668 [^\]]*?\bp5="((?:[^"\\]|\\.)*)"</regex>
+  <order>ksc.threat</order>
+</decoder>
+<decoder name="kaspersky-ksc-fields">
+  <parent>kaspersky-ksc</parent>
+  <regex type="pcre2">\[event@23668 [^\]]*?\bp7="((?:[^"\\]|\\.)*)"</regex>
+  <order>ksc.user</order>
+</decoder>
