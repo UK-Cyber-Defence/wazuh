@@ -85,11 +85,15 @@
     <description>[Vault audit] $(request.operation) request performed by $(auth.display_name) on $(request.path).</description>
   </rule>
   <!-- Wazuh blog rule 100612 -->
-  <!-- Catches successful response to a request. -->
+  <!-- Catches successful response to a request. The audit record's error
+       is a top-level key, so analysisd names the field "error"; "data."
+       exists only in alerts.json, and the article's data.error never
+       matched, which left every response at 134208. A response with an
+       error reaches 134211 first because Wazuh tries the higher-level
+       sibling first; this rule takes the rest. -->
   <rule id="134210" level="3">
     <if_sid>134208</if_sid>
     <field name="type">response</field>
-    <field name="data.error" negate="yes">\.+</field>
     <description>[Vault audit] Successful response on path ($(request.path)) by $(auth.display_name).</description>
   </rule>
   <!-- Wazuh blog rule 100613 -->
@@ -97,7 +101,7 @@
   <rule id="134211" level="7">
     <if_sid>134208</if_sid>
     <field name="type">response</field>
-    <field name="data.error">\.+</field>
+    <field name="error">\.+</field>
     <description>[Vault audit] Request on path ($(request.path)) by $(auth.display_name) failed.</description>
   </rule>
   <!-- Wazuh blog rule 100614 -->

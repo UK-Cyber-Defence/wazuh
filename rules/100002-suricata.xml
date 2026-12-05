@@ -1,7 +1,13 @@
 <!-- Suricata Rules -->
 <group name="suricata,netflow">
+        <!-- The stock parent 86600 claims any JSON with "timestamp" and
+             "event_type", which other products also write. flow_id is
+             specific to Suricata's EVE output, so other JSON stays at
+             86600 (level 0) instead of being stored as Suricata traffic.
+             EVE stats records, which carry no flow_id, stay there too. -->
         <rule id="100002" level="3">
                 <if_sid>86600</if_sid>
+                <field name="flow_id">\.+</field>
                 <options>no_full_log</options>
                 <description>Suricata Traffic - $(event_type).</description>
         </rule>
