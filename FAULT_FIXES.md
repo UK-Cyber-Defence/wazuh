@@ -28,11 +28,11 @@ Several false-positive suppressions start to work: the OneDrive, Dell, Windows A
 10. **A stock rule took Run-key events before the Chosen Brick Run-key rules.** The stock rule 92300 (level 0) claims every Run-key change. Wazuh tries level-0 children first, so the Chosen Brick rules 995811 and 995812 under 61615 were never reached for Run-key events, which ended at 92302. Both rules now also list 92300 as a parent.
 11. **The masquerading-binary rules 211230 and 211231 now also sit under the stock process rules.** When the stock svchost and dllhost rules (61618 and 61638) fire again, they take svchost.exe and dllhost.exe events before 211230 and 211231. The two masquerading rules are therefore also children of 61618 and 61619, and of 61638 and 61639. They still raise an alert for a system binary running from the wrong folder, whatever its parent process is.
 
-## Left for Review
+## Removed After Review
 
-**Rule 101433** raises PowerShell `Invoke-Command` at level 10. Now that the stock rule 91822 is back at level 12, it takes these events first, so 101433 no longer fires. Its detection is covered by 91822 and its children. 101433 can be removed, or raised above level 12 if its malicious-PowerShell list exclusion is wanted.
+**Rule 101433** raised PowerShell `Invoke-Command` at level 10. Once the stock rule 91822 was restored at level 12, 91822 took these events first, so 101433 could no longer fire. 91822 and its children cover the same detection, and 101433 was removed on 2026-12-05. Script blocks that are also in the malicious-PowerShell list now reach 91822 rather than 101306 or 101308; all three are level 12.
 
-**Rule 990420** (Windows Admin Center scripts) is now reached through 91822. Rule 990418, which suppresses the same events at the same level, matches them first. The outcome is the same, but one of the two rules could be removed.
+**Rule 990420** suppressed the Azure Arc Windows Admin Center scripts under 91822. Rule 990418 suppresses every path under `C:\Packages\Plugins\Microsoft.` at the same level and matched first, so 990420 was removed on 2026-12-05.
 
 ## Testing
 
