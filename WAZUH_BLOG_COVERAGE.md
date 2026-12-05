@@ -52,6 +52,7 @@ Re-check on 2026-12-01. The rule loader used for these tests missed rules that f
    - 132701 (every resolved DNS query, level 5), 132703 (every rejected connection, level 7), 132706 (every TLS connection to a self-signed server, level 8) and 132707 (every TLS connection to an expired certificate, level 12) are now level 2, which is below the alert threshold, so they are not stored. They stay as parents and counters: 134700 to 134703 still hang from 132701 and 132704 still counts 132703. Zeek's own notices, raised once per server or certificate per day, report the certificate findings (150058, 150059), and the node's scan detection reports scans (150051, 150052).
    - 132704 now counts rejected connections from one source (`same_field` on `id.orig_h`); the article counted rejections from all sources together, so unrelated refusals added up to a "port scan". It also carries MITRE T1046.
    - The new detections are in `rules/150000-zeek_sensor.xml`; see the README.
+7. **HashiCorp Vault responses** (2026-12-05). Rules 134210 (successful response) and 134211 (failed response) tested `data.error`. Inside analysisd fields carry no `data.` prefix, which exists only in `alerts.json`, so 134211 never matched and the negated test in 134210 never matched either: every audit response stopped at 134208 (level 0). 134211 now tests `error`, the top-level key in Vault's audit record, and 134210 has no error test; Wazuh tries the level-7 sibling first, so a response with an error reaches 134211 and every other response 134210.
 
 ## Lists
 
