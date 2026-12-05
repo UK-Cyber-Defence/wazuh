@@ -4,6 +4,10 @@ Custom [Wazuh](https://wazuh.com/) rules, decoders and CDB lists maintained by *
 
 This document starts with how to deploy the ruleset. [Rule Coverage](#rule-coverage) describes what the rules detect and where they came from, and [Repository Contents](#repository-contents) lists every file.
 
+## Support
+
+If you need support, please reach out to us [here](https://www.cyber-defence.io/services/wazuh-consulting)
+
 ## Deployment
 
 ### Quick Start
