@@ -1,0 +1,177 @@
+<!--
+  UK Cyber Defence, 2026-12-05 (UTC): Dropbox (Business / Teams) team activity log. ID range 233900-233999.
+
+  Events come from Dropbox's team log API (/2/team_log/get_events), written one JSON object per line by
+  tools/collectors/dropbox_team_events.py and decoded by Wazuh's JSON decoder. Dropbox nests its event type under
+  ".tag" keys, so the collector adds flat copies of the fields the rules need: dbx_event (the event type, such as
+  login_fail or member_change_admin_role), dbx_category, dbx_actor (the actor's e-mail), dbx_ip and
+  dbx_description. The original record is kept unchanged alongside them. Event type names are Dropbox's own, from
+  its team_log EventType reference.
+-->
+<group name="dropbox,cloud_storage,">
+
+  <rule id="233900" level="0">
+    <decoded_as>json</decoded_as>
+    <field name="dbx_event">\.+</field>
+    <description>Dropbox team events grouped.</description>
+  </rule>
+
+  <!-- ======================================================= Authentication -->
+  <rule id="233910" level="5">
+    <if_sid>233900</if_sid>
+    <field name="dbx_event" type="pcre2">^(?:login_fail|sso_error|emm_error)$</field>
+    <description>Dropbox: sign-in failed for $(dbx_actor) from $(dbx_ip): $(dbx_description)</description>
+    <mitre>
+      <id>T1110</id>
+    </mitre>
+    <group>authentication_failed,</group>
+  </rule>
+
+  <rule id="233911" level="10" frequency="8" timeframe="120">
+    <if_matched_sid>233910</if_matched_sid>
+    <same_field>dbx_ip</same_field>
+    <description>Dropbox: eight or more failed sign-ins from $(dbx_ip) within two minutes (password guessing or spraying).</description>
+    <mitre>
+      <id>T1110.003</id>
+    </mitre>
+    <group>authentication_failures,</group>
+  </rule>
+
+  <rule id="233912" level="10" frequency="5" timeframe="300">
+    <if_matched_sid>233910</if_matched_sid>
+    <same_field>dbx_actor</same_field>
+    <description>Dropbox: five or more failed sign-ins for $(dbx_actor) within five minutes.</description>
+    <mitre>
+      <id>T1110.001</id>
+    </mitre>
+    <group>authentication_failures,</group>
+  </rule>
+
+  <rule id="233913" level="10">
+    <if_sid>233900</if_sid>
+    <field name="dbx_event">^sign_in_as_session_start$</field>
+    <description>Dropbox: administrator $(dbx_actor) signed in as a team member: $(dbx_description)</description>
+    <mitre>
+      <id>T1078</id>
+    </mitre>
+  </rule>
+
+  <!-- ===================================================== Administration -->
+  <rule id="233920" level="10">
+    <if_sid>233900</if_sid>
+    <field name="dbx_event">^member_change_admin_role$</field>
+    <description>Dropbox: $(dbx_actor) changed a team member's admin role: $(dbx_description)</description>
+    <mitre>
+      <id>T1098</id>
+    </mitre>
+  </rule>
+
+  <rule id="233921" level="10">
+    <if_sid>233900</if_sid>
+    <field name="dbx_event" type="pcre2">^sso_(?:change_policy|remove_cert|change_cert|add_cert|add_login_url|change_login_url|remove_login_url|add_logout_url|change_logout_url|remove_logout_url|change_saml_identity_mode)$</field>
+    <description>Dropbox: $(dbx_actor) changed single sign-on: $(dbx_event) $(dbx_description)</description>
+    <mitre>
+      <id>T1556</id>
+    </mitre>
+  </rule>
+
+  <rule id="233922" level="8">
+    <if_sid>233900</if_sid>
+    <field name="dbx_event" type="pcre2">^(?:tfa_change_policy|tfa_change_status|tfa_remove_backup_phone|tfa_remove_security_key|tfa_reset|tfa_remove_exception|tfa_add_exception|password_reset_all|password_change)$</field>
+    <description>Dropbox: two-step verification or passwords changed by $(dbx_actor): $(dbx_event) $(dbx_description)</description>
+    <mitre>
+      <id>T1556</id>
+    </mitre>
+  </rule>
+
+  <rule id="233923" level="8">
+    <if_sid>233900</if_sid>
+    <field name="dbx_event" type="pcre2">^app_link_team$</field>
+    <description>Dropbox: $(dbx_actor) linked a third-party app to the whole team: $(dbx_description)</description>
+    <mitre>
+      <id>T1528</id>
+    </mitre>
+  </rule>
+
+  <rule id="233924" level="10">
+    <if_sid>233900</if_sid>
+    <field name="dbx_event" type="pcre2">^(?:team_folder_permanently_delete|member_permanently_delete_account_contents|member_transfer_account_contents|team_merge_request_\w+|team_profile_change_\w+)$</field>
+    <description>Dropbox: $(dbx_actor) $(dbx_event): $(dbx_description)</description>
+    <mitre>
+      <id>T1485</id>
+    </mitre>
+  </rule>
+
+  <rule id="233925" level="12">
+    <if_sid>233900</if_sid>
+    <field name="dbx_event" type="pcre2">^ransomware_(?:alert_create_report|restore_process_started)$</field>
+    <description>Dropbox ransomware detection or recovery: $(dbx_event) $(dbx_description)</description>
+    <mitre>
+      <id>T1486</id>
+    </mitre>
+  </rule>
+
+  <rule id="233926" level="6">
+    <if_sid>233900</if_sid>
+    <field name="dbx_event" type="pcre2">^(?:export_members_report|paper_admin_export_start|shared_link_settings_change_visibility|sharing_change_link_policy|sharing_change_folder_join_policy|sharing_change_member_policy|device_approvals_\w+|member_requests_change_policy|domain_verification_remove_domain)$</field>
+    <description>Dropbox: $(dbx_actor) $(dbx_event): $(dbx_description)</description>
+    <mitre>
+      <id>T1562.001</id>
+    </mitre>
+  </rule>
+
+  <!-- ========================================================== File activity -->
+  <rule id="233930" level="3">
+    <if_sid>233900</if_sid>
+    <field name="dbx_event" type="pcre2">^(?:file_delete|file_permanently_delete)$</field>
+    <description>Dropbox: $(dbx_actor) deleted a file: $(dbx_description)</description>
+    <group>dropbox_delete,</group>
+  </rule>
+
+  <rule id="233931" level="10" frequency="100" timeframe="600">
+    <if_matched_sid>233930</if_matched_sid>
+    <same_field>dbx_actor</same_field>
+    <description>Dropbox: $(dbx_actor) deleted a hundred or more files within ten minutes (mass deletion).</description>
+    <mitre>
+      <id>T1485</id>
+    </mitre>
+  </rule>
+
+  <rule id="233932" level="3">
+    <if_sid>233900</if_sid>
+    <field name="dbx_event">^file_download$</field>
+    <description>Dropbox: $(dbx_actor) downloaded a file: $(dbx_description)</description>
+  </rule>
+
+  <rule id="233933" level="10" frequency="200" timeframe="600">
+    <if_matched_sid>233932</if_matched_sid>
+    <same_field>dbx_actor</same_field>
+    <description>Dropbox: $(dbx_actor) downloaded two hundred or more files within ten minutes (bulk download).</description>
+    <mitre>
+      <id>T1530</id>
+    </mitre>
+  </rule>
+
+  <rule id="233934" level="5">
+    <if_sid>233900</if_sid>
+    <field name="dbx_event" type="pcre2">^(?:shared_content_add_member|shared_link_create|shared_folder_create|shared_content_add_invitees)$</field>
+    <field name="involve_non_team_member">^true$</field>
+    <description>Dropbox: $(dbx_actor) shared content outside the team: $(dbx_event) $(dbx_description)</description>
+    <mitre>
+      <id>T1567.002</id>
+    </mitre>
+  </rule>
+
+  <!-- Routine views, previews and syncs: kept out of the alerts index. -->
+  <rule id="233935" level="0">
+    <if_sid>233900</if_sid>
+    <field name="dbx_event" type="pcre2">^(?:file_preview|shared_content_view|shared_link_view|file_edit|file_add|file_rename|file_move|file_copy|file_restore|login_success|logout|sign_in_as_session_end)$</field>
+    <description>Dropbox routine event.</description>
+  </rule>
+
+  <rule id="233939" level="3">
+    <if_sid>233900</if_sid>
+    <description>Dropbox: $(dbx_actor) $(dbx_event) ($(dbx_category)): $(dbx_description)</description>
+  </rule>
+
+</group>

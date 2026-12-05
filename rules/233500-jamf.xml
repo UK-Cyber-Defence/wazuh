@@ -1,0 +1,268 @@
+<!--
+  UK Cyber Defence, 2026-12-05 (UTC): Jamf Pro (Apple device management) access and change management logs, decoded
+  by decoders/00-jamf_pro_decoders.xml, and Jamf Protect (macOS endpoint security) alerts. ID range 233500-233599.
+
+  Jamf Pro access statuses (Successful Login, Failed Login, Successful token creation, Failed token creation, Token
+  Expired, Successful SSO Logout) and change management actions (CREATE, READ, UPDATE, DELETE) with their object
+  types (Script, Policy, Computer, User, API Integration and so on) are Jamf's own.
+
+  Jamf Protect alerts are JSON, written to /var/log/JamfProtect.log on each Mac by Protect's "Write to log file"
+  action or sent by its HTTP or syslog actions, and decoded by Wazuh's JSON decoder. Keys used: input.host.hostname,
+  input.eventType, input.match.severity (0 informational, 1 low, 2 medium, 3 high), input.match.tags and
+  input.match.facts (the analytics that fired, with their names).
+-->
+<group name="jamf,mdm,">
+
+  <rule id="233500" level="0">
+    <decoded_as>jamf-pro</decoded_as>
+    <description>Jamf Pro log grouped.</description>
+  </rule>
+
+  <rule id="233501" level="0">
+    <decoded_as>jamf-pro-syslog</decoded_as>
+    <description>Jamf Pro log (syslog) grouped.</description>
+  </rule>
+
+  <rule id="233502" level="0">
+    <if_sid>233500, 233501</if_sid>
+    <field name="jamf.status">\.+</field>
+    <description>Jamf Pro access log grouped.</description>
+  </rule>
+
+  <rule id="233503" level="0">
+    <if_sid>233500, 233501</if_sid>
+    <field name="jamf.action">\.+</field>
+    <description>Jamf Pro change management log grouped.</description>
+  </rule>
+
+  <rule id="233504" level="0">
+    <decoded_as>json</decoded_as>
+    <field name="caid">\.+</field>
+    <field name="input.match.severity">\.+</field>
+    <field name="input.host.hostname">\.+</field>
+    <description>Jamf Protect alerts grouped.</description>
+  </rule>
+
+  <!-- ========================================================= Jamf Pro access -->
+  <rule id="233510" level="5">
+    <if_sid>233502</if_sid>
+    <field name="jamf.status" type="pcre2">(?i)^failed login$</field>
+    <description>Jamf Pro: sign-in failed for $(jamf.user) from $(srcip) ($(jamf.entry_point)).</description>
+    <mitre>
+      <id>T1110</id>
+    </mitre>
+    <group>authentication_failed,</group>
+  </rule>
+
+  <rule id="233511" level="10" frequency="8" timeframe="120">
+    <if_matched_sid>233510</if_matched_sid>
+    <same_source_ip />
+    <description>Jamf Pro: eight or more failed sign-ins from $(srcip) within two minutes (password guessing or spraying).</description>
+    <mitre>
+      <id>T1110.003</id>
+    </mitre>
+    <group>authentication_failures,</group>
+  </rule>
+
+  <rule id="233512" level="10" frequency="5" timeframe="300">
+    <if_matched_sid>233510</if_matched_sid>
+    <same_field>jamf.user</same_field>
+    <description>Jamf Pro: five or more failed sign-ins for $(jamf.user) within five minutes.</description>
+    <mitre>
+      <id>T1110.001</id>
+    </mitre>
+    <group>authentication_failures,</group>
+  </rule>
+
+  <rule id="233513" level="6">
+    <if_sid>233502</if_sid>
+    <field name="jamf.status" type="pcre2">(?i)^failed token creation$</field>
+    <description>Jamf Pro: API token request failed for $(jamf.user) from $(srcip) ($(jamf.entry_point)).</description>
+    <mitre>
+      <id>T1110</id>
+    </mitre>
+    <group>authentication_failed,</group>
+  </rule>
+
+  <rule id="233514" level="10" frequency="5" timeframe="300">
+    <if_matched_sid>233513</if_matched_sid>
+    <same_source_ip />
+    <description>Jamf Pro: five or more failed API token requests from $(srcip) within five minutes.</description>
+    <mitre>
+      <id>T1110</id>
+    </mitre>
+    <group>authentication_failures,</group>
+  </rule>
+
+  <rule id="233515" level="3">
+    <if_sid>233502</if_sid>
+    <field name="jamf.status" type="pcre2">(?i)^successful login$</field>
+    <description>Jamf Pro: $(jamf.user) signed in from $(srcip) ($(jamf.entry_point)).</description>
+    <group>authentication_success,</group>
+  </rule>
+
+  <!-- Token creation, expiry and sign-out: routine, kept out of the alerts index. -->
+  <rule id="233516" level="0">
+    <if_sid>233502</if_sid>
+    <field name="jamf.status" type="pcre2">(?i)^(?:successful token creation|token expired|successful sso logout|successful logout)$</field>
+    <description>Jamf Pro routine access event.</description>
+  </rule>
+
+  <rule id="233519" level="3">
+    <if_sid>233502</if_sid>
+    <description>Jamf Pro access: $(jamf.status) for $(jamf.user) from $(srcip) ($(jamf.entry_point)).</description>
+  </rule>
+
+  <!-- ===================================================== Jamf Pro changes -->
+  <rule id="233520" level="10">
+    <if_sid>233503</if_sid>
+    <field name="jamf.action" type="pcre2">^(?:CREATE|UPDATE)$</field>
+    <field name="jamf.object" type="pcre2">(?i)^(?:script|computer extension attribute|extension attribute)s?$</field>
+    <description>Jamf Pro: $(jamf.user) $(jamf.action) $(jamf.object) $(jamf.object_name); scripts run as root on managed Macs.</description>
+    <mitre>
+      <id>T1072</id>
+    </mitre>
+  </rule>
+
+  <rule id="233521" level="10">
+    <if_sid>233503</if_sid>
+    <field name="jamf.action" type="pcre2">^(?:CREATE|UPDATE|DELETE)$</field>
+    <field name="jamf.object" type="pcre2">(?i)api (?:integration|role|client)|client credential</field>
+    <description>Jamf Pro: $(jamf.user) $(jamf.action) $(jamf.object) $(jamf.object_name).</description>
+    <mitre>
+      <id>T1098.001</id>
+    </mitre>
+  </rule>
+
+  <rule id="233522" level="10">
+    <if_sid>233503</if_sid>
+    <field name="jamf.action" type="pcre2">^(?:CREATE|UPDATE|DELETE)$</field>
+    <field name="jamf.object" type="pcre2">(?i)single sign.?on|\bsso\b|ldap server|cloud identity provider|identity provider|password policy</field>
+    <description>Jamf Pro: $(jamf.user) changed sign-in settings: $(jamf.action) $(jamf.object) $(jamf.object_name).</description>
+    <mitre>
+      <id>T1556</id>
+    </mitre>
+  </rule>
+
+  <rule id="233523" level="8">
+    <if_sid>233503</if_sid>
+    <field name="jamf.action" type="pcre2">^(?:CREATE|UPDATE|DELETE)$</field>
+    <field name="jamf.object" type="pcre2">(?i)^(?:jss |jamf pro )?(?:user|user account|account|account group|group)s?$|privilege|access group</field>
+    <description>Jamf Pro: $(jamf.user) changed Jamf Pro accounts or privileges: $(jamf.action) $(jamf.object) $(jamf.object_name).</description>
+    <mitre>
+      <id>T1098</id>
+    </mitre>
+  </rule>
+
+  <rule id="233524" level="8">
+    <if_sid>233503</if_sid>
+    <field name="jamf.action" type="pcre2">^(?:CREATE|UPDATE)$</field>
+    <field name="jamf.object" type="pcre2">(?i)^(?:policy|policies|mac app|package|patch policy)$</field>
+    <description>Jamf Pro: $(jamf.user) $(jamf.action) $(jamf.object) $(jamf.object_name).</description>
+    <mitre>
+      <id>T1072</id>
+    </mitre>
+  </rule>
+
+  <rule id="233525" level="6">
+    <if_sid>233503</if_sid>
+    <field name="jamf.action">^DELETE$</field>
+    <field name="jamf.object" type="pcre2">(?i)^(?:computer|mobile device)s?$</field>
+    <description>Jamf Pro: $(jamf.user) deleted $(jamf.object) $(jamf.object_name).</description>
+    <mitre>
+      <id>T1531</id>
+    </mitre>
+  </rule>
+
+  <rule id="233526" level="10" frequency="10" timeframe="600">
+    <if_matched_sid>233525</if_matched_sid>
+    <same_field>jamf.user</same_field>
+    <description>Jamf Pro: $(jamf.user) deleted ten or more computers or mobile devices within ten minutes.</description>
+    <mitre>
+      <id>T1531</id>
+    </mitre>
+  </rule>
+
+  <rule id="233527" level="6">
+    <if_sid>233503</if_sid>
+    <field name="jamf.action" type="pcre2">^(?:CREATE|UPDATE|DELETE)$</field>
+    <field name="jamf.object" type="pcre2">(?i)configuration profile|prestage|restricted software|filevault|recovery lock|enrollment</field>
+    <description>Jamf Pro: $(jamf.user) $(jamf.action) $(jamf.object) $(jamf.object_name).</description>
+    <mitre>
+      <id>T1562.001</id>
+    </mitre>
+  </rule>
+
+  <!-- Reads are constant; kept out of the alerts index. -->
+  <rule id="233528" level="0">
+    <if_sid>233503</if_sid>
+    <field name="jamf.action">^READ$</field>
+    <description>Jamf Pro read.</description>
+  </rule>
+
+  <rule id="233529" level="3">
+    <if_sid>233503</if_sid>
+    <description>Jamf Pro: $(jamf.user) $(jamf.action) $(jamf.object) $(jamf.object_name).</description>
+  </rule>
+
+  <!-- ======================================================== Jamf Protect -->
+  <rule id="233530" level="12">
+    <if_sid>233504</if_sid>
+    <field name="input.match.severity">^3$</field>
+    <description>Jamf Protect high-severity alert on $(input.host.hostname): $(input.match.tags)</description>
+    <mitre>
+      <id>T1204</id>
+    </mitre>
+    <group>jamf_protect_alert,</group>
+  </rule>
+
+  <rule id="233531" level="10">
+    <if_sid>233504</if_sid>
+    <field name="input.match.severity">^2$</field>
+    <description>Jamf Protect medium-severity alert on $(input.host.hostname): $(input.match.tags)</description>
+    <mitre>
+      <id>T1204</id>
+    </mitre>
+    <group>jamf_protect_alert,</group>
+  </rule>
+
+  <rule id="233532" level="10">
+    <if_sid>233504</if_sid>
+    <field name="input.eventType">^GPThreatMatchEvent$</field>
+    <description>Jamf Protect threat prevention matched known malware on $(input.host.hostname).</description>
+    <mitre>
+      <id>T1204</id>
+    </mitre>
+    <group>malware,jamf_protect_alert,</group>
+  </rule>
+
+  <rule id="233533" level="6">
+    <if_sid>233504</if_sid>
+    <field name="input.match.severity">^1$</field>
+    <description>Jamf Protect low-severity alert on $(input.host.hostname): $(input.match.tags)</description>
+  </rule>
+
+  <rule id="233534" level="4">
+    <if_sid>233504</if_sid>
+    <field name="input.match.severity">^0$</field>
+    <field name="input.match.tags" type="pcre2">MITREattack</field>
+    <description>Jamf Protect informational detection mapped to ATT&CK on $(input.host.hostname): $(input.match.tags)</description>
+  </rule>
+
+  <rule id="233535" level="12" frequency="5" timeframe="600">
+    <if_matched_sid>233531</if_matched_sid>
+    <same_field>input.host.hostname</same_field>
+    <description>Jamf Protect: five or more medium-severity alerts on $(input.host.hostname) within ten minutes.</description>
+    <mitre>
+      <id>T1204</id>
+    </mitre>
+  </rule>
+
+  <!-- Informational telemetry (USB inserted, Touch ID, XProtect scans and so on): kept for search, not alerted. -->
+  <rule id="233539" level="2">
+    <if_sid>233504</if_sid>
+    <field name="input.match.severity">^0$</field>
+    <description>Jamf Protect informational event on $(input.host.hostname): $(input.match.tags)</description>
+  </rule>
+
+</group>

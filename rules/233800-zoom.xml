@@ -1,0 +1,119 @@
+<!--
+  UK Cyber Defence, 2026-12-05 (UTC): Zoom sign-in activity and admin operation logs. ID range 233800-233899.
+
+  Records come from Zoom's report APIs (GET /v2/report/activities and /v2/report/operationlogs), written one JSON
+  object per line by tools/collectors/zoom_reports.py, which adds zoom_log ("activity" or "operation") to each, and
+  are decoded by Wazuh's JSON decoder. Activity keys: email, type (Sign in, Sign out), ip_address, client_type,
+  version. Operation keys: operator, category_type (User, Account, Role, Recording, Billing, Zoom Rooms, Phone and
+  others), action (Add, Update, Delete and others) and operation_detail.
+
+  Zoom's reports do not record failed sign-ins, so password guessing against Zoom accounts is not visible here; it
+  appears in the identity provider's logs where Zoom uses single sign-on.
+-->
+<group name="zoom,collaboration,">
+
+  <rule id="233800" level="0">
+    <decoded_as>json</decoded_as>
+    <field name="zoom_log">^activity$</field>
+    <description>Zoom sign-in activity grouped.</description>
+  </rule>
+
+  <rule id="233801" level="0">
+    <decoded_as>json</decoded_as>
+    <field name="zoom_log">^operation$</field>
+    <description>Zoom admin operation logs grouped.</description>
+  </rule>
+
+  <!-- ============================================================ Sign-ins -->
+  <rule id="233810" level="3">
+    <if_sid>233800</if_sid>
+    <field name="type" type="pcre2">(?i)^sign in$</field>
+    <description>Zoom: $(email) signed in from $(ip_address) ($(client_type) $(version)).</description>
+    <group>authentication_success,</group>
+  </rule>
+
+  <rule id="233811" level="0">
+    <if_sid>233800</if_sid>
+    <field name="type" type="pcre2">(?i)^sign out$</field>
+    <description>Zoom sign-out.</description>
+  </rule>
+
+  <!-- ========================================================== Operations -->
+  <rule id="233820" level="10">
+    <if_sid>233801</if_sid>
+    <field name="category_type" type="pcre2">(?i)^(?:account|security|sso|single sign.?on)$</field>
+    <field name="operation_detail" type="pcre2">(?i)sso|saml|single sign.?on|two.?factor|2fa|sign.?in method|authentication|password (?:requirement|policy|rule)|ip address|allow(?:ed)? ?list|domains?\b|managed domain</field>
+    <description>Zoom: $(operator) changed account sign-in or security settings: $(action) $(operation_detail)</description>
+    <mitre>
+      <id>T1556</id>
+    </mitre>
+  </rule>
+
+  <rule id="233821" level="10">
+    <if_sid>233801</if_sid>
+    <field name="operation_detail" type="pcre2">(?i)\b(?:owner|admin(?:istrator)?)\b.*\brole\b|\brole\b.*\b(?:owner|admin(?:istrator)?)\b|assign\w* .{0,40}\b(?:owner|admin)</field>
+    <description>Zoom: $(operator) changed administrator or owner roles: $(action) $(operation_detail)</description>
+    <mitre>
+      <id>T1098</id>
+    </mitre>
+  </rule>
+
+  <rule id="233822" level="8">
+    <if_sid>233801</if_sid>
+    <field name="category_type" type="pcre2">(?i)^role$</field>
+    <description>Zoom: $(operator) changed a role: $(action) $(operation_detail)</description>
+    <mitre>
+      <id>T1098</id>
+    </mitre>
+  </rule>
+
+  <rule id="233823" level="8">
+    <if_sid>233801</if_sid>
+    <field name="operation_detail" type="pcre2">(?i)marketplace|server.to.server|oauth app|api (?:key|secret|credential)|jwt|webhook</field>
+    <description>Zoom: $(operator) changed apps or API credentials: $(action) $(operation_detail)</description>
+    <mitre>
+      <id>T1098.001</id>
+    </mitre>
+  </rule>
+
+  <rule id="233824" level="6">
+    <if_sid>233801</if_sid>
+    <field name="category_type" type="pcre2">(?i)^recording$</field>
+    <action type="pcre2">(?i)delete</action>
+    <description>Zoom: $(operator) deleted recordings: $(operation_detail)</description>
+    <mitre>
+      <id>T1485</id>
+    </mitre>
+  </rule>
+
+  <rule id="233825" level="10" frequency="10" timeframe="600">
+    <if_matched_sid>233824</if_matched_sid>
+    <same_field>operator</same_field>
+    <description>Zoom: $(operator) deleted ten or more recordings within ten minutes.</description>
+    <mitre>
+      <id>T1485</id>
+    </mitre>
+  </rule>
+
+  <rule id="233826" level="6">
+    <if_sid>233801</if_sid>
+    <field name="category_type" type="pcre2">(?i)^user$</field>
+    <action type="pcre2">(?i)delete|disassociate|deactivate</action>
+    <description>Zoom: $(operator) removed or deactivated a user: $(operation_detail)</description>
+    <mitre>
+      <id>T1531</id>
+    </mitre>
+  </rule>
+
+  <rule id="233827" level="5">
+    <if_sid>233801</if_sid>
+    <field name="category_type" type="pcre2">(?i)^account$</field>
+    <description>Zoom: $(operator) changed account settings: $(action) $(operation_detail)</description>
+  </rule>
+
+  <rule id="233829" level="3">
+    <if_sid>233801</if_sid>
+    <description>Zoom: $(operator) $(action) $(category_type): $(operation_detail)</description>
+  </rule>
+
+</group>

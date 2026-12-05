@@ -1,0 +1,169 @@
+<!--
+  UK Cyber Defence, 2026-12-05 (UTC): Keeper Security ARAM (Advanced Reporting and Alerts Module) events from
+  Keeper's Syslog push, decoded by decoders/keeper_decoders.xml. ID range 234000-234099.
+
+  Keys used: audit_event, category, username, remote_address, client_version, to_username, role_id, enforcement and
+  value. Event names are Keeper's own, from its ARAM event reference (login_failure, login_failed_console,
+  two_factor_code_invalid, set_2fa_configuration, exported_records, vault_transferred, admin_permission_added and
+  so on).
+-->
+<group name="keeper,password_manager,">
+
+  <rule id="234000" level="0">
+    <decoded_as>keeper</decoded_as>
+    <field name="audit_event">\.+</field>
+    <description>Keeper events grouped.</description>
+  </rule>
+
+  <!-- ======================================================= Authentication -->
+  <rule id="234010" level="5">
+    <if_sid>234000</if_sid>
+    <field name="audit_event" type="pcre2">^(?:login_failure|login_failed_console|login_failed_ip_whitelist|two_factor_code_invalid)$</field>
+    <description>Keeper: $(audit_event) for $(username) from $(remote_address) ($(client_version)).</description>
+    <mitre>
+      <id>T1110</id>
+    </mitre>
+    <group>authentication_failed,</group>
+  </rule>
+
+  <rule id="234011" level="10" frequency="8" timeframe="120">
+    <if_matched_sid>234010</if_matched_sid>
+    <same_field>remote_address</same_field>
+    <description>Keeper: eight or more failed sign-ins from $(remote_address) within two minutes (password guessing or spraying).</description>
+    <mitre>
+      <id>T1110.003</id>
+    </mitre>
+    <group>authentication_failures,</group>
+  </rule>
+
+  <rule id="234012" level="10" frequency="5" timeframe="300">
+    <if_matched_sid>234010</if_matched_sid>
+    <same_field>username</same_field>
+    <description>Keeper: five or more failed sign-ins for $(username) within five minutes.</description>
+    <mitre>
+      <id>T1110.001</id>
+    </mitre>
+    <group>authentication_failures,</group>
+  </rule>
+
+  <rule id="234013" level="8">
+    <if_sid>234000</if_sid>
+    <field name="audit_event" type="pcre2">^(?:account_recovery|change_master_password|expire_password|change_email)$</field>
+    <description>Keeper: $(audit_event) for $(username)$(to_username) from $(remote_address).</description>
+    <mitre>
+      <id>T1098</id>
+    </mitre>
+  </rule>
+
+  <rule id="234014" level="8">
+    <if_sid>234000</if_sid>
+    <field name="audit_event">^set_2fa_configuration$</field>
+    <description>Keeper: two-factor configuration changed for $(username) from $(remote_address) ($(value)).</description>
+    <mitre>
+      <id>T1556</id>
+    </mitre>
+  </rule>
+
+  <!-- ======================================================== Vault data -->
+  <rule id="234020" level="10">
+    <if_sid>234000</if_sid>
+    <field name="audit_event">^exported_records$</field>
+    <description>Keeper: $(username) exported vault records from $(remote_address).</description>
+    <mitre>
+      <id>T1555</id>
+    </mitre>
+  </rule>
+
+  <rule id="234021" level="10">
+    <if_sid>234000</if_sid>
+    <field name="audit_event" type="pcre2">^(?:vault_transferred|accept_transfer)$</field>
+    <description>Keeper: vault transfer ($(audit_event)) by $(username) to $(to_username).</description>
+    <mitre>
+      <id>T1098</id>
+    </mitre>
+  </rule>
+
+  <rule id="234022" level="6">
+    <if_sid>234000</if_sid>
+    <field name="audit_event">^folder_add_outside_user$</field>
+    <description>Keeper: $(username) shared a folder with someone outside the company ($(to_username)).</description>
+    <mitre>
+      <id>T1555</id>
+    </mitre>
+  </rule>
+
+  <rule id="234023" level="3">
+    <if_sid>234000</if_sid>
+    <field name="audit_event" type="pcre2">^(?:copy_password|open_record)$</field>
+    <description>Keeper: $(username) $(audit_event) from $(remote_address).</description>
+    <group>keeper_secret_access,</group>
+  </rule>
+
+  <rule id="234024" level="10" frequency="30" timeframe="600">
+    <if_matched_sid>234023</if_matched_sid>
+    <same_field>username</same_field>
+    <description>Keeper: $(username) opened or copied thirty or more records within ten minutes.</description>
+    <mitre>
+      <id>T1555</id>
+    </mitre>
+  </rule>
+
+  <rule id="234025" level="6">
+    <if_sid>234000</if_sid>
+    <field name="audit_event">^bw_record_high_risk$</field>
+    <description>Keeper BreachWatch: a high-risk password was found in $(username)'s vault.</description>
+    <mitre>
+      <id>T1078</id>
+    </mitre>
+  </rule>
+
+  <!-- ===================================================== Administration -->
+  <rule id="234030" level="10">
+    <if_sid>234000</if_sid>
+    <field name="audit_event" type="pcre2">^(?:admin_permission_added|added_to_role)$</field>
+    <description>Keeper: $(username) granted admin permissions or a role ($(audit_event)) to $(to_username) (role $(role_id)).</description>
+    <mitre>
+      <id>T1098</id>
+    </mitre>
+  </rule>
+
+  <rule id="234031" level="10">
+    <if_sid>234000</if_sid>
+    <field name="audit_event" type="pcre2">^(?:sso|bridge|scim)_(?:activated|updated|deleted)$</field>
+    <description>Keeper: $(username) changed SSO, AD bridge or SCIM provisioning: $(audit_event).</description>
+    <mitre>
+      <id>T1556</id>
+    </mitre>
+  </rule>
+
+  <rule id="234032" level="6">
+    <if_sid>234000</if_sid>
+    <field name="audit_event">^role_enforcement_changed$</field>
+    <description>Keeper: $(username) changed role policy $(enforcement) to $(value) (role $(role_id)).</description>
+    <mitre>
+      <id>T1556</id>
+    </mitre>
+  </rule>
+
+  <rule id="234033" level="6">
+    <if_sid>234000</if_sid>
+    <field name="audit_event" type="pcre2">^(?:create_user|delete_user|lock_user|role_created|role_deleted|device_approved_by_admin|app_client_added|pam_configuration_created)$</field>
+    <description>Keeper: $(username) $(audit_event) $(to_username).</description>
+    <mitre>
+      <id>T1098</id>
+    </mitre>
+  </rule>
+
+  <rule id="234034" level="3">
+    <if_sid>234000</if_sid>
+    <field name="audit_event">^login$</field>
+    <description>Keeper: $(username) signed in from $(remote_address) ($(client_version)).</description>
+    <group>authentication_success,</group>
+  </rule>
+
+  <rule id="234039" level="3">
+    <if_sid>234000</if_sid>
+    <description>Keeper: $(audit_event) by $(username) from $(remote_address) ($(category)).</description>
+  </rule>
+
+</group>

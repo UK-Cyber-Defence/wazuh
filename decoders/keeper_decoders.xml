@@ -1,0 +1,11 @@
+<!--
+  UK Cyber Defence, 2026-12-05 (UTC): Keeper Security ARAM events from Keeper's Syslog push, which sends RFC 5424
+  syslog with a JSON body:
+    <165>1 2026-12-05T10:00:00.996Z keepersecurity.com keeper - - - {"audit_event":"login_failure",...}
+  RFC 5424 lines keep their header past Wazuh's pre-decoder, so this decoder matches the header and hands the rest
+  to the JSON decoder. Wazuh's remote syslog service removes the <165> priority before decoding. Rules: rules/234000-keeper.xml.
+-->
+<decoder name="keeper">
+  <prematch type="pcre2">^1 \S+ \S+ keeper - - - </prematch>
+  <plugin_decoder offset="after_prematch">JSON_Decoder</plugin_decoder>
+</decoder>

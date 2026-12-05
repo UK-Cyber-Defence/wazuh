@@ -283,7 +283,7 @@
 
   <rule id="117642" level="13">
     <if_sid>61603</if_sid>
-    <field name="win.eventdata.commandLine" type="pcre2">(?i)(ncat|nc|nmap|socat)\s+.*(&lt;|--|stdin|\|)</field>
+    <field name="win.eventdata.commandLine" type="pcre2">(?i)(ncat|nc|nmap|socat)\s+.*(\x3c|--|stdin|\|)</field>
     <description>DLP: Data piped through netcat/socat — possible covert exfiltration channel.</description>
     <mitre>
       <id>T1048.001</id>
@@ -366,7 +366,7 @@
 
   <rule id="117649" level="10">
     <if_sid>61603</if_sid>
-    <field name="win.eventdata.commandLine" type="pcre2">(?i)(Get-Clipboard|powershell.*clip|clip\.exe\s*&lt;|xclip|xsel)</field>
+    <field name="win.eventdata.commandLine" type="pcre2">(?i)(Get-Clipboard|powershell.*clip|clip\.exe\s*\x3c|xclip|xsel)</field>
     <description>DLP: Clipboard data access detected — possible sensitive data harvesting.</description>
     <mitre>
       <id>T1115</id>
@@ -1150,7 +1150,7 @@
 
   <rule id="117714" level="13">
     <if_sid>114132</if_sid>
-    <field name="eventdata.commandLine" type="pcre2">(?i)(ncat|nc|nmap|socat)\s+.*(\||&lt;|--stdin|-)</field>
+    <field name="eventdata.commandLine" type="pcre2">(?i)(ncat|nc|nmap|socat)\s+.*(\||\x3c|--stdin|-)</field>
     <description>DLP: Linux data piped through netcat/socat — possible covert exfiltration channel.</description>
     <mitre>
       <id>T1048.001</id>

@@ -1,0 +1,119 @@
+<!--
+  UK Cyber Defence, 2026-12-05 (UTC): PRTG Network Monitor sensor state changes, sent by a PRTG "Send Syslog
+  Message" notification that uses the message template in CLIENT_APPLICATIONS.md:
+    PRTGALERT status="%status" laststatus="%laststatus" device="%device" sensor="%name" group="%group"
+    probe="%probe" host="%host" lastvalue="%lastvalue" message="%message" down="%down"
+  Rules: rules/233600-prtg.xml. A parent for lines with no program name and one for lines under a program name
+  starting "prtg", so that the template works whichever syslog header PRTG or a relay adds.
+-->
+<decoder name="prtg">
+  <prematch type="pcre2">PRTGALERT status="</prematch>
+</decoder>
+
+<decoder name="prtg-fields">
+  <parent>prtg</parent>
+  <regex type="pcre2">PRTGALERT .*?\bstatus="((?:[^"\\]|\\.)*)"</regex>
+  <order>prtg.status</order>
+</decoder>
+<decoder name="prtg-fields">
+  <parent>prtg</parent>
+  <regex type="pcre2">PRTGALERT .*?\blaststatus="((?:[^"\\]|\\.)*)"</regex>
+  <order>prtg.last_status</order>
+</decoder>
+<decoder name="prtg-fields">
+  <parent>prtg</parent>
+  <regex type="pcre2">PRTGALERT .*?\bdevice="((?:[^"\\]|\\.)*)"</regex>
+  <order>prtg.device</order>
+</decoder>
+<decoder name="prtg-fields">
+  <parent>prtg</parent>
+  <regex type="pcre2">PRTGALERT .*?\bsensor="((?:[^"\\]|\\.)*)"</regex>
+  <order>prtg.sensor</order>
+</decoder>
+<decoder name="prtg-fields">
+  <parent>prtg</parent>
+  <regex type="pcre2">PRTGALERT .*?\bgroup="((?:[^"\\]|\\.)*)"</regex>
+  <order>prtg.group</order>
+</decoder>
+<decoder name="prtg-fields">
+  <parent>prtg</parent>
+  <regex type="pcre2">PRTGALERT .*?\bprobe="((?:[^"\\]|\\.)*)"</regex>
+  <order>prtg.probe</order>
+</decoder>
+<decoder name="prtg-fields">
+  <parent>prtg</parent>
+  <regex type="pcre2">PRTGALERT .*?\bhost="((?:[^"\\]|\\.)*)"</regex>
+  <order>prtg.host</order>
+</decoder>
+<decoder name="prtg-fields">
+  <parent>prtg</parent>
+  <regex type="pcre2">PRTGALERT .*?\blastvalue="((?:[^"\\]|\\.)*)"</regex>
+  <order>prtg.last_value</order>
+</decoder>
+<decoder name="prtg-fields">
+  <parent>prtg</parent>
+  <regex type="pcre2">PRTGALERT .*?\bmessage="((?:[^"\\]|\\.)*)"</regex>
+  <order>prtg.message</order>
+</decoder>
+<decoder name="prtg-fields">
+  <parent>prtg</parent>
+  <regex type="pcre2">PRTGALERT .*?\bdown="((?:[^"\\]|\\.)*)"</regex>
+  <order>prtg.down</order>
+</decoder>
+
+<decoder name="prtg-syslog">
+  <program_name type="pcre2">(?i)^prtg</program_name>
+  <prematch type="pcre2">PRTGALERT status="</prematch>
+</decoder>
+
+<decoder name="prtg-syslog-fields">
+  <parent>prtg-syslog</parent>
+  <regex type="pcre2">PRTGALERT .*?\bstatus="((?:[^"\\]|\\.)*)"</regex>
+  <order>prtg.status</order>
+</decoder>
+<decoder name="prtg-syslog-fields">
+  <parent>prtg-syslog</parent>
+  <regex type="pcre2">PRTGALERT .*?\blaststatus="((?:[^"\\]|\\.)*)"</regex>
+  <order>prtg.last_status</order>
+</decoder>
+<decoder name="prtg-syslog-fields">
+  <parent>prtg-syslog</parent>
+  <regex type="pcre2">PRTGALERT .*?\bdevice="((?:[^"\\]|\\.)*)"</regex>
+  <order>prtg.device</order>
+</decoder>
+<decoder name="prtg-syslog-fields">
+  <parent>prtg-syslog</parent>
+  <regex type="pcre2">PRTGALERT .*?\bsensor="((?:[^"\\]|\\.)*)"</regex>
+  <order>prtg.sensor</order>
+</decoder>
+<decoder name="prtg-syslog-fields">
+  <parent>prtg-syslog</parent>
+  <regex type="pcre2">PRTGALERT .*?\bgroup="((?:[^"\\]|\\.)*)"</regex>
+  <order>prtg.group</order>
+</decoder>
+<decoder name="prtg-syslog-fields">
+  <parent>prtg-syslog</parent>
+  <regex type="pcre2">PRTGALERT .*?\bprobe="((?:[^"\\]|\\.)*)"</regex>
+  <order>prtg.probe</order>
+</decoder>
+<decoder name="prtg-syslog-fields">
+  <parent>prtg-syslog</parent>
+  <regex type="pcre2">PRTGALERT .*?\bhost="((?:[^"\\]|\\.)*)"</regex>
+  <order>prtg.host</order>
+</decoder>
+<decoder name="prtg-syslog-fields">
+  <parent>prtg-syslog</parent>
+  <regex type="pcre2">PRTGALERT .*?\blastvalue="((?:[^"\\]|\\.)*)"</regex>
+  <order>prtg.last_value</order>
+</decoder>
+<decoder name="prtg-syslog-fields">
+  <parent>prtg-syslog</parent>
+  <regex type="pcre2">PRTGALERT .*?\bmessage="((?:[^"\\]|\\.)*)"</regex>
+  <order>prtg.message</order>
+</decoder>
+<decoder name="prtg-syslog-fields">
+  <parent>prtg-syslog</parent>
+  <regex type="pcre2">PRTGALERT .*?\bdown="((?:[^"\\]|\\.)*)"</regex>
+  <order>prtg.down</order>
+</decoder>
+

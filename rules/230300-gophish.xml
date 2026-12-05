@@ -115,7 +115,7 @@
   <rule id="230320" level="3">
     <if_sid>230300</if_sid>
     <field name="gophish.method">^POST$</field>
-    <url type="pcre2">[?&amp;]rid=</url>
+    <url type="pcre2">[?\x26]rid=</url>
     <status type="pcre2">^[23]\d\d$</status>
     <description>Phishing simulation: a recipient submitted the landing page form from $(srcip).</description>
     <group>phishing_simulation,</group>
@@ -123,7 +123,7 @@
 
   <rule id="230321" level="3">
     <if_sid>230300</if_sid>
-    <url type="pcre2">^/report\?(?:.*&amp;)?rid=</url>
+    <url type="pcre2">^/report\?(?:.*\x26)?rid=</url>
     <description>Phishing simulation: a recipient reported the simulated phishing e-mail.</description>
     <group>phishing_simulation,</group>
   </rule>
