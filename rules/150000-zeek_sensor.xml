@@ -553,6 +553,58 @@
     </mitre>
   </rule>
 
+  <!-- First sightings on industrial networks (first-seen.zeek). The node
+       learns silently for ZEEK_FIRST_SEEN_LEARN_DAYS days after its
+       database is created, then reports what it has never seen before. -->
+  <rule id="150142" level="10">
+    <if_sid>132716</if_sid>
+    <field name="note">^UKCD::New_ICS_Operation$</field>
+    <field name="sub" type="pcre2">^(?:state_change|program)$</field>
+    <description>Zeek ICS: first stop, start, restart or program transfer between these hosts - $(msg)</description>
+    <mitre>
+      <id>T0858</id>
+      <id>T0843</id>
+      <id>T0855</id>
+      <id>T1565</id>
+    </mitre>
+    <group>ics,first_seen,</group>
+  </rule>
+
+  <rule id="150141" level="8">
+    <if_sid>132716</if_sid>
+    <field name="note">^UKCD::New_ICS_Operation$</field>
+    <description>Zeek ICS: first use of this operation between these hosts - $(msg)</description>
+    <mitre>
+      <id>T0855</id>
+      <id>T0836</id>
+      <id>T1565</id>
+    </mitre>
+    <group>ics,first_seen,</group>
+  </rule>
+
+  <rule id="150140" level="8">
+    <if_sid>132716</if_sid>
+    <field name="note">^UKCD::New_ICS_Peer$</field>
+    <description>Zeek ICS: new pair of hosts on an industrial service - $(msg)</description>
+    <mitre>
+      <id>T0848</id>
+      <id>T0886</id>
+      <id>T1021</id>
+    </mitre>
+    <group>ics,first_seen,</group>
+  </rule>
+
+  <rule id="150139" level="8">
+    <if_sid>132716</if_sid>
+    <field name="note">^UKCD::New_OT_Device$</field>
+    <description>Zeek ICS: $(msg)</description>
+    <mitre>
+      <id>T0864</id>
+      <id>T1200</id>
+    </mitre>
+    <group>ics,first_seen,</group>
+  </rule>
+
   <!-- Any other notice. Must follow the rules above. -->
   <rule id="150050" level="3">
     <if_sid>132716</if_sid>
