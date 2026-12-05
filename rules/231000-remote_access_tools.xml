@@ -116,7 +116,7 @@
     <if_sid>231020</if_sid>
     <field name="win.system.message" type="pcre2">\[AuthFailure\]</field>
     <description>RealVNC Server: a VNC sign-in failed ($(win.system.message)).</description>
-    <group>authentication_failed,vnc_auth_failed,</group>
+    <group>authentication_failed,</group>
   </rule>
 
   <!-- RealVNC Server, syslog (Linux) -->
@@ -139,12 +139,24 @@
     <if_sid>231025</if_sid>
     <match type="pcre2">\[AuthFailure\]</match>
     <description>RealVNC Server: a VNC sign-in from $(srcip) failed.</description>
-    <group>authentication_failed,vnc_auth_failed,</group>
+    <group>authentication_failed,</group>
   </rule>
 
+  <!-- 2026-12-05 (UTC): split by platform and counted with if_matched_sid. With if_matched_group, Wazuh counted each
+       Windows event twice, so the rule fired on the third failure instead of the sixth. -->
   <rule id="231028" level="10" frequency="6" timeframe="120">
-    <if_matched_group>vnc_auth_failed</if_matched_group>
-    <description>Six or more failed VNC sign-ins within two minutes (possible password guessing).</description>
+    <if_matched_sid>231022</if_matched_sid>
+    <description>Six or more failed VNC sign-ins on Windows within two minutes (possible password guessing).</description>
+    <mitre>
+      <id>T1110</id>
+      <id>T1021.005</id>
+    </mitre>
+    <group>authentication_failures,attack,</group>
+  </rule>
+
+  <rule id="231029" level="10" frequency="6" timeframe="120">
+    <if_matched_sid>231027</if_matched_sid>
+    <description>Six or more failed VNC sign-ins on Linux within two minutes (possible password guessing).</description>
     <mitre>
       <id>T1110</id>
       <id>T1021.005</id>

@@ -460,7 +460,7 @@ On 2026-12-05, rules were written for services in UK Cyber Defence's own estate 
 
 ### Client Application Rules
 
-On 2026-12-05, rules were written for applications found across client estates that had no coverage: remote access tools, backup and storage systems, server management controllers, identity and security services, endpoint and web security, and application servers. Carbon Black Cloud, Cortex XDR, Malwarebytes and Kaspersky Security Center followed later the same day. They use IDs 231000 to 232699, 100 per product.
+On 2026-12-05, rules were written for applications found across client estates that had no coverage: remote access tools, backup and storage systems, server management controllers, identity and security services, endpoint and web security, and application servers. Carbon Black Cloud, Cortex XDR, Malwarebytes and Kaspersky Security Center followed later the same day, then Netskope and the identity and privileged-access products OneLogin, JumpCloud, Keycloak, authentik, CyberArk, Teleport and AD FS. They use IDs 231000 to 233499, 100 per product.
 
 The same change added `decoders/cef_raw_decoders.xml` and rule 101348. CEF lines that arrive without a syslog program name, which is how RFC 5424 senders such as Cortex XDR deliver them, previously matched no decoder and were lost. They now decode, raise 101348 at level 3, and reach the generic severity rules 101346 (level 7) and 101347 (level 10) in the same way as CEF with a BSD syslog header. This means header-less CEF from vendors without their own rules will start to appear as alerts.
 
@@ -483,6 +483,14 @@ The same change added `decoders/cef_raw_decoders.xml` and rule 101348. CEF lines
 | Palo Alto Networks Cortex XDR (alerts, management and agent audit) | `rules/232400-cortex_xdr.xml` | `CEF_decoders.xml`, `cef_raw_decoders.xml` |
 | Malwarebytes / ThreatDown Nebula | `rules/232500-malwarebytes.xml` | `CEF_decoders.xml`, `cef_raw_decoders.xml` |
 | Kaspersky Security Center | `rules/232600-kaspersky_ksc.xml` | `kaspersky_ksc_decoders.xml`, `CEF_decoders.xml`, `cef_raw_decoders.xml` |
+| Netskope (alerts, admin audit, cloud-app sign-ins) | `rules/232700-netskope.xml` | stock `json`, collector `tools/collectors/netskope_events.py` |
+| OneLogin | `rules/232800-onelogin.xml` | stock `json`, collector `tools/collectors/onelogin_events.py` |
+| JumpCloud Directory Insights | `rules/232900-jumpcloud.xml` | stock `json`, collector `tools/collectors/jumpcloud_events.py` |
+| Keycloak | `rules/233000-keycloak.xml` | `00-keycloak_decoders.xml` |
+| authentik | `rules/233100-authentik.xml` | stock `json`, collector `tools/collectors/authentik_events.py` |
+| CyberArk PAM (Vault audit and PTA) | `rules/233200-cyberark.xml` | `CEF_decoders.xml`, `cef_raw_decoders.xml` |
+| Teleport | `rules/233300-teleport.xml` | stock `json` |
+| AD FS | `rules/233400-adfs.xml` | stock event channel |
 
 [`CLIENT_APPLICATIONS.md`](CLIENT_APPLICATIONS.md) describes what each file detects, what each client must switch on to send the logs, how confident each format is and how the rules were tested.
 
@@ -492,20 +500,20 @@ Rule levels across all files in `rules/`, using the standard Wazuh level meaning
 
 | Level | Meaning | Count |
 |-------|---------|-------|
-| 0 | Ignored / base rule | 150 |
-| 1 | None | 239 |
-| 2 | System low priority notification | 34 |
-| 3 | Successful or authorised event | 755 |
-| 4 | System low priority error | 43 |
-| 5 | User-generated error | 277 |
-| 6 | Low-relevance attack | 109 |
-| 7 | "Bad word" match | 279 |
-| 8 | First-time seen event | 262 |
+| 0 | Ignored / base rule | 168 |
+| 1 | None | 242 |
+| 2 | System low priority notification | 36 |
+| 3 | Successful or authorised event | 771 |
+| 4 | System low priority error | 49 |
+| 5 | User-generated error | 300 |
+| 6 | Low-relevance attack | 127 |
+| 7 | "Bad word" match | 280 |
+| 8 | First-time seen event | 298 |
 | 9 | Error from invalid source | 33 |
-| 10 | Multiple user-generated errors | 1106 |
+| 10 | Multiple user-generated errors | 1153 |
 | 11 | Integrity checking warning | 17 |
-| 12 | High-importance event | 650 |
-| 13 | Unusual error (high importance) | 748 |
+| 12 | High-importance event | 663 |
+| 13 | Unusual error (high importance) | 749 |
 | 14 | High-importance security event | 90 |
 | 15 | Severe attack | 60 |
 | 16 | — | 13 |
@@ -682,7 +690,7 @@ Rule counts exclude `overwrite="yes"` rules, which redefine built-in Wazuh rules
 | `rules/230400-nagios.xml` | 230400 | 230490 | 18 | 0 |
 | `rules/230500-opensearch_audit.xml` | 230500 | 230513 | 14 | 0 |
 | `rules/230600-graylog.xml` | 230600 | 230605 | 6 | 0 |
-| `rules/231000-remote_access_tools.xml` | 231001 | 231064 | 31 | 0 |
+| `rules/231000-remote_access_tools.xml` | 231001 | 231064 | 32 | 0 |
 | `rules/231100-veeam.xml` | 231100 | 231125 | 26 | 0 |
 | `rules/231200-netapp_ontap.xml` | 231200 | 231223 | 13 | 0 |
 | `rules/231300-nutanix.xml` | 231300 | 231306 | 7 | 0 |
@@ -699,6 +707,14 @@ Rule counts exclude `overwrite="yes"` rules, which redefine built-in Wazuh rules
 | `rules/232400-cortex_xdr.xml` | 232400 | 232451 | 23 | 0 |
 | `rules/232500-malwarebytes.xml` | 232500 | 232529 | 13 | 0 |
 | `rules/232600-kaspersky_ksc.xml` | 232600 | 232630 | 14 | 0 |
+| `rules/232700-netskope.xml` | 232700 | 232741 | 27 | 0 |
+| `rules/232800-onelogin.xml` | 232800 | 232839 | 23 | 0 |
+| `rules/232900-jumpcloud.xml` | 232900 | 232939 | 15 | 0 |
+| `rules/233000-keycloak.xml` | 233000 | 233039 | 24 | 0 |
+| `rules/233100-authentik.xml` | 233100 | 233139 | 17 | 0 |
+| `rules/233200-cyberark.xml` | 233200 | 233232 | 19 | 0 |
+| `rules/233300-teleport.xml` | 233300 | 233339 | 19 | 0 |
+| `rules/233400-adfs.xml` | 233400 | 233429 | 13 | 0 |
 | `rules/300001-win_sigma_rules_builtin.xml` | 300001 | 300007 | 7 | 0 |
 | `rules/300100-cisco_secure_endpoint.xml` | 300100 | 300102 | 3 | 0 |
 | `rules/400200-open-audit.xml` | 400201 | 400225 | 24 | 0 |
@@ -715,10 +731,11 @@ Rule counts exclude `overwrite="yes"` rules, which redefine built-in Wazuh rules
 | `rules/local_rules.xml` | 100200 | 100417 | 32 | 0 |
 | `rules/sysmon_sensor_health_rules.xml` | 200600 | 200666 | 25 | 0 |
 
-**Totals:** 196 rule files, 4895 rules, 5 overrides of built-in rules.
+**Totals:** 204 rule files, 5053 rules, 5 overrides of built-in rules.
 
 ### Decoder Files
 
+- `decoders/00-keycloak_decoders.xml`
 - `decoders/00-unifi_decoders.xml`
 - `decoders/CEF_decoders.xml`
 - `decoders/CIsco-Meraki.xml`
@@ -843,6 +860,10 @@ Seed lists, installed only when missing (see [Deployment](#deployment)):
 | `RULE_ID_COLLISIONS.md` | Result of the last duplicate check and the record of the 2026-11-30 clean-up |
 | `CLIENT_APPLICATIONS.md` | Rules for applications common in client estates, written on 2026-12-05: coverage, client-side settings, confidence and testing |
 | `tools/collectors/okta_system_log.py` | Collects the Okta System Log into a JSON file for the agent |
+| `tools/collectors/netskope_events.py` | Collects Netskope alerts and events from the REST API v2 data export iterators into a JSON file for the agent |
+| `tools/collectors/onelogin_events.py` | Collects OneLogin events into a JSON file for the agent |
+| `tools/collectors/jumpcloud_events.py` | Collects JumpCloud Directory Insights events into a JSON file for the agent |
+| `tools/collectors/authentik_events.py` | Collects authentik events into a JSON file for the agent |
 | `ESTATE_RULES.md` | Rules for UK Cyber Defence's own estate, written on 2026-12-05: coverage, host logging settings and testing |
 | `FAULT_FIXES.md` | Faults fixed on 2026-12-05 that had stopped rules firing, the alerting changes to expect, and how they were tested |
 
@@ -867,7 +888,7 @@ Before committing, run the duplicate check against both repositories. It must re
 python3 tools/check-duplicates.py . ../wazuh-private
 ```
 
-IDs 130000 to 136799 are used by the Wazuh blog files, 100 per article; 136800 to 149999 are free for future blog articles. 150000 to 150999 are reserved for the UK Cyber Defence Zeek sensor rules (150000 to 150142 and 150200 to 150256 in use), except 150100 to 150103 and 150150, which belong to Wazuh's own FireEye rules (`0780-fireeye_rules.xml`) and must never be reused. IDs 210000 to 219999 are reserved for the SOCFortress Agentic AI Attacks files and 220000 to 229999 for community imports, 100 per technology (221400 onwards are free). IDs 230000 to 230999 are for rules about UK Cyber Defence's own estate (230700 onwards are free) and 231000 to 239999 for applications common in client estates (232700 onwards are free), 100 per technology, 200600 to 200699 for Sysmon sensor health, and 101400 to 101458 hold the renumbered SOCFortress PowerShell script-block rules.
+IDs 130000 to 136799 are used by the Wazuh blog files, 100 per article; 136800 to 149999 are free for future blog articles. 150000 to 150999 are reserved for the UK Cyber Defence Zeek sensor rules (150000 to 150142 and 150200 to 150256 in use), except 150100 to 150103 and 150150, which belong to Wazuh's own FireEye rules (`0780-fireeye_rules.xml`) and must never be reused. IDs 210000 to 219999 are reserved for the SOCFortress Agentic AI Attacks files and 220000 to 229999 for community imports, 100 per technology (221400 onwards are free). IDs 230000 to 230999 are for rules about UK Cyber Defence's own estate (230700 onwards are free) and 231000 to 239999 for applications common in client estates (233500 onwards are free), 100 per technology, 200600 to 200699 for Sysmon sensor health, and 101400 to 101458 hold the renumbered SOCFortress PowerShell script-block rules.
 
 Wazuh reads rule files in name order, and a rule can only name a parent that has already loaded. When an event matches a rule, Wazuh tries that rule's children with the level-0 children first, then the others from the highest level down; load order only decides between children of the same level. A new rule can therefore take events from an existing rule in any file if its level is higher, and from a rule in a later file if the levels are equal. A frequency rule (`if_matched_sid`) never fires over a level-0 rule, because Wazuh does not record an event whose final rule is level 0; give the counted rule level 1, which is still below the alert threshold. New parent decoders load after the stock decoders but can take lines from this repository's decoders whose file names sort later, so a prematch must be specific to its product. Before adding rules, test them against every existing rule that shares a parent, as described in [`SOCFORTRESS_SYNC.md`](SOCFORTRESS_SYNC.md#testing). In Wazuh's default regex syntax (OS_Regex) an unescaped `.` is a literal dot: use `\.+` or PCRE2 to mean any characters. Windows event channel fields under `win.eventdata` hold each backslash twice (`C:\\Windows\\System32`), while `win.system.message` holds it once; in PCRE2, separate path components with `\\+`, which matches either form. Inside analysisd fields have no `data.` prefix (that exists only in `alerts.json`), so write `win.eventdata.hashes`, not `data.win.eventdata.hashes`. To silence a stock rule for known-good activity, add a child rule rather than an `overwrite="yes"` copy: an overwrite keeps the stock parent but replaces all of the stock conditions. [`FAULT_FIXES.md`](FAULT_FIXES.md) records what each of these mistakes had broken. FIM rules that check a file's hash against a malware list belong in `100001-fim_malware_hash_checks.xml`, so they load before every path-based FIM rule.
 

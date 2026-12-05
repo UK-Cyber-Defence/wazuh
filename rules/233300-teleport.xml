@@ -1,0 +1,184 @@
+<!--
+  UK Cyber Defence, 2026-12-05 (UTC): Teleport audit events. ID range 233300-233399.
+
+  Teleport's audit log is JSON, one event per line, written by the Auth Service's file backend
+  (/var/lib/teleport/log/*.log) or by the Teleport Event Handler plugin, and decoded by Wazuh's JSON decoder. Keys
+  used: event (user.login, session.start, role.created and so on), code (T1000W and so on), success, user (a Wazuh
+  static field, read as dstuser), login, addr.remote, server_hostname, error, method, state and name. Event names
+  and codes are Teleport's own, from its audit event reference.
+-->
+<group name="teleport,pam,">
+
+  <rule id="233300" level="0">
+    <decoded_as>json</decoded_as>
+    <field name="event" type="pcre2">^[a-z_.0-9-]+$</field>
+    <field name="code" type="pcre2">^T[A-Z]*\d+[IWE]$</field>
+    <description>Teleport audit events grouped.</description>
+  </rule>
+
+  <!-- ======================================================= Authentication -->
+  <rule id="233310" level="5">
+    <if_sid>233300</if_sid>
+    <field name="event">^user.login$</field>
+    <field name="success">^false$</field>
+    <description>Teleport: sign-in failed for $(dstuser) from $(addr.remote) ($(method)): $(error)</description>
+    <mitre>
+      <id>T1110</id>
+    </mitre>
+    <group>authentication_failed,</group>
+  </rule>
+
+  <rule id="233311" level="10" frequency="5" timeframe="300">
+    <if_matched_sid>233310</if_matched_sid>
+    <same_user />
+    <description>Teleport: five or more failed sign-ins for $(dstuser) within five minutes.</description>
+    <mitre>
+      <id>T1110.001</id>
+    </mitre>
+    <group>authentication_failures,</group>
+  </rule>
+
+  <rule id="233312" level="6">
+    <if_sid>233300</if_sid>
+    <field name="event">^auth$</field>
+    <description>Teleport: SSH authentication refused on a node for $(dstuser): $(error)</description>
+    <mitre>
+      <id>T1110</id>
+    </mitre>
+    <group>authentication_failed,</group>
+  </rule>
+
+  <rule id="233313" level="10" frequency="5" timeframe="300">
+    <if_matched_sid>233312</if_matched_sid>
+    <same_user />
+    <description>Teleport: five or more refused SSH authentications for $(dstuser) within five minutes.</description>
+    <mitre>
+      <id>T1110</id>
+    </mitre>
+    <group>authentication_failures,</group>
+  </rule>
+
+  <rule id="233314" level="8">
+    <if_sid>233300</if_sid>
+    <field name="event">^recovery_code.used$</field>
+    <description>Teleport: $(dstuser) used an account recovery code (success $(success)).</description>
+    <mitre>
+      <id>T1078</id>
+    </mitre>
+  </rule>
+
+  <rule id="233315" level="3">
+    <if_sid>233300</if_sid>
+    <field name="event">^user.login$</field>
+    <description>Teleport: $(dstuser) signed in from $(addr.remote) ($(method)).</description>
+    <group>authentication_success,</group>
+  </rule>
+
+  <!-- ===================================================== Administration -->
+  <rule id="233320" level="10">
+    <if_sid>233300</if_sid>
+    <field name="event" type="pcre2">^(?:github|oidc|saml)\.(?:created|updated|deleted)$|^saml\.idp\.service\.provider\.(?:create|update|delete)$</field>
+    <description>Teleport: single sign-on connector $(event) by $(dstuser): $(name)</description>
+    <mitre>
+      <id>T1484.002</id>
+    </mitre>
+  </rule>
+
+  <rule id="233321" level="10">
+    <if_sid>233300</if_sid>
+    <field name="event" type="pcre2">^(?:cluster_auth_preference|auth_preference|session_recording_config|cluster_networking_config)\.update$|^login_rule\.(?:create|delete)$</field>
+    <description>Teleport: cluster authentication or recording settings changed by $(dstuser) ($(event)).</description>
+    <mitre>
+      <id>T1556</id>
+    </mitre>
+  </rule>
+
+  <rule id="233322" level="8">
+    <if_sid>233300</if_sid>
+    <field name="event" type="pcre2">^role\.(?:created|updated)$</field>
+    <description>Teleport: role $(name) $(event) by $(dstuser).</description>
+    <mitre>
+      <id>T1098</id>
+    </mitre>
+  </rule>
+
+  <rule id="233323" level="8">
+    <if_sid>233300</if_sid>
+    <field name="event" type="pcre2">^(?:trusted_cluster\.(?:create|delete)|trusted_cluster_token\.create|join_token\.create|bot\.create|lock\.deleted)$</field>
+    <description>Teleport: $(event) by $(dstuser): $(name)</description>
+    <mitre>
+      <id>T1098</id>
+    </mitre>
+  </rule>
+
+  <rule id="233324" level="8">
+    <if_sid>233300</if_sid>
+    <field name="event">^mfa.delete$</field>
+    <description>Teleport: MFA device removed for $(dstuser).</description>
+    <mitre>
+      <id>T1556</id>
+    </mitre>
+  </rule>
+
+  <rule id="233325" level="6">
+    <if_sid>233300</if_sid>
+    <field name="event" type="pcre2">^(?:user\.(?:create|update|delete)|role\.deleted|lock\.created|reset_password_token\.create|recovery_token\.create|privilege_token\.create|access_list\.(?:create|update|delete|member\.add))$</field>
+    <description>Teleport: $(event) by $(dstuser): $(name)</description>
+    <mitre>
+      <id>T1098</id>
+    </mitre>
+  </rule>
+
+  <rule id="233326" level="6">
+    <if_sid>233300</if_sid>
+    <field name="event">^access_request.update$</field>
+    <field name="state">^APPROVED$</field>
+    <description>Teleport: access request approved by $(dstuser) (roles $(roles)).</description>
+    <mitre>
+      <id>T1078</id>
+    </mitre>
+  </rule>
+
+  <!-- =========================================================== Sessions -->
+  <rule id="233330" level="5">
+    <if_sid>233300</if_sid>
+    <field name="event">^session.start$</field>
+    <field name="login">^root$</field>
+    <description>Teleport: $(dstuser) opened a root session on $(server_hostname) from $(addr.remote).</description>
+    <mitre>
+      <id>T1078.003</id>
+    </mitre>
+  </rule>
+
+  <rule id="233331" level="5">
+    <if_sid>233300</if_sid>
+    <field name="event" type="pcre2">^(?:port|port\.local|port\.remote|x11-forward)$</field>
+    <description>Teleport: $(dstuser) forwarded a port or X11 through $(server_hostname) ($(event)).</description>
+    <mitre>
+      <id>T1572</id>
+    </mitre>
+  </rule>
+
+  <rule id="233332" level="5">
+    <if_sid>233300</if_sid>
+    <field name="event">^session.recording.access$</field>
+    <description>Teleport: $(dstuser) viewed a session recording.</description>
+    <mitre>
+      <id>T1213</id>
+    </mitre>
+  </rule>
+
+  <!-- High-volume session detail: kept for search, not stored as alerts. -->
+  <rule id="233333" level="2">
+    <if_sid>233300</if_sid>
+    <field name="event" type="pcre2">^(?:session\.(?:data|disk|network|command|join|end|leave|connect|upload)|resize|app\.session\.(?:chunk|request|dynamodb\.request)|db\.session\.(?:query|\w+\.(?:statements\.\w+|request|rpc|rpc_request|execute|prepare|batch|register|function))|kube\.request|desktop\.clipboard\.\w+)$</field>
+    <description>Teleport session detail: $(event) by $(dstuser).</description>
+  </rule>
+
+  <rule id="233339" level="3">
+    <if_sid>233300</if_sid>
+    <field name="event" negate="yes" type="pcre2">^(?:session\.(?:data|disk|network|command|join|end|leave|connect|upload)|resize|app\.session\.(?:chunk|request|dynamodb\.request)|db\.session\.(?:query|\w+\.(?:statements\.\w+|request|rpc|rpc_request|execute|prepare|batch|register|function))|kube\.request|desktop\.clipboard\.\w+)$</field>
+    <description>Teleport: $(event) by $(dstuser) $(login) $(server_hostname) $(addr.remote)</description>
+  </rule>
+
+</group>

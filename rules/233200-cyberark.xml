@@ -1,0 +1,178 @@
+<!--
+  UK Cyber Defence, 2026-12-05 (UTC): CyberArk Privileged Access Manager (self-hosted PAS) Vault audit records and
+  Privileged Threat Analytics (PTA) detections, both sent as CEF syslog. ID range 233200-233299.
+
+  The Vault sends its audit records through the XSL translator shipped with it (Syslog\Arcsight.sample.xsl) as
+  CEF:0|Cyber-Ark|Vault|<version>|<MessageID>|<Desc>|<severity>|act=... suser=<Issuer> fname=<File> dvc=<Gateway>
+  shost=<Station> dhost=<Address> duser=<TargetUser> cs1=<Affected user> cs2=<Safe> cs3=<Device type>
+  cs4=<Database> cs5=<Other info> reason=<Reason> msg=<Message>
+  The CEF signature is the Vault's message ID (7 Logon, 295 Retrieve password, 300 PSM Connect, 59 Clear Safe
+  History and so on); the IDs used here are the Vault's own, as listed in CyberArk's Vault audit action codes.
+  PTA sends CEF:0|CyberArk|PTA|<version>|<id>|<detection name>|<severity>|... Both decode through the CEF parent or,
+  without a syslog program name, through decoders/cef_raw_decoders.xml.
+-->
+<group name="cyberark,pam,">
+
+  <rule id="233200" level="0">
+    <if_sid>101345, 101348</if_sid>
+    <field name="application" type="pcre2">(?i)^cyber-?ark$</field>
+    <field name="type">^Vault$</field>
+    <description>CyberArk Vault audit records grouped.</description>
+  </rule>
+
+  <rule id="233201" level="0">
+    <if_sid>101345, 101348</if_sid>
+    <field name="application" type="pcre2">(?i)^cyber-?ark$</field>
+    <field name="type">^PTA$</field>
+    <description>CyberArk Privileged Threat Analytics detections grouped.</description>
+  </rule>
+
+  <!-- ================================================================ Vault -->
+  <rule id="233210" level="12">
+    <if_sid>233200</if_sid>
+    <field name="cef_signature">^59$</field>
+    <description>CyberArk: $(srcuser) cleared the history of safe $(cef.cs2) from $(cef.shost).</description>
+    <mitre>
+      <id>T1070</id>
+    </mitre>
+  </rule>
+
+  <rule id="233211" level="8">
+    <if_sid>233200</if_sid>
+    <field name="cef_signature">^309$</field>
+    <description>CyberArk: sign-in attempt by an undefined user $(srcuser) from $(cef.shost).</description>
+    <mitre>
+      <id>T1110</id>
+    </mitre>
+    <group>authentication_failed,</group>
+  </rule>
+
+  <rule id="233212" level="10" frequency="5" timeframe="300">
+    <if_matched_sid>233211</if_matched_sid>
+    <same_field>cef.shost</same_field>
+    <description>CyberArk: five or more sign-in attempts by undefined users from $(cef.shost) within five minutes.</description>
+    <mitre>
+      <id>T1110</id>
+    </mitre>
+    <group>authentication_failures,</group>
+  </rule>
+
+  <rule id="233213" level="12">
+    <if_sid>233200</if_sid>
+    <field name="cef_signature">^265$</field>
+    <regex type="pcre2">(?i)vault ?admins|auditors|backup ?users|operators|dr ?users|notification ?engines</regex>
+    <description>CyberArk: $(srcuser) added $(cef.duser)$(cef.cs1) to a built-in Vault administration group: $(cef.msg)</description>
+    <mitre>
+      <id>T1098</id>
+    </mitre>
+  </rule>
+
+  <rule id="233214" level="8">
+    <if_sid>233200</if_sid>
+    <field name="cef_signature" type="pcre2">^(?:180|265|316|317)$</field>
+    <description>CyberArk: $(srcuser) $(category) for $(cef.duser)$(cef.cs1): $(cef.msg)</description>
+    <mitre>
+      <id>T1098</id>
+    </mitre>
+  </rule>
+
+  <rule id="233215" level="8">
+    <if_sid>233200</if_sid>
+    <field name="cef_signature" type="pcre2">^3[23]$</field>
+    <description>CyberArk: $(srcuser) $(category) on safe $(cef.cs2) for $(cef.duser)$(cef.cs1).</description>
+    <mitre>
+      <id>T1098</id>
+    </mitre>
+  </rule>
+
+  <rule id="233216" level="8">
+    <if_sid>233200</if_sid>
+    <field name="cef_signature">^130$</field>
+    <description>CyberArk: $(srcuser) disabled CPM management of $(cef.fname) in safe $(cef.cs2): $(cef.reason)</description>
+    <mitre>
+      <id>T1098</id>
+    </mitre>
+  </rule>
+
+  <rule id="233217" level="8">
+    <if_sid>233200</if_sid>
+    <field name="cef_signature" type="pcre2">^(?:278|467)$</field>
+    <description>CyberArk: $(srcuser) $(category): $(cef.msg)</description>
+    <mitre>
+      <id>T1562.001</id>
+    </mitre>
+  </rule>
+
+  <rule id="233218" level="6">
+    <if_sid>233200</if_sid>
+    <field name="cef_signature" type="pcre2">^(?:38|57|60)$</field>
+    <description>CyberArk CPM: $(category) for $(cef.fname) on $(cef.dhost) in safe $(cef.cs2): $(cef.msg)</description>
+    <mitre>
+      <id>T1098</id>
+    </mitre>
+  </rule>
+
+  <rule id="233219" level="3">
+    <if_sid>233200</if_sid>
+    <field name="cef_signature">^295$</field>
+    <description>CyberArk: $(srcuser) retrieved the password $(cef.fname) from safe $(cef.cs2) at $(cef.shost).</description>
+    <group>cyberark_retrieve,</group>
+  </rule>
+
+  <rule id="233220" level="10" frequency="10" timeframe="600">
+    <if_matched_sid>233219</if_matched_sid>
+    <same_srcuser />
+    <description>CyberArk: $(srcuser) retrieved ten or more passwords within ten minutes.</description>
+    <mitre>
+      <id>T1555</id>
+    </mitre>
+  </rule>
+
+  <rule id="233221" level="5">
+    <if_sid>233200</if_sid>
+    <field name="cef_signature" type="pcre2">^(?:428|52|107|23|479)$</field>
+    <description>CyberArk: $(srcuser) $(category) $(cef.fname) in safe $(cef.cs2).</description>
+  </rule>
+
+  <!-- PSM keystroke, window-title and SQL records: kept for search, not stored as alerts. -->
+  <rule id="233222" level="2">
+    <if_sid>233200</if_sid>
+    <field name="cef_signature" type="pcre2">^(?:359|361|411|412)$</field>
+    <description>CyberArk PSM session activity: $(category) $(cef.msg)</description>
+  </rule>
+
+  <rule id="233229" level="3">
+    <if_sid>233200</if_sid>
+    <field name="cef_signature" negate="yes" type="pcre2">^(?:359|361|411|412)$</field>
+    <description>CyberArk Vault: $(srcuser) $(category) $(cef.fname) $(cef.cs2) from $(cef.shost).</description>
+  </rule>
+
+  <!-- ================================================================== PTA -->
+  <rule id="233230" level="13">
+    <if_sid>233201</if_sid>
+    <field name="category" type="pcre2">(?i)golden ticket|dcsync|overpass|pass.the.hash|pass.the.ticket|kerberoast|credential theft|credentials theft|skeleton key</field>
+    <description>CyberArk PTA: $(category) involving $(srcuser) $(cef.duser) on $(cef.dhost) from $(srcip).</description>
+    <mitre>
+      <id>T1558</id>
+      <id>T1003.006</id>
+    </mitre>
+  </rule>
+
+  <rule id="233231" level="12">
+    <if_sid>233201</if_sid>
+    <field name="severity" type="pcre2">^(?:8|9|10)$</field>
+    <description>CyberArk PTA high-severity detection: $(category) involving $(srcuser) $(cef.duser) on $(cef.dhost).</description>
+    <mitre>
+      <id>T1078</id>
+    </mitre>
+  </rule>
+
+  <rule id="233232" level="10">
+    <if_sid>233201</if_sid>
+    <description>CyberArk PTA detection: $(category) involving $(srcuser) $(cef.duser) on $(cef.dhost).</description>
+    <mitre>
+      <id>T1078</id>
+    </mitre>
+  </rule>
+
+</group>

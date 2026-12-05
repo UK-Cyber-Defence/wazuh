@@ -214,6 +214,31 @@
   <regex type="pcre2">\|\d+\|(?:.*\s)?filePath=(.+?)(?= [A-Za-z][\w.]*=|$)</regex>
   <order>cef.file_path</order>
 </decoder>
+<decoder name="CEF-fields">
+  <parent>CEF</parent>
+  <regex type="pcre2">\|\d+\|(?:.*\s)?duser=(.+?)(?= [A-Za-z][\w.]*=|$)</regex>
+  <order>cef.duser</order>
+</decoder>
+<decoder name="CEF-fields">
+  <parent>CEF</parent>
+  <regex type="pcre2">\|\d+\|(?:.*\s)?dhost=(\S+)</regex>
+  <order>cef.dhost</order>
+</decoder>
+<decoder name="CEF-fields">
+  <parent>CEF</parent>
+  <regex type="pcre2">\|\d+\|(?:.*\s)?fname=(.+?)(?= [A-Za-z][\w.]*=|$)</regex>
+  <order>cef.fname</order>
+</decoder>
+<decoder name="CEF-fields">
+  <parent>CEF</parent>
+  <regex type="pcre2">\|\d+\|(?:.*\s)?reason=(.+?)(?= [A-Za-z][\w.]*=|$)</regex>
+  <order>cef.reason</order>
+</decoder>
+<decoder name="CEF-fields">
+  <parent>CEF</parent>
+  <regex type="pcre2">\|\d+\|(?:.*\s)?cs5=(.+?)(?= [A-Za-z][\w.]*=|$)</regex>
+  <order>cef.cs5</order>
+</decoder>
 <!-- Kaspersky Security Center CEF export: the signature ID is the event type (GNRL_EV_VIRUS_FOUND and so on). The
      same field is filled from KSC's own syslog format by decoders/kaspersky_ksc_decoders.xml. -->
 <decoder name="CEF-fields">

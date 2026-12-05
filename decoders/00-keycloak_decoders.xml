@@ -1,0 +1,161 @@
+<!--
+  UK Cyber Defence, 2026-12-05 (UTC): Keycloak event logging (logger org.keycloak.events), in Keycloak's default
+  plain-text log format. Rules: rules/233000-keycloak.xml.
+
+  User events look like
+    2026-12-05 10:00:00,123 WARN  [org.keycloak.events] (executor-thread-1) type="LOGIN_ERROR", realmId="...",
+    realmName="master", clientId="account-console", userId="null", ipAddress="203.0.113.7",
+    error="invalid_user_credentials", auth_method="openid-connect", username="admin"
+  and admin events (when "Include representation"/admin events are enabled for the realm) like
+    ... [org.keycloak.events] (executor-thread-3) operationType="CREATE", realmId="...", clientId="...", userId="...",
+    ipAddress="...", resourceType="USER", resourcePath="users/0797..."
+  Keycloak releases before 24 write the values without quotes; both forms are read.
+
+  Two parents: "keycloak" for lines read straight from Keycloak's log file (no syslog program name), and
+  "keycloak-syslog" for lines that arrive through syslog or journald under the program names kc.sh, kc, keycloak or
+  java. Their children share field names, so the rules treat both alike.
+
+  The file name starts with 00- so that these decoders are tried before other decoders without a program name, whose
+  looser patterns could otherwise take a Keycloak line first.
+-->
+<decoder name="keycloak">
+  <prematch type="pcre2">\[org\.keycloak\.events\] </prematch>
+</decoder>
+
+<decoder name="keycloak-fields">
+  <parent>keycloak</parent>
+  <regex type="pcre2">\[org\.keycloak\.events\] .*?\btype="?([A-Z_]+)</regex>
+  <order>keycloak.type</order>
+</decoder>
+<decoder name="keycloak-fields">
+  <parent>keycloak</parent>
+  <regex type="pcre2">\[org\.keycloak\.events\] .*?\boperationType="?([A-Z_]+)</regex>
+  <order>keycloak.operation</order>
+</decoder>
+<decoder name="keycloak-fields">
+  <parent>keycloak</parent>
+  <regex type="pcre2">\[org\.keycloak\.events\] .*?\brealmName="?([^",]+)</regex>
+  <order>keycloak.realm</order>
+</decoder>
+<decoder name="keycloak-fields">
+  <parent>keycloak</parent>
+  <regex type="pcre2">\[org\.keycloak\.events\] .*?\bclientId="?([^",]+)</regex>
+  <order>keycloak.client</order>
+</decoder>
+<decoder name="keycloak-fields">
+  <parent>keycloak</parent>
+  <regex type="pcre2">\[org\.keycloak\.events\] .*?\buserId="?([^",]+)</regex>
+  <order>keycloak.user_id</order>
+</decoder>
+<decoder name="keycloak-fields">
+  <parent>keycloak</parent>
+  <regex type="pcre2">\[org\.keycloak\.events\] .*?\bipAddress="?([^",]+)</regex>
+  <order>srcip</order>
+</decoder>
+<decoder name="keycloak-fields">
+  <parent>keycloak</parent>
+  <regex type="pcre2">\[org\.keycloak\.events\] .*?\berror="?([^",]+)</regex>
+  <order>keycloak.error</order>
+</decoder>
+<decoder name="keycloak-fields">
+  <parent>keycloak</parent>
+  <regex type="pcre2">\[org\.keycloak\.events\] .*?\busername="?([^",]+)</regex>
+  <order>keycloak.username</order>
+</decoder>
+<decoder name="keycloak-fields">
+  <parent>keycloak</parent>
+  <regex type="pcre2">\[org\.keycloak\.events\] .*?\bresourceType="?([A-Z_]+)</regex>
+  <order>keycloak.resource_type</order>
+</decoder>
+<decoder name="keycloak-fields">
+  <parent>keycloak</parent>
+  <regex type="pcre2">\[org\.keycloak\.events\] .*?\bresourcePath="?([^",]+)</regex>
+  <order>keycloak.resource_path</order>
+</decoder>
+<decoder name="keycloak-fields">
+  <parent>keycloak</parent>
+  <regex type="pcre2">\[org\.keycloak\.events\] .*?\bauth_method="?([^",]+)</regex>
+  <order>keycloak.auth_method</order>
+</decoder>
+<decoder name="keycloak-fields">
+  <parent>keycloak</parent>
+  <regex type="pcre2">\[org\.keycloak\.events\] .*?\bimpersonator="?([^",]+)</regex>
+  <order>keycloak.impersonator</order>
+</decoder>
+<decoder name="keycloak-fields">
+  <parent>keycloak</parent>
+  <regex type="pcre2">\[org\.keycloak\.events\] .*?\brealmId="?([^",]+)</regex>
+  <order>keycloak.realm_id</order>
+</decoder>
+
+<decoder name="keycloak-syslog">
+  <program_name type="pcre2">^(?:kc\.sh|kc|keycloak|java)$</program_name>
+  <prematch type="pcre2">\[org\.keycloak\.events\] </prematch>
+</decoder>
+
+<decoder name="keycloak-syslog-fields">
+  <parent>keycloak-syslog</parent>
+  <regex type="pcre2">\[org\.keycloak\.events\] .*?\btype="?([A-Z_]+)</regex>
+  <order>keycloak.type</order>
+</decoder>
+<decoder name="keycloak-syslog-fields">
+  <parent>keycloak-syslog</parent>
+  <regex type="pcre2">\[org\.keycloak\.events\] .*?\boperationType="?([A-Z_]+)</regex>
+  <order>keycloak.operation</order>
+</decoder>
+<decoder name="keycloak-syslog-fields">
+  <parent>keycloak-syslog</parent>
+  <regex type="pcre2">\[org\.keycloak\.events\] .*?\brealmName="?([^",]+)</regex>
+  <order>keycloak.realm</order>
+</decoder>
+<decoder name="keycloak-syslog-fields">
+  <parent>keycloak-syslog</parent>
+  <regex type="pcre2">\[org\.keycloak\.events\] .*?\bclientId="?([^",]+)</regex>
+  <order>keycloak.client</order>
+</decoder>
+<decoder name="keycloak-syslog-fields">
+  <parent>keycloak-syslog</parent>
+  <regex type="pcre2">\[org\.keycloak\.events\] .*?\buserId="?([^",]+)</regex>
+  <order>keycloak.user_id</order>
+</decoder>
+<decoder name="keycloak-syslog-fields">
+  <parent>keycloak-syslog</parent>
+  <regex type="pcre2">\[org\.keycloak\.events\] .*?\bipAddress="?([^",]+)</regex>
+  <order>srcip</order>
+</decoder>
+<decoder name="keycloak-syslog-fields">
+  <parent>keycloak-syslog</parent>
+  <regex type="pcre2">\[org\.keycloak\.events\] .*?\berror="?([^",]+)</regex>
+  <order>keycloak.error</order>
+</decoder>
+<decoder name="keycloak-syslog-fields">
+  <parent>keycloak-syslog</parent>
+  <regex type="pcre2">\[org\.keycloak\.events\] .*?\busername="?([^",]+)</regex>
+  <order>keycloak.username</order>
+</decoder>
+<decoder name="keycloak-syslog-fields">
+  <parent>keycloak-syslog</parent>
+  <regex type="pcre2">\[org\.keycloak\.events\] .*?\bresourceType="?([A-Z_]+)</regex>
+  <order>keycloak.resource_type</order>
+</decoder>
+<decoder name="keycloak-syslog-fields">
+  <parent>keycloak-syslog</parent>
+  <regex type="pcre2">\[org\.keycloak\.events\] .*?\bresourcePath="?([^",]+)</regex>
+  <order>keycloak.resource_path</order>
+</decoder>
+<decoder name="keycloak-syslog-fields">
+  <parent>keycloak-syslog</parent>
+  <regex type="pcre2">\[org\.keycloak\.events\] .*?\bauth_method="?([^",]+)</regex>
+  <order>keycloak.auth_method</order>
+</decoder>
+<decoder name="keycloak-syslog-fields">
+  <parent>keycloak-syslog</parent>
+  <regex type="pcre2">\[org\.keycloak\.events\] .*?\bimpersonator="?([^",]+)</regex>
+  <order>keycloak.impersonator</order>
+</decoder>
+<decoder name="keycloak-syslog-fields">
+  <parent>keycloak-syslog</parent>
+  <regex type="pcre2">\[org\.keycloak\.events\] .*?\brealmId="?([^",]+)</regex>
+  <order>keycloak.realm_id</order>
+</decoder>
+

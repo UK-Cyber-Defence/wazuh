@@ -60,7 +60,10 @@
 -->
 
 <decoder name="meraki-sec">
-  <prematch>^1 (\.+) (\.+) security_event security_filtering_file_scanned|security_filtering_disposition_change</prematch>
+  <!-- UK Cyber Defence, 2026-12-05 (UTC): the alternatives are grouped so that the "^1 ... security_event" anchor
+       applies to each; before, any line without a program name containing "security_filtering_disposition_change"
+       was taken as Meraki. -->
+  <prematch type="pcre2">^1 \S+ \S+ security_event (?:security_filtering_file_scanned|security_filtering_disposition_change)\b</prematch>
 </decoder>
 
 
@@ -71,7 +74,9 @@
 
 
 <decoder name="meraki-fw">
-  <prematch>^1 (\.+) (\.+) firewall|cellular_firewall|vpn_firewall|flows|ip_flow_start|ip_flow_end|l7_firewall</prematch>
+  <!-- UK Cyber Defence, 2026-12-05 (UTC): grouped as above; before, any line without a program name containing
+       "flows", "firewall" and so on (a Keycloak admin event on authentication/flows, for example) was taken as Meraki. -->
+  <prematch type="pcre2">^1 \S+ \S+ (?:firewall|cellular_firewall|vpn_firewall|flows|ip_flow_start|ip_flow_end|l7_firewall)\b</prematch>
 </decoder>
 
 <decoder name="meraki-fwx">

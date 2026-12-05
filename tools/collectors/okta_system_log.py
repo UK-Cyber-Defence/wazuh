@@ -26,7 +26,7 @@ The configuration file holds three lines, key=value, and must not be readable by
     output=/var/log/okta/system.json
 
 The token is never written to the output or the state file. Only HTTPS URLs on okta.com, oktapreview.com or
-okta-emea.com are accepted, so the token cannot be sent elsewhere by a mistyped or altered configuration.
+okta-emea.com are accepted, so the token cannot be sent elsewhere by a mistyped or altered configuration. Redirects are refused for the same reason.
 """
 import argparse
 import datetime
@@ -47,6 +47,15 @@ MAX_PAGES = 200
 def fail(message):
     print(f'okta_system_log: {message}', file=sys.stderr)
     sys.exit(1)
+
+
+class NoRedirect(urllib.request.HTTPRedirectHandler):
+    """urllib would carry the Authorization header across a redirect to another host; refuse redirects instead."""
+    def redirect_request(self, req, fp, code, msg, headers, newurl):
+        fail(f'refusing a redirect to {urllib.parse.urlparse(newurl).hostname}')
+
+
+OPENER = urllib.request.build_opener(NoRedirect)
 
 
 def private_file(path):
@@ -91,7 +100,7 @@ def request(url, conf):
                                                'User-Agent': 'uk-cyber-defence-wazuh-okta-collector/1.0'})
     for attempt in range(5):
         try:
-            with urllib.request.urlopen(req, timeout=60) as resp:
+            with OPENER.open(req, timeout=60) as resp:
                 body = json.loads(resp.read().decode('utf-8'))
                 return body, resp.headers.get_all('Link') or []
         except urllib.error.HTTPError as e:

@@ -1,0 +1,163 @@
+<!--
+  UK Cyber Defence, 2026-12-05 (UTC): authentik identity provider events. ID range 233100-233199.
+
+  Events come from authentik's events API (GET /api/v3/events/events/), written one JSON object per line by
+  tools/collectors/authentik_events.py, and are decoded by Wazuh's JSON decoder. Keys used: action (a Wazuh static
+  field, so matched with <action>), app, user.username, client_ip, created, context.username,
+  context.model.model_name, context.model.name and context.message. Action names are authentik's EventAction values
+  (login, login_failed, suspicious_request, impersonation_started, secret_view, model_created and so on).
+-->
+<group name="authentik,identity,">
+
+  <rule id="233100" level="0">
+    <decoded_as>json</decoded_as>
+    <field name="app" type="pcre2">^authentik\.</field>
+    <field name="created">\.+</field>
+    <description>authentik events grouped.</description>
+  </rule>
+
+  <!-- ======================================================= Authentication -->
+  <rule id="233110" level="5">
+    <if_sid>233100</if_sid>
+    <action type="pcre2">^login_failed$</action>
+    <description>authentik: sign-in failed for $(context.username) from $(client_ip).</description>
+    <mitre>
+      <id>T1110</id>
+    </mitre>
+    <group>authentication_failed,</group>
+  </rule>
+
+  <rule id="233111" level="10" frequency="8" timeframe="120">
+    <if_matched_sid>233110</if_matched_sid>
+    <same_field>client_ip</same_field>
+    <description>authentik: eight or more failed sign-ins from $(client_ip) within two minutes (password guessing or spraying).</description>
+    <mitre>
+      <id>T1110.003</id>
+    </mitre>
+    <group>authentication_failures,</group>
+  </rule>
+
+  <rule id="233112" level="10" frequency="5" timeframe="300">
+    <if_matched_sid>233110</if_matched_sid>
+    <same_field>context.username</same_field>
+    <description>authentik: five or more failed sign-ins for $(context.username) within five minutes.</description>
+    <mitre>
+      <id>T1110.001</id>
+    </mitre>
+    <group>authentication_failures,</group>
+  </rule>
+
+  <rule id="233113" level="10">
+    <if_sid>233100</if_sid>
+    <action type="pcre2">^suspicious_request$</action>
+    <description>authentik: suspicious request from $(client_ip): $(context.message)</description>
+    <mitre>
+      <id>T1190</id>
+    </mitre>
+  </rule>
+
+  <rule id="233114" level="10">
+    <if_sid>233100</if_sid>
+    <action type="pcre2">^impersonation_started$</action>
+    <description>authentik: $(user.username) started impersonating another user from $(client_ip).</description>
+    <mitre>
+      <id>T1078</id>
+    </mitre>
+  </rule>
+
+  <rule id="233115" level="8">
+    <if_sid>233100</if_sid>
+    <action type="pcre2">^secret_view$</action>
+    <description>authentik: $(user.username) viewed a secret ($(context.model.model_name) $(context.model.name)) from $(client_ip).</description>
+    <mitre>
+      <id>T1552</id>
+    </mitre>
+  </rule>
+
+  <rule id="233116" level="5">
+    <if_sid>233100</if_sid>
+    <action type="pcre2">^(?:password_set|secret_rotate)$</action>
+    <description>authentik: $(action) by $(user.username) from $(client_ip).</description>
+    <mitre>
+      <id>T1098</id>
+    </mitre>
+  </rule>
+
+  <!-- ======================================================= Model changes -->
+  <rule id="233120" level="8">
+    <if_sid>233100</if_sid>
+    <action type="pcre2">^model_(?:created|updated|deleted)$</action>
+    <field name="context.model.model_name" type="pcre2">^(?:token|apppassword)$</field>
+    <description>authentik: $(user.username) $(action) an API token or app password ($(context.model.name)).</description>
+    <mitre>
+      <id>T1098.001</id>
+    </mitre>
+  </rule>
+
+  <rule id="233121" level="8">
+    <if_sid>233100</if_sid>
+    <action type="pcre2">^model_deleted$</action>
+    <field name="context.model.model_name" type="pcre2">(?i)^(?:totpdevice|webauthndevice|staticdevice|duodevice|smsdevice|emaildevice|endpointdevice)$</field>
+    <description>authentik: $(user.username) removed an MFA device ($(context.model.model_name) $(context.model.name)).</description>
+    <mitre>
+      <id>T1556</id>
+    </mitre>
+  </rule>
+
+  <rule id="233122" level="8">
+    <if_sid>233100</if_sid>
+    <action type="pcre2">^model_(?:created|updated|deleted)$</action>
+    <field name="context.model.model_name" type="pcre2">(?i)^(?:flow|flowstagebinding|policybinding|\w*stage|\w*policy|brand|tenant)$</field>
+    <description>authentik: $(user.username) $(action) an authentication flow, stage or policy ($(context.model.model_name) $(context.model.name)).</description>
+    <mitre>
+      <id>T1556</id>
+    </mitre>
+  </rule>
+
+  <rule id="233123" level="8">
+    <if_sid>233100</if_sid>
+    <action type="pcre2">^model_(?:created|updated|deleted)$</action>
+    <field name="context.model.model_name" type="pcre2">(?i)^(?:\w*source|\w*provider|outpost|certificatekeypair)$</field>
+    <description>authentik: $(user.username) $(action) an identity source, provider, outpost or certificate ($(context.model.model_name) $(context.model.name)).</description>
+    <mitre>
+      <id>T1484.002</id>
+    </mitre>
+  </rule>
+
+  <rule id="233124" level="6">
+    <if_sid>233100</if_sid>
+    <action type="pcre2">^model_(?:created|updated|deleted)$</action>
+    <field name="context.model.model_name" type="pcre2">(?i)^(?:group|role|user|application)$</field>
+    <description>authentik: $(user.username) $(action) $(context.model.model_name) $(context.model.name).</description>
+    <mitre>
+      <id>T1098</id>
+    </mitre>
+  </rule>
+
+  <rule id="233125" level="5">
+    <if_sid>233100</if_sid>
+    <action type="pcre2">^(?:system_exception|system_task_exception|policy_exception|property_mapping_exception|configuration_error)$</action>
+    <description>authentik: $(action): $(context.message)</description>
+  </rule>
+
+  <!-- Routine flow and policy executions and e-mail notices, kept out of the alerts index. -->
+  <rule id="233126" level="0">
+    <if_sid>233100</if_sid>
+    <action type="pcre2">^(?:flow_execution|policy_execution|email_sent|system_task_execution)$</action>
+    <description>authentik routine event.</description>
+  </rule>
+
+  <rule id="233127" level="3">
+    <if_sid>233100</if_sid>
+    <action type="pcre2">^login$</action>
+    <description>authentik: $(user.username) signed in from $(client_ip).</description>
+    <group>authentication_success,</group>
+  </rule>
+
+  <!-- Everything else; last, so that the rules above win. -->
+  <rule id="233139" level="3">
+    <if_sid>233100</if_sid>
+    <description>authentik: $(action) by $(user.username) from $(client_ip) $(context.model.model_name) $(context.model.name)</description>
+  </rule>
+
+</group>
