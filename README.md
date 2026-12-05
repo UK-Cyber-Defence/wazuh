@@ -458,7 +458,7 @@ On 2026-12-05, rules were written for services in UK Cyber Defence's own estate 
 
 ### Client Application Rules
 
-On 2026-12-05, rules were written for applications found across client estates that had no coverage: remote access tools, backup and storage systems, server management controllers, and identity and security services. They use IDs 231000 to 231999, 100 per product.
+On 2026-12-05, rules were written for applications found across client estates that had no coverage: remote access tools, backup and storage systems, server management controllers, identity and security services, endpoint and web security, and application servers. They use IDs 231000 to 232299, 100 per product.
 
 | Technology | Rule file | Decoders |
 |---|---|---|
@@ -472,6 +472,9 @@ On 2026-12-05, rules were written for applications found across client estates t
 | Cisco Duo | `rules/231700-duo.xml` | stock `json` (replaces `200930-duo.xml`) |
 | Cisco Umbrella | `rules/231800-cisco_umbrella.xml` | Wazuh AWS module |
 | Bitdefender GravityZone | `rules/231900-gravityzone.xml` | `CEF_decoders.xml` |
+| SentinelOne | `rules/232000-sentinelone.xml` | `sentinelone_decoders.xml`, `CEF_decoders.xml` |
+| Zscaler Internet Access (web, firewall and admin audit NSS feeds) | `rules/232100-zscaler.xml` | stock `json` |
+| Apache Tomcat | `rules/232200-tomcat.xml` | `tomcat_decoders.xml`, stock `web-accesslog` |
 
 [`CLIENT_APPLICATIONS.md`](CLIENT_APPLICATIONS.md) describes what each file detects, what each client must switch on to send the logs, how confident each format is and how the rules were tested.
 
@@ -481,20 +484,20 @@ Rule levels across all files in `rules/`, using the standard Wazuh level meaning
 
 | Level | Meaning | Count |
 |-------|---------|-------|
-| 0 | Ignored / base rule | 134 |
+| 0 | Ignored / base rule | 140 |
 | 1 | None | 239 |
-| 2 | System low priority notification | 33 |
-| 3 | Successful or authorised event | 741 |
+| 2 | System low priority notification | 34 |
+| 3 | Successful or authorised event | 747 |
 | 4 | System low priority error | 42 |
-| 5 | User-generated error | 267 |
-| 6 | Low-relevance attack | 97 |
-| 7 | "Bad word" match | 276 |
-| 8 | First-time seen event | 246 |
+| 5 | User-generated error | 273 |
+| 6 | Low-relevance attack | 103 |
+| 7 | "Bad word" match | 279 |
+| 8 | First-time seen event | 253 |
 | 9 | Error from invalid source | 33 |
-| 10 | Multiple user-generated errors | 1072 |
+| 10 | Multiple user-generated errors | 1092 |
 | 11 | Integrity checking warning | 17 |
-| 12 | High-importance event | 620 |
-| 13 | Unusual error (high importance) | 743 |
+| 12 | High-importance event | 636 |
+| 13 | Unusual error (high importance) | 744 |
 | 14 | High-importance security event | 90 |
 | 15 | Severe attack | 60 |
 | 16 | — | 13 |
@@ -681,6 +684,9 @@ Rule counts exclude `overwrite="yes"` rules, which redefine built-in Wazuh rules
 | `rules/231700-duo.xml` | 231700 | 231716 | 13 | 0 |
 | `rules/231800-cisco_umbrella.xml` | 231800 | 231812 | 8 | 0 |
 | `rules/231900-gravityzone.xml` | 231900 | 231909 | 10 | 0 |
+| `rules/232000-sentinelone.xml` | 232000 | 232062 | 36 | 0 |
+| `rules/232100-zscaler.xml` | 232100 | 232137 | 22 | 0 |
+| `rules/232200-tomcat.xml` | 232200 | 232224 | 14 | 0 |
 | `rules/300001-win_sigma_rules_builtin.xml` | 300001 | 300007 | 7 | 0 |
 | `rules/300100-cisco_secure_endpoint.xml` | 300100 | 300102 | 3 | 0 |
 | `rules/400200-open-audit.xml` | 400201 | 400225 | 24 | 0 |
@@ -697,7 +703,7 @@ Rule counts exclude `overwrite="yes"` rules, which redefine built-in Wazuh rules
 | `rules/local_rules.xml` | 100200 | 100417 | 32 | 0 |
 | `rules/sysmon_sensor_health_rules.xml` | 200600 | 200666 | 25 | 0 |
 
-**Totals:** 189 rule files, 4718 rules, 5 overrides of built-in rules.
+**Totals:** 192 rule files, 4790 rules, 5 overrides of built-in rules.
 
 ### Decoder Files
 
@@ -749,7 +755,9 @@ Rule counts exclude `overwrite="yes"` rules, which redefine built-in Wazuh rules
 - `decoders/rapid_scada_decoders.xml`
 - `decoders/remote_access_tools_decoders.xml`
 - `decoders/rogueplanet_decoders.xml`
+- `decoders/sentinelone_decoders.xml`
 - `decoders/suid_sgid_binaries_decoders.xml`
+- `decoders/tomcat_decoders.xml`
 - `decoders/trivy_container_images_decoders.xml`
 - `decoders/tuwunel_decoders.xml`
 - `decoders/watchguard_decoders.xml`
@@ -845,7 +853,7 @@ Before committing, run the duplicate check against both repositories. It must re
 python3 tools/check-duplicates.py . ../wazuh-private
 ```
 
-IDs 130000 to 136799 are used by the Wazuh blog files, 100 per article; 136800 to 149999 are free for future blog articles. 150000 to 150999 are reserved for the UK Cyber Defence Zeek sensor rules (150000 to 150121 and 150200 to 150256 in use), except 150100 to 150103 and 150150, which belong to Wazuh's own FireEye rules (`0780-fireeye_rules.xml`) and must never be reused. IDs 210000 to 219999 are reserved for the SOCFortress Agentic AI Attacks files and 220000 to 229999 for community imports, 100 per technology (221400 onwards are free). IDs 230000 to 230999 are for rules about UK Cyber Defence's own estate (230700 onwards are free) and 231000 to 239999 for applications common in client estates (232000 onwards are free), 100 per technology, 200600 to 200699 for Sysmon sensor health, and 101400 to 101458 hold the renumbered SOCFortress PowerShell script-block rules.
+IDs 130000 to 136799 are used by the Wazuh blog files, 100 per article; 136800 to 149999 are free for future blog articles. 150000 to 150999 are reserved for the UK Cyber Defence Zeek sensor rules (150000 to 150121 and 150200 to 150256 in use), except 150100 to 150103 and 150150, which belong to Wazuh's own FireEye rules (`0780-fireeye_rules.xml`) and must never be reused. IDs 210000 to 219999 are reserved for the SOCFortress Agentic AI Attacks files and 220000 to 229999 for community imports, 100 per technology (221400 onwards are free). IDs 230000 to 230999 are for rules about UK Cyber Defence's own estate (230700 onwards are free) and 231000 to 239999 for applications common in client estates (232300 onwards are free), 100 per technology, 200600 to 200699 for Sysmon sensor health, and 101400 to 101458 hold the renumbered SOCFortress PowerShell script-block rules.
 
 Wazuh reads rule files in name order, and a rule can only name a parent that has already loaded. When an event matches a rule, Wazuh tries that rule's children with the level-0 children first, then the others from the highest level down; load order only decides between children of the same level. A new rule can therefore take events from an existing rule in any file if its level is higher, and from a rule in a later file if the levels are equal. A frequency rule (`if_matched_sid`) never fires over a level-0 rule, because Wazuh does not record an event whose final rule is level 0; give the counted rule level 1, which is still below the alert threshold. New parent decoders load after the stock decoders but can take lines from this repository's decoders whose file names sort later, so a prematch must be specific to its product. Before adding rules, test them against every existing rule that shares a parent, as described in [`SOCFORTRESS_SYNC.md`](SOCFORTRESS_SYNC.md#testing). In Wazuh's default regex syntax (OS_Regex) an unescaped `.` is a literal dot: use `\.+` or PCRE2 to mean any characters. Windows event channel fields under `win.eventdata` hold each backslash twice (`C:\\Windows\\System32`), while `win.system.message` holds it once; in PCRE2, separate path components with `\\+`, which matches either form. Inside analysisd fields have no `data.` prefix (that exists only in `alerts.json`), so write `win.eventdata.hashes`, not `data.win.eventdata.hashes`. To silence a stock rule for known-good activity, add a child rule rather than an `overwrite="yes"` copy: an overwrite keeps the stock parent but replaces all of the stock conditions. [`FAULT_FIXES.md`](FAULT_FIXES.md) records what each of these mistakes had broken. FIM rules that check a file's hash against a malware list belong in `100001-fim_malware_hash_checks.xml`, so they load before every path-based FIM rule.
 

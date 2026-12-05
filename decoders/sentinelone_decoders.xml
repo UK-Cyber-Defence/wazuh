@@ -1,0 +1,72 @@
+<!--
+  UK Cyber Defence, 2026-12-05 (UTC): SentinelOne management console events sent by its syslog integration
+  (Settings > Integrations > Syslog) in either of its two formats. Rules: rules/232000-sentinelone.xml.
+
+    CEF   <14>CEF:0|SentinelOne|Mgmt|Windows 10|19|New active threat|1|rt=Dec 05 2026 08:00:00 suser=bob duid=...
+    CEF2  <14>2026-12-05 08:00:02,862 sentinel - CEF:2|SentinelOne|Mgmt|Windows 10 Pro|duid=...|eventID=128|
+          eventDesc=Agent disabled - Machine PC1|eventSeverity=1|...
+
+  In CEF the signature ID is the console's activity type and the event name its description; CEF2 carries the
+  same two values as eventID and eventDesc among pipe-separated key=value pairs. Both are decoded into the field
+  names decoders/CEF_decoders.xml uses (application, type, cef_signature, category, severity), so the rules treat
+  both formats, and CEF lines that arrive with a syslog header, alike.
+
+  Lines that arrive with a syslog header ("Dec  5 08:00:00 host CEF:0|...") have the program name CEF and are
+  decoded by decoders/CEF_decoders.xml, which also decodes SentinelOne's CEF2 keys. Lines without a usable program
+  name (SentinelOne's own syslog lines, received directly by the manager) are decoded here: Wazuh tries a decoder
+  without a program name only when the pre-decoder found none.
+-->
+<decoder name="sentinelone">
+  <prematch type="pcre2">CEF:[02]\|SentinelOne\|</prematch>
+</decoder>
+
+<!-- CEF header: vendor, product, version, activity type, description, severity. -->
+<decoder name="sentinelone-fields">
+  <parent>sentinelone</parent>
+  <regex type="pcre2">CEF:0\|(SentinelOne)\|([^|]*)\|[^|]*\|(\d+)\|([^|]*)\|(\d+)\|</regex>
+  <order>application, type, cef_signature, category, severity</order>
+</decoder>
+
+<!-- CEF2: vendor and product, then keys in any order. -->
+<decoder name="sentinelone-fields">
+  <parent>sentinelone</parent>
+  <regex type="pcre2">CEF:2\|(SentinelOne)\|([^|]*)\|</regex>
+  <order>application, type</order>
+</decoder>
+<decoder name="sentinelone-fields">
+  <parent>sentinelone</parent>
+  <regex type="pcre2">CEF:2\|.*?\|eventID=\s*(\d+)</regex>
+  <order>cef_signature</order>
+</decoder>
+<decoder name="sentinelone-fields">
+  <parent>sentinelone</parent>
+  <regex type="pcre2">CEF:2\|.*?\|eventDesc=([^|]*)</regex>
+  <order>category</order>
+</decoder>
+<decoder name="sentinelone-fields">
+  <parent>sentinelone</parent>
+  <regex type="pcre2">CEF:2\|.*?\|eventSeverity=\s*(\d+)</regex>
+  <order>severity</order>
+</decoder>
+
+<!-- Details carried by both formats: in CEF space-separated, in CEF2 pipe-separated. -->
+<decoder name="sentinelone-fields">
+  <parent>sentinelone</parent>
+  <regex type="pcre2">[| ]suser=([^|]+?)(?=\||\s\w+=|$)</regex>
+  <order>sentinelone.user</order>
+</decoder>
+<decoder name="sentinelone-fields">
+  <parent>sentinelone</parent>
+  <regex type="pcre2">[| ](?:sourceFqdn|sourceHostName|dvchost)=([^|\s]+)</regex>
+  <order>sentinelone.host</order>
+</decoder>
+<decoder name="sentinelone-fields">
+  <parent>sentinelone</parent>
+  <regex type="pcre2">[| ]filePath=([^|]+?)(?=\||\s\w+=|$)</regex>
+  <order>sentinelone.file_path</order>
+</decoder>
+<decoder name="sentinelone-fields">
+  <parent>sentinelone</parent>
+  <regex type="pcre2">[| ](?:fileHash|filehash|fileContentHash)=\s*([0-9A-Fa-f]{32,64})</regex>
+  <order>sentinelone.file_hash</order>
+</decoder>

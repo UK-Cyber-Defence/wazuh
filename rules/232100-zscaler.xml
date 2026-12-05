@@ -1,0 +1,233 @@
+<!--
+  UK Cyber Defence, 2026-12-05 (UTC): Zscaler Internet Access (ZIA) web, firewall and admin audit logs, sent by
+  Nanolog Streaming Service (NSS) or Cloud NSS feeds in JSON. ID range 232100-232199. No decoder is needed: Wazuh's
+  JSON decoder reads the feeds, and the rules use the keys of the feed output formats given in
+  CLIENT_APPLICATIONS.md (Zscaler's own NSS variables, each feed tagged with a "sourcetype").
+
+  Web (zscalernss-web): event.action (Allowed, Blocked, Caution...), event.reason, event.login, event.cltip,
+  event.host, event.url, event.urlcategory, event.threatname, event.malwarecategory, event.malwareclass,
+  event.threatseverity, event.dlpengine, event.dlpdictionary, event.filename, event.sha256, event.devicehostname.
+  Firewall (zscalernss-fw): event.action, event.login, event.csip, event.cdip, event.cdport, event.cdfqdn,
+  event.nwapp, event.rule, event.ipsrule, event.threatname, event.threatcat.
+  Admin audit (zscalernss-audit): event.action, event.category, event.subcategory, event.resource, event.interface,
+  event.adminid, event.clientip, event.result, event.errorcode.
+
+  Zscaler writes "None" (and in some fields "NA" or an empty value) where a field does not apply, so the rules test
+  for real values with (?!None$|NA$|N/A$).
+-->
+<group name="zscaler,zia,">
+
+  <rule id="232100" level="0">
+    <decoded_as>json</decoded_as>
+    <field name="sourcetype">^zscalernss-web$</field>
+    <description>Zscaler web log events grouped.</description>
+  </rule>
+
+  <rule id="232101" level="0">
+    <decoded_as>json</decoded_as>
+    <field name="sourcetype">^zscalernss-fw$</field>
+    <description>Zscaler firewall log events grouped.</description>
+  </rule>
+
+  <rule id="232102" level="0">
+    <decoded_as>json</decoded_as>
+    <field name="sourcetype">^zscalernss-audit$</field>
+    <description>Zscaler admin audit events grouped.</description>
+  </rule>
+
+  <!-- ================================================================= Web -->
+  <rule id="232110" level="12">
+    <if_sid>232100</if_sid>
+    <field name="event.action" type="pcre2">(?i)^allow</field>
+    <field name="event.threatname" type="pcre2">^(?!None$|NA$|N/A$)\S</field>
+    <description>Zscaler allowed a web transaction with a threat: $(event.threatname) from $(event.host) to $(event.login) ($(event.cltip)).</description>
+    <mitre>
+      <id>T1189</id>
+      <id>T1105</id>
+    </mitre>
+    <group>malware,</group>
+  </rule>
+
+  <rule id="232111" level="12">
+    <if_sid>232100</if_sid>
+    <field name="event.malwarecategory" type="pcre2">(?i)botnet|command.and.control|callback</field>
+    <description>Zscaler: $(event.login) ($(event.cltip)) contacted command-and-control host $(event.host) ($(event.malwarecategory), $(event.action)) - the device is probably infected.</description>
+    <mitre>
+      <id>T1071.001</id>
+    </mitre>
+    <group>malware,</group>
+  </rule>
+
+  <rule id="232112" level="10">
+    <if_sid>232100</if_sid>
+    <field name="event.action" type="pcre2">(?i)^block</field>
+    <field name="event.threatname" type="pcre2">^(?!None$|NA$|N/A$)\S</field>
+    <description>Zscaler blocked a threat: $(event.threatname) ($(event.malwarecategory)) from $(event.host) for $(event.login) ($(event.cltip)).</description>
+    <mitre>
+      <id>T1189</id>
+      <id>T1566.002</id>
+    </mitre>
+    <group>malware,zscaler_threat_blocked,</group>
+  </rule>
+
+  <rule id="232113" level="10">
+    <if_sid>232100</if_sid>
+    <field name="event.action" type="pcre2">(?i)^block</field>
+    <field name="event.malwarecategory" type="pcre2">(?i)phish</field>
+    <description>Zscaler blocked a phishing site $(event.host) for $(event.login) ($(event.cltip)).</description>
+    <mitre>
+      <id>T1566.002</id>
+    </mitre>
+    <group>zscaler_threat_blocked,</group>
+  </rule>
+
+  <rule id="232114" level="12" frequency="5" timeframe="600">
+    <if_matched_group>zscaler_threat_blocked</if_matched_group>
+    <same_field>event.login</same_field>
+    <description>Zscaler blocked five or more threats for $(event.login) within ten minutes.</description>
+    <mitre>
+      <id>T1189</id>
+    </mitre>
+    <group>malware,</group>
+  </rule>
+
+  <rule id="232115" level="8">
+    <if_sid>232100</if_sid>
+    <field name="event.action" type="pcre2">(?i)^block</field>
+    <field name="event.dlpengine" type="pcre2">^(?!None$|NA$|N/A$)\S</field>
+    <description>Zscaler data loss prevention blocked an upload by $(event.login) to $(event.host): $(event.dlpengine) ($(event.dlpdictionary)).</description>
+    <mitre>
+      <id>T1567</id>
+    </mitre>
+    <group>dlp,</group>
+  </rule>
+
+  <rule id="232116" level="6">
+    <if_sid>232100</if_sid>
+    <field name="event.action" type="pcre2">(?i)^allow</field>
+    <field name="event.dlpengine" type="pcre2">^(?!None$|NA$|N/A$)\S</field>
+    <description>Zscaler data loss prevention recorded an upload by $(event.login) to $(event.host): $(event.dlpengine) ($(event.dlpdictionary)).</description>
+    <mitre>
+      <id>T1567</id>
+    </mitre>
+    <group>dlp,</group>
+  </rule>
+
+  <rule id="232117" level="2">
+    <if_sid>232100</if_sid>
+    <field name="event.action" type="pcre2">(?i)^block</field>
+    <description>Zscaler blocked $(event.host) for $(event.login): $(event.reason).</description>
+  </rule>
+
+  <!-- ============================================================ Firewall -->
+  <rule id="232120" level="12">
+    <if_sid>232101</if_sid>
+    <field name="event.action" type="pcre2">(?i)^allow</field>
+    <field name="event.threatname" type="pcre2">^(?!None$|NA$|N/A$)\S</field>
+    <description>Zscaler firewall allowed traffic with a threat: $(event.threatname) from $(event.csip) to $(event.cdip):$(event.cdport).</description>
+    <mitre>
+      <id>T1071</id>
+    </mitre>
+    <group>malware,</group>
+  </rule>
+
+  <rule id="232121" level="12">
+    <if_sid>232101</if_sid>
+    <field name="event.threatcat" type="pcre2">(?i)botnet|command.and.control|callback</field>
+    <description>Zscaler firewall: $(event.csip) ($(event.login)) contacted command-and-control host $(event.cdip) ($(event.threatcat), $(event.action)) - the device is probably infected.</description>
+    <mitre>
+      <id>T1071</id>
+    </mitre>
+    <group>malware,</group>
+  </rule>
+
+  <rule id="232122" level="10">
+    <if_sid>232101</if_sid>
+    <field name="event.action" type="pcre2">(?i)^(?:block|drop|reset)</field>
+    <field name="event.threatname" type="pcre2">^(?!None$|NA$|N/A$)\S</field>
+    <description>Zscaler intrusion prevention blocked $(event.threatname) from $(event.csip) to $(event.cdip):$(event.cdport).</description>
+    <mitre>
+      <id>T1190</id>
+      <id>T1071</id>
+    </mitre>
+  </rule>
+
+  <!-- ========================================================= Admin audit -->
+
+  <rule id="232131" level="3">
+    <if_sid>232102</if_sid>
+    <field name="event.action" type="pcre2">(?i)^sign_?in$</field>
+    <field name="event.result" type="pcre2">(?i)^success</field>
+    <description>Zscaler admin $(event.adminid) signed in from $(event.clientip) ($(event.interface)).</description>
+    <group>authentication_success,</group>
+  </rule>
+
+  <rule id="232132" level="6">
+    <if_sid>232102</if_sid>
+    <field name="event.action" type="pcre2">(?i)^sign_?in$</field>
+    <field name="event.result" type="pcre2">(?i)^fail</field>
+    <description>Zscaler admin sign-in failed for $(event.adminid) from $(event.clientip): $(event.errorcode).</description>
+    <mitre>
+      <id>T1110</id>
+    </mitre>
+    <group>authentication_failed,</group>
+  </rule>
+
+  <rule id="232133" level="10" frequency="5" timeframe="300">
+    <if_matched_sid>232132</if_matched_sid>
+    <same_field>event.clientip</same_field>
+    <description>Zscaler: five or more failed admin sign-ins from $(event.clientip) within five minutes.</description>
+    <mitre>
+      <id>T1110</id>
+    </mitre>
+    <group>authentication_failures,</group>
+  </rule>
+
+  <rule id="232134" level="8">
+    <if_sid>232102</if_sid>
+    <field name="event.category" type="pcre2">(?i)admin|role</field>
+    <field name="event.action" type="pcre2">(?i)^(?:create|update|delete|patch)</field>
+    <description>Zscaler admin $(event.adminid) changed administrators or roles: $(event.action) $(event.subcategory) $(event.resource).</description>
+    <mitre>
+      <id>T1098</id>
+    </mitre>
+  </rule>
+
+  <rule id="232135" level="10">
+    <if_sid>232102</if_sid>
+    <field name="event.category" type="pcre2">(?i)api|authentication|saml|sso|identity|zscaler_?client_?connector</field>
+    <field name="event.action" type="pcre2">(?i)^(?:create|update|delete|patch|activate)</field>
+    <description>Zscaler admin $(event.adminid) changed API keys or authentication settings: $(event.action) $(event.category)/$(event.subcategory) $(event.resource).</description>
+    <mitre>
+      <id>T1556</id>
+      <id>T1098</id>
+    </mitre>
+  </rule>
+
+  <rule id="232136" level="6">
+    <if_sid>232102</if_sid>
+    <field name="event.category" type="pcre2">(?i)malware|threat|sandbox|ssl|firewall|url_?filter|dlp|data_?loss|ips|bypass|cloud_?app</field>
+    <field name="event.action" type="pcre2">(?i)^(?:create|update|patch|activate)</field>
+    <description>Zscaler admin $(event.adminid) changed security policy: $(event.action) $(event.category)/$(event.subcategory) $(event.resource).</description>
+    <mitre>
+      <id>T1562</id>
+    </mitre>
+  </rule>
+
+  <rule id="232137" level="10">
+    <if_sid>232102</if_sid>
+    <field name="event.category" type="pcre2">(?i)malware|threat|sandbox|ssl|firewall|url_?filter|dlp|data_?loss|ips|bypass|cloud_?app</field>
+    <field name="event.action" type="pcre2">(?i)^delete</field>
+    <description>Zscaler admin $(event.adminid) deleted security policy: $(event.category)/$(event.subcategory) $(event.resource).</description>
+    <mitre>
+      <id>T1562</id>
+    </mitre>
+  </rule>
+
+  <!-- Every other audit record; last, so that the sign-in rule of the same level wins ties. -->
+  <rule id="232130" level="3">
+    <if_sid>232102</if_sid>
+    <description>Zscaler admin $(event.adminid) from $(event.clientip): $(event.action) $(event.category)/$(event.subcategory) $(event.resource) ($(event.result)).</description>
+  </rule>
+
+</group>

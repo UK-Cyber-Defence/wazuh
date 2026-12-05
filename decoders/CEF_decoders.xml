@@ -111,3 +111,47 @@
   <regex type="pcre2">\|\d+\|(?:.*\s)?dvchost=(\S+)</regex>
   <order>bitdefender.host</order>
 </decoder>
+<!-- SentinelOne syslog integration (rules/232000-sentinelone.xml). CEF lines are decoded by the header decoder
+     above; these add SentinelOne's CEF2 format, whose header carries no activity type, and the details both formats
+     share. Lines without a syslog header are decoded by decoders/sentinelone_decoders.xml instead.
+     2|SentinelOne|Mgmt|Windows 10 Pro|duid=...|eventID=128|eventDesc=Agent disabled - Machine PC1|eventSeverity=1|... -->
+<decoder name="CEF-fields">
+  <parent>CEF</parent>
+  <regex type="pcre2">^2\|(SentinelOne)\|([^|]*)\|</regex>
+  <order>application, type</order>
+</decoder>
+<decoder name="CEF-fields">
+  <parent>CEF</parent>
+  <regex type="pcre2">^2\|SentinelOne\|.*?\|eventID=\s*(\d+)</regex>
+  <order>cef_signature</order>
+</decoder>
+<decoder name="CEF-fields">
+  <parent>CEF</parent>
+  <regex type="pcre2">^2\|SentinelOne\|.*?\|eventDesc=([^|]*)</regex>
+  <order>category</order>
+</decoder>
+<decoder name="CEF-fields">
+  <parent>CEF</parent>
+  <regex type="pcre2">^2\|SentinelOne\|.*?\|eventSeverity=\s*(\d+)</regex>
+  <order>severity</order>
+</decoder>
+<decoder name="CEF-fields">
+  <parent>CEF</parent>
+  <regex type="pcre2">^[02]\|SentinelOne\|.*?[| ]suser=([^|]+?)(?=\||\s\w+=|$)</regex>
+  <order>sentinelone.user</order>
+</decoder>
+<decoder name="CEF-fields">
+  <parent>CEF</parent>
+  <regex type="pcre2">^[02]\|SentinelOne\|.*?[| ](?:sourceFqdn|sourceHostName|dvchost)=([^|\s]+)</regex>
+  <order>sentinelone.host</order>
+</decoder>
+<decoder name="CEF-fields">
+  <parent>CEF</parent>
+  <regex type="pcre2">^[02]\|SentinelOne\|.*?[| ]filePath=([^|]+?)(?=\||\s\w+=|$)</regex>
+  <order>sentinelone.file_path</order>
+</decoder>
+<decoder name="CEF-fields">
+  <parent>CEF</parent>
+  <regex type="pcre2">^[02]\|SentinelOne\|.*?[| ](?:fileHash|filehash|fileContentHash)=\s*([0-9A-Fa-f]{32,64})</regex>
+  <order>sentinelone.file_hash</order>
+</decoder>

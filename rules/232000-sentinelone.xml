@@ -1,0 +1,345 @@
+<!--
+  UK Cyber Defence, 2026-12-05 (UTC): SentinelOne management console activity sent by the console's syslog
+  integration (Settings > Integrations > Syslog, format CEF or CEF2). ID range 232000-232099.
+
+  Decoding: decoders/sentinelone_decoders.xml for lines received without a syslog header, decoders/CEF_decoders.xml
+  for lines with one. Either way cef_signature holds the console's activity type, category its description (which
+  names the endpoint, user or threat), severity the console's severity, and sentinelone.user, sentinelone.host,
+  sentinelone.file_path and sentinelone.file_hash the details when present.
+
+  Activity types: the numbers below are SentinelOne management API activity types (GET /web/api/v2.x/activities/
+  types). SentinelOne does not publish the list, and newer consoles add types, so the detections that matter most
+  also match the activity description, which the console writes in plain English (for example "Agent disabled -
+  Machine PC1"). Unrecognised activity is kept at level 3 (232002, the last rule in the file, so that rules of the same level
+  above it win ties) so nothing is lost.
+
+  232000 hangs under the generic CEF rule 101345 as a level-0 child, so SentinelOne events are classified here
+  rather than by the generic CEF severity rules; 232001 is the root for lines decoded by the SentinelOne decoder.
+  All detections are children of both.
+-->
+<group name="sentinelone,edr,">
+
+  <rule id="232000" level="0">
+    <if_sid>101345</if_sid>
+    <field name="application">^SentinelOne$</field>
+    <description>SentinelOne events grouped (syslog with header).</description>
+  </rule>
+
+  <rule id="232001" level="0">
+    <decoded_as>sentinelone</decoded_as>
+    <description>SentinelOne events grouped.</description>
+  </rule>
+
+
+  <!-- ============================================================= Threats -->
+  <rule id="232010" level="12">
+    <if_sid>232000, 232001</if_sid>
+    <field name="cef_signature">^19$</field>
+    <description>SentinelOne: active threat, not mitigated: $(category).</description>
+    <mitre>
+      <id>T1204</id>
+    </mitre>
+    <group>malware,sentinelone_active_threat,</group>
+  </rule>
+
+  <rule id="232011" level="12">
+    <if_sid>232000, 232001</if_sid>
+    <field name="category" type="pcre2">(?i)new active threat|threat (?:was )?not mitigated</field>
+    <description>SentinelOne: active threat, not mitigated: $(category).</description>
+    <mitre>
+      <id>T1204</id>
+    </mitre>
+    <group>malware,sentinelone_active_threat,</group>
+  </rule>
+
+  <rule id="232012" level="8">
+    <if_sid>232000, 232001</if_sid>
+    <field name="cef_signature" type="pcre2">^18$|^20$|^202[1-5]$</field>
+    <description>SentinelOne: threat detected and mitigated: $(category).</description>
+    <mitre>
+      <id>T1204</id>
+    </mitre>
+    <group>malware,</group>
+  </rule>
+
+  <rule id="232013" level="10">
+    <if_sid>232000, 232001</if_sid>
+    <field name="cef_signature">^4003$</field>
+    <description>SentinelOne: suspicious activity detected: $(category).</description>
+    <mitre>
+      <id>T1204</id>
+    </mitre>
+    <group>malware,</group>
+  </rule>
+
+  <rule id="232014" level="10">
+    <if_sid>232000, 232001</if_sid>
+    <field name="category" type="pcre2">(?i)new suspicious (?:threat|activity)</field>
+    <description>SentinelOne: suspicious activity detected: $(category).</description>
+    <mitre>
+      <id>T1204</id>
+    </mitre>
+    <group>malware,</group>
+  </rule>
+
+  <rule id="232015" level="12">
+    <if_sid>232000, 232001</if_sid>
+    <field name="cef_signature" type="pcre2">^200[6-9]$|^2010$</field>
+    <description>SentinelOne: mitigation failed: $(category).</description>
+    <mitre>
+      <id>T1562.001</id>
+    </mitre>
+    <group>malware,</group>
+  </rule>
+
+  <rule id="232016" level="12">
+    <if_sid>232000, 232001</if_sid>
+    <field name="category" type="pcre2">(?i)(?:kill|quarantine|remediat\w*|rollback|mitigation)\b.{0,40}\bfail</field>
+    <description>SentinelOne: mitigation failed: $(category).</description>
+    <mitre>
+      <id>T1562.001</id>
+    </mitre>
+    <group>malware,</group>
+  </rule>
+
+  <rule id="232017" level="5">
+    <if_sid>232000, 232001</if_sid>
+    <field name="cef_signature" type="pcre2">^200[1-5]$</field>
+    <description>SentinelOne: mitigation succeeded: $(category).</description>
+  </rule>
+
+  <rule id="232018" level="5">
+    <if_sid>232000, 232001</if_sid>
+    <field name="cef_signature">^21$|^4002$</field>
+    <description>SentinelOne: threat marked as resolved: $(category).</description>
+  </rule>
+
+  <rule id="232019" level="7">
+    <if_sid>232000, 232001</if_sid>
+    <field name="cef_signature">^22$|^4007$</field>
+    <description>SentinelOne: threat marked as benign by a console user: $(category).</description>
+    <mitre>
+      <id>T1562.001</id>
+    </mitre>
+  </rule>
+
+  <rule id="232020" level="6">
+    <if_sid>232000, 232001</if_sid>
+    <field name="cef_signature" type="pcre2">^201[1-6]$|^61$|^62$|^63$|^1001$|^1002$</field>
+    <description>SentinelOne: response action on an endpoint: $(category).</description>
+  </rule>
+
+  <rule id="232021" level="13" frequency="3" timeframe="600">
+    <if_matched_group>sentinelone_active_threat</if_matched_group>
+    <description>SentinelOne: three or more unmitigated threats within ten minutes - possible outbreak.</description>
+    <mitre>
+      <id>T1204</id>
+      <id>T1486</id>
+    </mitre>
+    <group>malware,</group>
+  </rule>
+
+  <!-- ================================================ Agent tampering and defence evasion -->
+  <rule id="232030" level="12">
+    <if_sid>232000, 232001</if_sid>
+    <field name="cef_signature">^51$</field>
+    <description>SentinelOne: agent uninstalled: $(category).</description>
+    <mitre>
+      <id>T1562.001</id>
+    </mitre>
+    <group>sentinelone_tamper,</group>
+  </rule>
+
+  <rule id="232031" level="12">
+    <if_sid>232000, 232001</if_sid>
+    <field name="category" type="pcre2">(?i)agent (?:was )?uninstalled|uninstalled (?:the )?agent</field>
+    <description>SentinelOne: agent uninstalled: $(category).</description>
+    <mitre>
+      <id>T1562.001</id>
+    </mitre>
+    <group>sentinelone_tamper,</group>
+  </rule>
+
+  <rule id="232032" level="12">
+    <if_sid>232000, 232001</if_sid>
+    <field name="category" type="pcre2">(?i)agent (?:was )?disabled|disabled (?:the )?agent|agent (?:is )?unprotected</field>
+    <description>SentinelOne: agent disabled: $(category).</description>
+    <mitre>
+      <id>T1562.001</id>
+    </mitre>
+    <group>sentinelone_tamper,</group>
+  </rule>
+
+  <rule id="232033" level="10">
+    <if_sid>232000, 232001</if_sid>
+    <field name="cef_signature">^49$|^50$|^52$</field>
+    <description>SentinelOne: agent uninstall requested or approved: $(category).</description>
+    <mitre>
+      <id>T1562.001</id>
+    </mitre>
+    <group>sentinelone_tamper,</group>
+  </rule>
+
+  <rule id="232034" level="10">
+    <if_sid>232000, 232001</if_sid>
+    <field name="cef_signature">^47$|^54$</field>
+    <description>SentinelOne: agent decommissioned: $(category).</description>
+    <mitre>
+      <id>T1562.001</id>
+    </mitre>
+    <group>sentinelone_tamper,</group>
+  </rule>
+
+  <rule id="232035" level="10">
+    <if_sid>232000, 232001</if_sid>
+    <field name="cef_signature">^64$</field>
+    <description>SentinelOne: agent passphrase requested (it allows the agent to be uninstalled or disabled locally): $(category).</description>
+    <mitre>
+      <id>T1562.001</id>
+    </mitre>
+    <group>sentinelone_tamper,</group>
+  </rule>
+
+  <rule id="232036" level="10">
+    <if_sid>232000, 232001</if_sid>
+    <field name="category" type="pcre2">(?i)passphrase</field>
+    <description>SentinelOne: agent passphrase activity: $(category).</description>
+    <mitre>
+      <id>T1562.001</id>
+    </mitre>
+    <group>sentinelone_tamper,</group>
+  </rule>
+
+  <rule id="232037" level="12">
+    <if_sid>232000, 232001</if_sid>
+    <field name="cef_signature">^76$</field>
+    <description>SentinelOne: anti-tamper setting changed: $(category).</description>
+    <mitre>
+      <id>T1562.001</id>
+    </mitre>
+    <group>sentinelone_tamper,</group>
+  </rule>
+
+  <rule id="232038" level="12">
+    <if_sid>232000, 232001</if_sid>
+    <field name="category" type="pcre2">(?i)anti.?tamper\w*\s+(?:is\s+)?(?:off|disabled|modified|changed)</field>
+    <description>SentinelOne: anti-tamper setting changed: $(category).</description>
+    <mitre>
+      <id>T1562.001</id>
+    </mitre>
+    <group>sentinelone_tamper,</group>
+  </rule>
+
+  <rule id="232039" level="10">
+    <if_sid>232000, 232001</if_sid>
+    <field name="cef_signature">^41$|^56$|^57$|^68$|^69$|^75$|^82$|^83$</field>
+    <description>SentinelOne: protection policy changed: $(category).</description>
+    <mitre>
+      <id>T1562.001</id>
+    </mitre>
+    <group>sentinelone_policy,</group>
+  </rule>
+
+  <rule id="232040" level="10">
+    <if_sid>232000, 232001</if_sid>
+    <field name="cef_signature">^3001$|^3004$</field>
+    <description>SentinelOne: hash allowed or removed from the block list: $(category).</description>
+    <mitre>
+      <id>T1562.001</id>
+    </mitre>
+    <group>sentinelone_policy,</group>
+  </rule>
+
+  <rule id="232041" level="10">
+    <if_sid>232000, 232001</if_sid>
+    <field name="category" type="pcre2">(?i)exclusion|added .{0,40}(?:to (?:the )?)?(?:allow|white|exclusion)\s?list</field>
+    <description>SentinelOne: exclusion or allow-list change: $(category).</description>
+    <mitre>
+      <id>T1562.001</id>
+    </mitre>
+    <group>sentinelone_policy,</group>
+  </rule>
+
+  <!-- ======================================================= Console accounts -->
+  <rule id="232050" level="3">
+    <if_sid>232000, 232001</if_sid>
+    <field name="cef_signature">^27$</field>
+    <description>SentinelOne: console sign-in: $(category).</description>
+    <group>authentication_success,</group>
+  </rule>
+
+  <rule id="232051" level="6">
+    <if_sid>232000, 232001</if_sid>
+    <field name="category" type="pcre2">(?i)fail(?:ed)? (?:to )?log\s?in|log\s?in fail|unsuccessful (?:log\s?in|sign.?in)|invalid (?:password|credentials)</field>
+    <description>SentinelOne: failed console sign-in: $(category).</description>
+    <mitre>
+      <id>T1110</id>
+    </mitre>
+    <group>authentication_failed,</group>
+  </rule>
+
+  <rule id="232052" level="10" frequency="5" timeframe="300">
+    <if_matched_sid>232051</if_matched_sid>
+    <description>SentinelOne: five or more failed console sign-ins within five minutes.</description>
+    <mitre>
+      <id>T1110</id>
+    </mitre>
+    <group>authentication_failures,</group>
+  </rule>
+
+  <rule id="232053" level="8">
+    <if_sid>232000, 232001</if_sid>
+    <field name="cef_signature">^23$|^1023$</field>
+    <description>SentinelOne: console user added: $(category).</description>
+    <mitre>
+      <id>T1136</id>
+    </mitre>
+  </rule>
+
+  <rule id="232054" level="5">
+    <if_sid>232000, 232001</if_sid>
+    <field name="cef_signature">^24$|^25$|^1024$</field>
+    <description>SentinelOne: console user modified or deleted: $(category).</description>
+  </rule>
+
+  <rule id="232055" level="10">
+    <if_sid>232000, 232001</if_sid>
+    <field name="cef_signature">^42$|^67$</field>
+    <description>SentinelOne: two-factor authentication setting changed: $(category).</description>
+    <mitre>
+      <id>T1556</id>
+    </mitre>
+  </rule>
+
+  <!-- ===================================================== Remote operations -->
+  <rule id="232060" level="8">
+    <if_sid>232000, 232001</if_sid>
+    <field name="category" type="pcre2">(?i)remote shell</field>
+    <description>SentinelOne: Remote Shell used on an endpoint: $(category).</description>
+    <mitre>
+      <id>T1059</id>
+    </mitre>
+  </rule>
+
+  <rule id="232061" level="7">
+    <if_sid>232000, 232001</if_sid>
+    <field name="category" type="pcre2">(?i)remote script|remoteops</field>
+    <description>SentinelOne: remote script run on an endpoint: $(category).</description>
+    <mitre>
+      <id>T1059</id>
+    </mitre>
+  </rule>
+
+  <rule id="232062" level="6">
+    <if_sid>232000, 232001</if_sid>
+    <field name="cef_signature">^65$|^81$|^85$</field>
+    <description>SentinelOne: files or logs fetched from an endpoint: $(category).</description>
+  </rule>
+
+  <!-- ============================================== Everything else (loads last, so ties go to the rules above) -->
+  <rule id="232002" level="3">
+    <if_sid>232000, 232001</if_sid>
+    <description>SentinelOne: $(category) (activity type $(cef_signature)).</description>
+  </rule>
+
+</group>
