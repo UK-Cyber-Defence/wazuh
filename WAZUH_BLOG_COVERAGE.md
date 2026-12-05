@@ -47,6 +47,12 @@ Re-check on 2026-12-01. The rule loader used for these tests missed rules that f
 | 136501 | Unapproved USB disk connected | `usb-controlled-hosts` (computer names) | `approved-transfer-media` |
 | 134702, 134703 | DNS answer from a resolver not on the allowlist (Zeek) | `zeek-dns-monitored-networks` (client addresses) | `Allowed_dnsresolvers` |
 
+6. **Zeek rules on a production sensor** (2026-12-05). With the [UK Cyber Defence Zeek node](https://github.com/UK-Cyber-Defence/wazuh-zeek-node) feeding the managers, the Zeek rules were reorganised and tested end to end on a Wazuh 4.14.11 manager with traffic replayed through the node:
+   - Rules 132710 to 132732 send each Zeek event down its own branch by the log's file path, and the blog rules moved under the matching branch: 132701, 132702 and 132705 under DNS (132711), 132703 under connections (132710), 132706 and 132707 under TLS (132713). As level-0 children, the dispatch rules are tried before the blog rules, which would otherwise take events from every sensor rule below their level.
+   - 132701 (every resolved DNS query, level 5), 132703 (every rejected connection, level 7), 132706 (every TLS connection to a self-signed server, level 8) and 132707 (every TLS connection to an expired certificate, level 12) are now level 2, which is below the alert threshold, so they are not stored. They stay as parents and counters: 134700 to 134703 still hang from 132701 and 132704 still counts 132703. Zeek's own notices, raised once per server or certificate per day, report the certificate findings (150058, 150059), and the node's scan detection reports scans (150051, 150052).
+   - 132704 now counts rejected connections from one source (`same_field` on `id.orig_h`); the article counted rejections from all sources together, so unrelated refusals added up to a "port scan". It also carries MITRE T1046.
+   - The new detections are in `rules/150000-zeek_sensor.xml`; see the README.
+
 ## Lists
 
 `lists/revstealer-domains` and `lists/revstealer-polygon-rpc` are indicator lists from the REVSTEALER article and are managed by this repository.
