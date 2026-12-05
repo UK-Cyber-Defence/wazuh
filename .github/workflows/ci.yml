@@ -1,0 +1,44 @@
+name: ci
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+  schedule:
+    # Weekly, to catch a change in the Wazuh manager image (Mondays 05:23 UTC).
+    - cron: "23 5 * * 1"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  # Checks that need no manager.
+  lint:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: Duplicate rules, decoders and list keys
+        run: python3 tools/check-duplicates.py .
+      - name: Rules that load but cannot fire, or that the manager rejects
+        run: python3 tools/lint-rules.py .
+      - name: shellcheck
+        run: shellcheck deploy.sh tools/declare-lists.sh tests/manager-test.sh
+      - name: python
+        run: python3 -m py_compile tools/*.py tools/collectors/*.py
+
+  # The ruleset on a real Wazuh manager: the configuration test, rule IDs
+  # against Wazuh's own ruleset, a restart, and sample records through
+  # logtest.
+  manager:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - name: Load the ruleset on a Wazuh manager and replay the samples
+        run: tests/manager-test.sh

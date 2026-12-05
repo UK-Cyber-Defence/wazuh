@@ -7,6 +7,7 @@
 [![Forks][forks-shield]][forks-url]
 [![Licence][license-shield]][license-url]
 [![Last commit][commit-shield]][commit-url]
+[![CI][ci-shield]][ci-url]
 [![Wazuh 4.14][wazuh-shield]][wazuh-url]
 [![MITRE ATT&CK][mitre-shield]][mitre-url]
 [![Community][matrix-shield]][matrix-url]
@@ -877,6 +878,11 @@ Seed lists, installed only when missing (see [Deployment](#deployment)):
 | `tools/declare-lists.sh` | Adds missing CDB list declarations to `ossec.conf`; run on every node |
 | `tools/hive-parents.py` | Builds and checks the Hive rules' parent lists so they never lower severity or hide events from correlations |
 | `tools/test-hive-rules.py` | Regression tests for the Hive rules, for a test manager |
+| `tools/lint-rules.py` | Finds rules that load but can never fire (a frequency rule counting a level-0 rule) or that the manager rejects (PCRE syntax without `type="pcre2"`) |
+| `tools/test-zeek-rules.py` | Replays the sample Zeek records through a test manager's logtest and checks the rule each raises |
+| `tests/manager-test.sh` | Loads the ruleset on a throwaway Wazuh manager in Docker and runs the configuration test, the duplicate check against Wazuh's own rules and the sample records |
+| `tests/zeek-samples.jsonl` | Sample records from the Zeek sensors' end-to-end test, each with the rule it must raise |
+| `.github/workflows/ci.yml` | Runs the checks above on every push and pull request |
 | `seed-lists/` | Allowlists and feed-filled lists that `deploy.sh` installs only when missing |
 | `SOCFORTRESS_SYNC.md` | Comparison with the SOCFortress ruleset on 2026-12-01: what was imported, changed and fixed, and how it was tested |
 | `WAZUH_BLOG_COVERAGE.md` | Review of the Wazuh engineering blog (December 2024 to November 2026) against this ruleset |
@@ -908,7 +914,7 @@ Contributions are welcome. To add or improve rules:
 2. Create a feature branch (`git checkout -b my-new-rules`).
 3. Add or modify rule files following the existing naming and ID conventions.
 4. Ensure every rule includes a `<description>`, appropriate `<group>` tags, and MITRE ATT&CK `<id>` mappings where applicable.
-5. Test your rules with `wazuh-analysisd -t` before submitting.
+5. Test your rules before submitting: `tests/manager-test.sh` loads the whole ruleset on a throwaway Wazuh manager in Docker, or run `wazuh-analysisd -t` on a test manager of your own.
 6. Open a pull request with a clear description of the changes.
 
 ### Rule ID Ranges
@@ -926,6 +932,20 @@ IDs 130000 to 136799 are used by the Wazuh blog files, 100 per article; 136800 t
 Wazuh reads rule files in name order, and a rule can only name a parent that has already loaded. When an event matches a rule, Wazuh tries that rule's children with the level-0 children first, then the others from the highest level down; load order only decides between children of the same level. A new rule can therefore take events from an existing rule in any file if its level is higher, and from a rule in a later file if the levels are equal. A frequency rule (`if_matched_sid`) never fires over a level-0 rule, because Wazuh does not record an event whose final rule is level 0; give the counted rule level 1, which is still below the alert threshold. New parent decoders load after the stock decoders but can take lines from this repository's decoders whose file names sort later, so a prematch must be specific to its product. Before adding rules, test them against every existing rule that shares a parent, as described in [`SOCFORTRESS_SYNC.md`](SOCFORTRESS_SYNC.md#testing). In Wazuh's default regex syntax (OS_Regex) an unescaped `.` is a literal dot: use `\.+` or PCRE2 to mean any characters. Windows event channel fields under `win.eventdata` hold each backslash twice (`C:\\Windows\\System32`), while `win.system.message` holds it once; in PCRE2, separate path components with `\\+`, which matches either form. Inside analysisd fields have no `data.` prefix (that exists only in `alerts.json`), so write `win.eventdata.hashes`, not `data.win.eventdata.hashes`. To silence a stock rule for known-good activity, add a child rule rather than an `overwrite="yes"` copy: an overwrite keeps the stock parent but replaces all of the stock conditions. [`FAULT_FIXES.md`](FAULT_FIXES.md) records what each of these mistakes had broken. FIM rules that check a file's hash against a malware list belong in `100001-fim_malware_hash_checks.xml`, so they load before every path-based FIM rule. Decoder files from Wazuh's own directory and this repository are also loaded together in file-name order, so a decoder that must be tried before a stock one, or a child that needs a stock parent, takes a name that sorts in the right place (`00-` before everything, `0026-infoblox_decoders.xml` between the stock Apache and named decoders). Wazuh does not decode XML entities such as `&amp;` and `&lt;` in rule and decoder files; write `\x26` and `\x3c` in patterns instead. Rules cannot name a JSON key that shares a name with one of Wazuh's own fields, such as `status`, `action`, `user`, `srcip`, `url`, `protocol`, `id` or `data`, in any capitalisation; a collector that meets one adds a copy under another name. A correlation that counts events by group (`if_matched_group`) fires early on Windows events (in testing, a threshold of six fired on the fourth event and fifteen on the eighth), so correlations over Windows events count with `if_matched_sid`.
 
 When a file replaces an older one, delete the older file in the same commit and add its manager path to `retired.txt`, so `deploy.sh` removes it from the manager. Leaving superseded copies deployed is how the duplicates removed on 2026-11-30 built up.
+
+### Continuous integration
+
+Every push and pull request is checked by GitHub Actions (`.github/workflows/ci.yml`), and the same checks run locally with Docker and Python 3:
+
+```bash
+python3 tools/check-duplicates.py .      # duplicate rules, decoders and list keys; parents that load later
+python3 tools/lint-rules.py .            # rules that load but cannot fire, or that the manager rejects
+tests/manager-test.sh                    # the ruleset on a real Wazuh 4.14.11 manager
+```
+
+`tests/manager-test.sh` starts a throwaway manager, installs the ruleset with `tools/declare-lists.sh` and `deploy.sh` exactly as on the production master, and fails if the manager's configuration test reports a warning or drops a rule or list, if a rule ID is also used by Wazuh's own ruleset (the manager keeps the stock rule and drops ours without an error), if the manager does not restart, or if a record in `tests/zeek-samples.jsonl` no longer raises its rule. The samples are real records from the Zeek sensors' end-to-end test, one for each sensor rule that test exercises, sent through the manager's own logtest so that decoding, the dispatch on the log's location, the lists and the rule order are all exercised. A new rule that shadows an existing one, a changed parent or a broken pattern shows up as a sample raising a different rule.
+
+`tools/lint-rules.py` lists six older frequency rules as known findings (100039, 117777, 117778, 117783, 701010 and 701011): each counts a level-0 rule, which the engine never counts, so none can fire. They are recorded so that the check guards new rules now; remove an entry from `KNOWN` in the script when its rule is fixed.
 
 ## Licence
 
@@ -952,6 +972,8 @@ UK Cyber Defence's own rules, decoders, lists, scripts and documentation in this
 [license-url]: https://github.com/UK-Cyber-Defence/wazuh/blob/main/LICENSE
 [commit-shield]: https://img.shields.io/github/last-commit/UK-Cyber-Defence/wazuh
 [commit-url]: https://github.com/UK-Cyber-Defence/wazuh/commits/main
+[ci-shield]: https://img.shields.io/github/actions/workflow/status/UK-Cyber-Defence/wazuh/ci.yml?branch=main&label=CI
+[ci-url]: https://github.com/UK-Cyber-Defence/wazuh/actions/workflows/ci.yml
 [wazuh-shield]: https://img.shields.io/badge/Wazuh-4.14-3595F9
 [wazuh-url]: https://documentation.wazuh.com/4.14/
 [matrix-shield]: https://img.shields.io/badge/Community-%23community%3Acomms.cyber--defence.io-000000?logo=matrix&logoColor=white
