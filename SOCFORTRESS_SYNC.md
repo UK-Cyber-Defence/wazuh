@@ -83,11 +83,7 @@ Testing the imported rules exposed four faults in this ruleset that had stopped 
 
 ## Faults Found and Left for Review
 
-These are outside the scope of the sync and change alerting, so they are reported rather than changed.
-
-- **Rules under the wrong parent.** 942050, 942051 and 942052 (DLL and driver sideloading, level 16) are children of stock 61644, which is Sysmon Event 16 (configuration change), although their comments say Event 7 (image loaded). 995817 and 995819 (Chosen Brick DNS lookups) are also children of 61644, although they test `queryName` from Event 22. None of the five can fire on the events they were written for. The likely parents are 61609 (Event 7) and 61650 (Event 22).
-- **MITRE IDs missing from the Wazuh 4.14 database.** T1130 and T1086 (in the Sysmon and PowerShell files) and T1685 (in `900000-cyber_defence_rules.xml`) are not in the database, so analysisd logs a warning each time those rules fire.
-- **Empty fields in YARA descriptions.** 999901 prints `File ""` because `YARA_child` does not extract the scanned file, and 200103 (identical upstream) refers to `$(yara_rule)`, a field the SOCFortress decoder does not produce (it extracts `yara_info`).
+These were outside the scope of the sync and were reported rather than changed. All three were fixed on 2026-12-05 and are described in [`FAULT_FIXES.md`](FAULT_FIXES.md). One statement made here was wrong: 995817 and 995819 were correctly placed under 61644, because `rules/109100-win_sysmon_new_events.xml` redefines 61644 as Sysmon Event 22 (DNS), and they did fire. 942050 to 942052 were under the wrong parent and could not fire; they are now under 61609 (Event 7) and 61608 (Event 6).
 
 ## Testing
 

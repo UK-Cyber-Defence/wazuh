@@ -2176,7 +2176,7 @@
   <!-- Base rule: document file created in user profile directory (for frequency counting) -->
   <rule id="117796" level="3">
     <if_sid>61613</if_sid>
-    <field name="win.eventdata.targetFilename" type="pcre2">(?i)\\Users\\[^\\]+\\(?!AppData\\).*\.(docx?|xlsx?|pptx?|pdf|csv|txt|rtf|odt|ods|odp)$</field>
+    <field name="win.eventdata.targetFilename" type="pcre2">(?i)\\Users\\+[^\\]+\\+(?!AppData\\).*\.(docx?|xlsx?|pptx?|pdf|csv|txt|rtf|odt|ods|odp)$</field>
     <description>DLP: Document file created in user profile directory — $(win.eventdata.targetFilename).</description>
     <mitre>
       <id>T1074.001</id>
@@ -2202,7 +2202,7 @@
   <!-- Sysmon Event 11: archive file created in user profile directory (not temp) -->
   <rule id="117798" level="12">
     <if_sid>61613</if_sid>
-    <field name="win.eventdata.targetFilename" type="pcre2">(?i)\\Users\\[^\\]+\\(?!AppData\\Local\\Temp\\).*\.(zip|7z|rar|tar|gz|tgz|bz2|xz|cab)$</field>
+    <field name="win.eventdata.targetFilename" type="pcre2">(?i)\\Users\\+[^\\]+\\+(?!AppData\\+Local\\+Temp\\).*\.(zip|7z|rar|tar|gz|tgz|bz2|xz|cab)$</field>
     <description>DLP: Archive file created in user profile directory by $(win.eventdata.image) — possible compression of collected documents for exfiltration.</description>
     <mitre>
       <id>T1560.001</id>
@@ -2215,7 +2215,7 @@
   <!-- Sysmon Event 1: archive command targeting user profile folder -->
   <rule id="117799" level="12">
     <if_sid>61603</if_sid>
-    <field name="win.eventdata.commandLine" type="pcre2">(?i)(7z|zip|rar|tar|Compress-Archive|makecab)\s+.*\\Users\\[^\\]+\\[^\\]+</field>
+    <field name="win.eventdata.commandLine" type="pcre2">(?i)(7z|zip|rar|tar|Compress-Archive|makecab)\s+.*\\Users\\+[^\\]+\\+[^\\]+</field>
     <description>DLP: Archive command targeting user profile folder — possible compression of locally collected documents.</description>
     <mitre>
       <id>T1560.001</id>

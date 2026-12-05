@@ -4,7 +4,7 @@
     <if_sid>60009</if_sid>
     <field name="win.system.providerName">^PowerShell$</field>
     <mitre>
-      <id>T1086</id>
+      <id>T1059.001</id>
     </mitre>
     <options>no_full_log</options>
     <group>windows_powershell,</group>
@@ -15,7 +15,7 @@
     <field name="win.system.providerName">^Microsoft-Windows-PowerShell$</field>
     <field name="win.system.severityValue">^WARNING$</field>
     <mitre>
-      <id>T1086</id>
+      <id>T1059.001</id>
     </mitre>
     <options>no_full_log</options>
     <group>windows_powershell,</group>
@@ -25,7 +25,7 @@
     <if_sid>60011</if_sid>
     <field name="win.system.providerName">^Microsoft-Windows-PowerShell$</field>
     <mitre>
-      <id>T1086</id>
+      <id>T1059.001</id>
     </mitre>
     <options>no_full_log</options>
     <group>windows_powershell,</group>
@@ -35,7 +35,7 @@
     <if_sid>60012</if_sid>
     <field name="win.system.providerName">^Microsoft-Windows-PowerShell$</field>
     <mitre>
-      <id>T1086</id>
+      <id>T1059.001</id>
     </mitre>
     <options>no_full_log</options>
     <group>windows_powershell,</group>
@@ -45,7 +45,7 @@
       <if_matched_sid>101302</if_matched_sid>
       <description>Short-time multiple Windows Powershell error events</description>
       <mitre>
-        <id>T1086</id>
+        <id>T1059.001</id>
       </mitre>
       <options>no_full_log</options>
       <group>pci_dss_10.6.1,gpg13_4.12,gdpr_IV_35.7.d,hipaa_164.312.b,nist_800_53_AU.6,tsc_CC7.2,tsc_CC7.3,</group>
@@ -54,7 +54,7 @@
       <if_matched_sid>101303</if_matched_sid>
       <description>Short-time multiple Windows Powershell critical events</description>
       <mitre>
-        <id>T1086</id>
+        <id>T1059.001</id>
       </mitre>
       <options>no_full_log</options>
       <group>pci_dss_10.6.1,gpg13_4.12,gdpr_IV_35.7.d,hipaa_164.312.b,nist_800_53_AU.6,tsc_CC7.2,tsc_CC7.3,</group>
@@ -105,7 +105,7 @@
     <if_sid>101300</if_sid>
     <field name="win.system.eventID">^400$</field>
     <mitre>
-      <id>T1086</id>
+      <id>T1059.001</id>
     </mitre>
     <options>no_full_log</options>
     <group>windows_powershell,</group>
@@ -459,7 +459,7 @@
     <if_sid>91802</if_sid>
     <!-- Skips script blocks in the malicious-powershell list, so that they still reach 101306 and 101308 (level 12). -->
     <list field="win.eventdata.scriptBlockText" lookup="not_match_key">etc/lists/malicious-powershell</list>
-    <field name="win.eventdata.scriptBlockText" type="pcre2">(?i)Software\\Classes\\CLSID\\.*InProcServer32</field>
+    <field name="win.eventdata.scriptBlockText" type="pcre2">(?i)Software\\+Classes\\+CLSID\\.*InProcServer32</field>
     <options>no_full_log</options>
     <description>Powershell script: COM InProcServer32 hijacking detected</description>
     <mitre><id>T1546.015</id></mitre>
@@ -536,7 +536,7 @@
     <if_sid>91802</if_sid>
     <!-- Skips script blocks in the malicious-powershell list, so that they still reach 101306 and 101308 (level 12). -->
     <list field="win.eventdata.scriptBlockText" lookup="not_match_key">etc/lists/malicious-powershell</list>
-    <field name="win.eventdata.scriptBlockText" type="pcre2">(?i)WSMan:\\localhost\\Client\\TrustedHosts</field>
+    <field name="win.eventdata.scriptBlockText" type="pcre2">(?i)WSMan:\\+localhost\\+Client\\+TrustedHosts</field>
     <options>no_full_log</options>
     <description>Powershell script: TrustedHosts modification detected (DarkGate)</description>
     <mitre><id>T1021.006</id></mitre>
@@ -646,7 +646,7 @@
     <if_sid>91802</if_sid>
     <!-- Skips script blocks in the malicious-powershell list, so that they still reach 101306 and 101308 (level 12). -->
     <list field="win.eventdata.scriptBlockText" lookup="not_match_key">etc/lists/malicious-powershell</list>
-    <field name="win.eventdata.scriptBlockText" type="pcre2">(?i)rmdir.*Microsoft\\Windows Defender</field>
+    <field name="win.eventdata.scriptBlockText" type="pcre2">(?i)rmdir.*Microsoft\\+Windows Defender</field>
     <options>no_full_log</options>
     <description>Powershell script: Attempt to remove Windows Defender directory (WhisperGate)</description>
     <mitre><id>T1562.001</id></mitre>

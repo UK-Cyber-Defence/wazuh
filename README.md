@@ -380,6 +380,7 @@ Rule counts exclude `overwrite="yes"` rules, which redefine built-in Wazuh rules
 | `rules/101320-domain_stats_rules.xml` | 101320 | 101325 | 6 | 0 |
 | `rules/101335-opencti.xml` | 101335 | 101337 | 3 | 0 |
 | `rules/101340-maltrail.xml` | 101340 | 101344 | 5 | 0 |
+| `rules/101345-cef_generic.xml` | 101345 | 101347 | 3 | 0 |
 | `rules/101350-abuseipdb.xml` | 101350 | 101350 | 1 | 0 |
 | `rules/101355-beelzebub.xml` | 101355 | 101355 | 1 | 0 |
 | `rules/101360-Synology.xml` | 101360 | 101366 | 7 | 0 |
@@ -529,12 +530,12 @@ Rule counts exclude `overwrite="yes"` rules, which redefine built-in Wazuh rules
 | `rules/800000-malware.xml` | 800001 | 800210 | 38 | 0 |
 | `rules/800114-socfortress_added.xml` | 800114 | 800115 | 2 | 0 |
 | `rules/800750-pulse_agent_rules.xml` | 800750 | 800760 | 11 | 0 |
-| `rules/900000-cyber_defence_rules.xml` | 96600 | 999956 | 445 | 8 |
+| `rules/900000-cyber_defence_rules.xml` | 96600 | 999956 | 454 | 2 |
 | `rules/999000-hive_indicators.xml` | 999000 | 999070 | 31 | 0 |
 | `rules/local_rules.xml` | 100200 | 100417 | 32 | 0 |
 | `rules/sysmon_sensor_health_rules.xml` | 200600 | 200666 | 25 | 0 |
 
-**Totals:** 170 rule files, 4329 rules, 11 overrides of built-in rules.
+**Totals:** 171 rule files, 4341 rules, 5 overrides of built-in rules.
 
 ### Decoder Files
 
@@ -563,7 +564,6 @@ Rule counts exclude `overwrite="yes"` rules, which redefine built-in Wazuh rules
 - `decoders/langflow_cve_2026_33017_decoders.xml`
 - `decoders/local_decoder.xml`
 - `decoders/lynx_ransomware_decoders.xml`
-- `decoders/maltrail_decoders.xml`
 - `decoders/mariadb_server_decoders.xml`
 - `decoders/meraki_decoders.xml`
 - `decoders/mikrotik_decoders.xml`
@@ -644,6 +644,7 @@ Seed lists, installed only when missing (see [Deployment](#deployment)):
 | `COMMUNITY_RULES.md` | GitHub search of 2026-12-04: community rules imported, corrected and rejected, and how they were tested |
 | `licenses/` | Licences of the community and third-party sources imported into this ruleset |
 | `RULE_ID_COLLISIONS.md` | Result of the last duplicate check and the record of the 2026-11-30 clean-up |
+| `FAULT_FIXES.md` | Faults fixed on 2026-12-05 that had stopped rules firing, the alerting changes to expect, and how they were tested |
 
 ## Contributing
 
@@ -668,7 +669,7 @@ python3 tools/check-duplicates.py . ../wazuh-private
 
 IDs 130000 to 136799 are used by the Wazuh blog files, 100 per article; 136800 to 149999 are free for future blog articles. IDs 210000 to 219999 are reserved for the SOCFortress Agentic AI Attacks files and 220000 to 229999 for community imports, 100 per technology (221400 onwards are free), 200600 to 200699 for Sysmon sensor health, and 101400 to 101458 hold the renumbered SOCFortress PowerShell script-block rules.
 
-Wazuh reads rule files in name order, and a rule can only name a parent that has already loaded. When an event matches a rule, Wazuh tries that rule's children with the level-0 children first, then the others from the highest level down; load order only decides between children of the same level. A new rule can therefore take events from an existing rule in any file if its level is higher, and from a rule in a later file if the levels are equal. New parent decoders load after the stock decoders but can take lines from this repository's decoders whose file names sort later, so a prematch must be specific to its product. Before adding rules, test them against every existing rule that shares a parent, as described in [`SOCFORTRESS_SYNC.md`](SOCFORTRESS_SYNC.md#testing). In Wazuh's default regex syntax (OS_Regex) an unescaped `.` is a literal dot: use `\.+` or PCRE2 to mean any characters. FIM rules that check a file's hash against a malware list belong in `100001-fim_malware_hash_checks.xml`, so they load before every path-based FIM rule.
+Wazuh reads rule files in name order, and a rule can only name a parent that has already loaded. When an event matches a rule, Wazuh tries that rule's children with the level-0 children first, then the others from the highest level down; load order only decides between children of the same level. A new rule can therefore take events from an existing rule in any file if its level is higher, and from a rule in a later file if the levels are equal. New parent decoders load after the stock decoders but can take lines from this repository's decoders whose file names sort later, so a prematch must be specific to its product. Before adding rules, test them against every existing rule that shares a parent, as described in [`SOCFORTRESS_SYNC.md`](SOCFORTRESS_SYNC.md#testing). In Wazuh's default regex syntax (OS_Regex) an unescaped `.` is a literal dot: use `\.+` or PCRE2 to mean any characters. Windows event channel fields under `win.eventdata` hold each backslash twice (`C:\\Windows\\System32`), while `win.system.message` holds it once; in PCRE2, separate path components with `\\+`, which matches either form. Inside analysisd fields have no `data.` prefix (that exists only in `alerts.json`), so write `win.eventdata.hashes`, not `data.win.eventdata.hashes`. To silence a stock rule for known-good activity, add a child rule rather than an `overwrite="yes"` copy: an overwrite keeps the stock parent but replaces all of the stock conditions. [`FAULT_FIXES.md`](FAULT_FIXES.md) records what each of these mistakes had broken. FIM rules that check a file's hash against a malware list belong in `100001-fim_malware_hash_checks.xml`, so they load before every path-based FIM rule.
 
 When a file replaces an older one, delete the older file in the same commit and add its manager path to `retired.txt`, so `deploy.sh` removes it from the manager. Leaving superseded copies deployed is how the duplicates removed on 2026-11-30 built up.
 
@@ -678,6 +679,7 @@ UK Cyber Defence's own rules, decoders, lists, scripts and documentation in this
 
 - **Third-party rules.** The rules imported from [socfortress/Wazuh-Rules](https://github.com/socfortress/Wazuh-Rules) are used under the MIT licence stated in that project's README, and the Agentic AI Attacks rules derive from [ThreatDefence agentic-attack-detections](https://github.com/ThreatDefence/agentic-attack-detections), also MIT licensed. The community rules listed in [`COMMUNITY_RULES.md`](COMMUNITY_RULES.md) are used under the MIT or BSD-3-Clause licences of their source repositories; the copyright notice and licence of each are in `licenses/`, and each imported file names its source in its header.
 - **Changes to the stock Wazuh ruleset.** The rules marked `overwrite="yes"` (in `rules/109100-win_sysmon_new_events.xml` and `rules/900000-cyber_defence_rules.xml`) and the template header of `decoders/local_decoder.xml` modify parts of the Wazuh ruleset, copyright Wazuh, Inc. They remain under Wazuh's licence, the [GNU General Public License version 2](https://github.com/wazuh/wazuh/blob/main/LICENSE).
+- **CEF and Maltrail.** `decoders/CEF_decoders.xml` and `rules/101340-maltrail.xml` derive from the Maltrail integration published by Wazuh, Inc. and keep its GPLv2 header and credit. They remain under the GNU General Public License version 2.
 - **Wazuh blog rules.** The rules adapted from articles on the [Wazuh engineering blog](https://wazuh.com/blog/category/engineering/) (see [`WAZUH_BLOG_COVERAGE.md`](WAZUH_BLOG_COVERAGE.md)) are Wazuh, Inc.'s work, used here with credit to the article each one comes from.
 
 ## Author

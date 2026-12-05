@@ -283,7 +283,7 @@
 		<field name="win.eventdata.ruleName">^technique_id=T1086,technique_name=PowerShell$</field>
 		<description>PowerShell</description>
 		<mitre>
-			<id>T1086</id>
+			<id>T1059.001</id>
 		</mitre>
 		<options>no_full_log</options>
 		<group>sysmon_event1,windows_sysmon_event1,</group>
@@ -573,7 +573,7 @@
 		<field name="win.eventdata.ruleName">^technique_id=1086,technique_name=Powershell$</field>
 		<description>Powershell</description>
 		<mitre>
-			<id>T1086</id>
+			<id>T1059.001</id>
 		</mitre>
 		<options>no_full_log</options>
 		<group>sysmon_event1,windows_sysmon_event1,</group>
@@ -1369,7 +1369,7 @@
 		<field name="win.eventdata.ruleName">^technique_id=T1086,technique_name=PowerShell$</field>
 		<description>PowerShell</description>
 		<mitre>
-			<id>T1086</id>
+			<id>T1059.001</id>
 		</mitre>
 		<options>no_full_log</options>
 		<group>sysmon_event1,</group>
@@ -1699,7 +1699,7 @@
 		<field name="win.eventdata.ruleName">^technique_id=1086,technique_name=Powershell$</field>
 		<description>Powershell</description>
 		<mitre>
-			<id>T1086</id>
+			<id>T1059.001</id>
 		</mitre>
 		<options>no_full_log</options>
 		<group>sysmon_event1,</group>

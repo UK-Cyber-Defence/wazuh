@@ -1,14 +1,17 @@
 <!--
   -  Maltrail rules
-  -  ID range: 64520 - 64530
+  -  ID range: 101340 - 101344 (renumbered from 64520 - 64530)
   -  Created by Michael Muenz
   -  Copyright (C) 2015-2022, Wazuh Inc.
   -  This program is a free software; you can redistribute it and/or modify it under the terms of GPLv2.
 -->
 
 <group name="Maltrail,connection_attempt,">
+    <!-- 2026-12-05: limited to Maltrail's own CEF events. It used to match every CEF event at level 0, which silenced
+         other vendors' CEF; those now go to 101345-cef_generic.xml. -->
     <rule id="101340" level="0">
         <decoded_as>CEF</decoded_as>
+        <field name="application">^Maltrail$</field>
         <description>Maltrail messages grouped.</description>
     </rule>
 

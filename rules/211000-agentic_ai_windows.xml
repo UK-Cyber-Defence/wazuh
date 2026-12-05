@@ -3080,7 +3080,7 @@
 
   <!-- general/sigma/process_creation/proc_creation_win_svchost_unusual_location.yml | Sigma eae4b702-9723-5393-8d23-37295c6d40ea | high | Sysmon Event 1 -->
   <rule id="211230" level="12">
-    <if_sid>61603, 92025, 92028, 92042, 92069, 100100</if_sid>
+    <if_sid>61603, 92025, 92028, 92042, 92069, 100100, 61618, 61619</if_sid> <!-- 61618/61619: stock svchost rules take svchost.exe events first -->
     <field name="win.eventdata.image" type="osmatch">\\svchost.exe$</field>
     <field name="win.eventdata.image" type="osmatch" negate="yes">^C:\\Windows\\System32\\|^C:\\Windows\\SysWOW64\\|^C:\\Windows\\WinSxS\\</field>
     <description>Agentic attack step (general intrusion): Svchost Running Outside the Windows System Folder - $(win.eventdata.image)</description>
@@ -3094,7 +3094,7 @@
 
   <!-- general/sigma/process_creation/proc_creation_win_system_binary_masquerade.yml (part 1 of 2) | Sigma d7ffbe3f-7838-53ca-89cc-d441a1088634 | high | Sysmon Event 1 -->
   <rule id="211231" level="12">
-    <if_sid>61603, 92025, 92028, 92042, 92069, 100100</if_sid>
+    <if_sid>61603, 92025, 92028, 92042, 92069, 100100, 61638, 61639</if_sid> <!-- 61638/61639: stock dllhost rules take dllhost.exe events first -->
     <field name="win.eventdata.image" type="osmatch">\\smss.exe$|\\winlogon.exe$|\\dllhost.exe$|\\sihost.exe$</field>
     <field name="win.eventdata.image" type="osmatch" negate="yes">^C:\\Windows\\System32\\|^C:\\Windows\\SysWOW64\\</field>
     <description>Agentic attack step (general intrusion): Windows System Binary Name Running From the Wrong Folder - $(win.eventdata.image)</description>
