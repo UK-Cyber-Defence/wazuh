@@ -1,0 +1,60 @@
+<!--
+  UK Cyber Defence, 2026-12-05 (UTC): SpamAssassin spamd, decoded by decoders/spamassassin_decoders.xml. ID range
+  235000-235099.
+
+  Spam itself is routine and kept below the alert level. The rules look for phishing and abuse-list hits, refused
+  connections to spamd from hosts it does not allow, and spamd stopping. Result lines are claimed by the stock
+  rule 3501, so the two result rules hang from 3501 and check the decoder; everything else hangs from 235000.
+-->
+<group name="spamassassin,mail,">
+
+  <rule id="235000" level="0">
+    <decoded_as>spamassassin</decoded_as>
+    <description>SpamAssassin log grouped.</description>
+  </rule>
+
+  <rule id="235010" level="6">
+    <if_sid>3501</if_sid>
+    <decoded_as>spamassassin</decoded_as>
+    <field name="spamassassin.tests" type="pcre2">\b(?:URIBL_PH_SURBL|PHISH\w*|URIBL_ABUSE_SURBL|URIBL_MW_SURBL|KAM_PHISH\w*|MALWARE\w*|URI_PHISH)\b</field>
+    <description>SpamAssassin: phishing or malware link in mail for $(spamassassin.user), score $(spamassassin.score) ($(spamassassin.tests)).</description>
+    <mitre>
+      <id>T1566.002</id>
+    </mitre>
+  </rule>
+
+  <rule id="235011" level="6">
+    <if_sid>235000</if_sid>
+    <field name="spamassassin.event" type="pcre2">(?i)^unauthori[sz]ed connection$</field>
+    <description>SpamAssassin: spamd refused a connection from $(srcip), which is not in its allowed addresses.</description>
+    <mitre>
+      <id>T1046</id>
+    </mitre>
+  </rule>
+
+  <rule id="235012" level="10" frequency="10" timeframe="300">
+    <if_matched_sid>235011</if_matched_sid>
+    <same_source_ip />
+    <description>SpamAssassin: ten or more refused spamd connections from $(srcip) within five minutes.</description>
+    <mitre>
+      <id>T1046</id>
+    </mitre>
+  </rule>
+
+  <rule id="235013" level="6">
+    <if_sid>235000</if_sid>
+    <field name="spamassassin.event" type="pcre2">(?i)^server killed by|^still running as root$</field>
+    <description>SpamAssassin: spamd $(spamassassin.event).</description>
+    <mitre>
+      <id>T1562.001</id>
+    </mitre>
+  </rule>
+
+  <rule id="235014" level="2">
+    <if_sid>3501</if_sid>
+    <decoded_as>spamassassin</decoded_as>
+    <field name="spamassassin.spam">\.+</field>
+    <description>SpamAssassin: result $(spamassassin.spam), score $(spamassassin.score)/$(spamassassin.required) for $(spamassassin.user).</description>
+  </rule>
+
+</group>

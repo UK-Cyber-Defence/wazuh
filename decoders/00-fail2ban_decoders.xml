@@ -1,0 +1,64 @@
+<!--
+  UK Cyber Defence, 2026-12-05 (UTC): Fail2ban log. Rules: rules/235200-fail2ban.xml.
+
+    2026-12-05 10:00:00,123 fail2ban.actions        [1234]: NOTICE  [sshd] Ban 203.0.113.5
+    2026-12-05 10:00:00,123 fail2ban.jail           [1234]: INFO    Jail 'sshd' stopped
+
+  Two parents: "fail2ban" for lines read from /var/log/fail2ban.log, and "fail2ban-syslog" for lines through syslog
+  or journald under the program name fail2ban-server or fail2ban.
+
+  For the log file, Wazuh's pre-decoder takes the timestamp and then the component name ("fail2ban.actions") as if
+  it were a host name, so the text left for the decoder starts with the padded "[pid]: LEVEL". The file parent
+  therefore matches that shape, and fail2ban.component is only filled for the syslog form. The file name starts
+  with 00- so it loads before the stock decoders that would otherwise take a line starting with a date.
+-->
+<decoder name="fail2ban">
+  <prematch type="pcre2">^(?:fail2ban\.\w+)?\s+\[\d+\]: (?:NOTICE|INFO|WARNING|ERROR|CRITICAL|DEBUG)\s</prematch>
+</decoder>
+
+<decoder name="fail2ban-fields">
+  <parent>fail2ban</parent>
+  <regex type="pcre2">\bfail2ban\.(\w+)\s+\[\d+\]:</regex>
+  <order>fail2ban.component</order>
+</decoder>
+<decoder name="fail2ban-fields">
+  <parent>fail2ban</parent>
+  <regex type="pcre2">\[\d+\]: (NOTICE|INFO|WARNING|ERROR|CRITICAL|DEBUG)\s+(?:\[([^\]]+)\] )?(.*?)\s*$</regex>
+  <order>fail2ban.level, fail2ban.jail, fail2ban.message</order>
+</decoder>
+<decoder name="fail2ban-fields">
+  <parent>fail2ban</parent>
+  <regex type="pcre2">\]: \w+\s+\[[^\]]+\] ((?:Restore )?(?:Ban|Unban)|Found|Ignore|Increase Ban) ([0-9A-Fa-f.:]+)</regex>
+  <order>fail2ban.event, srcip</order>
+</decoder>
+<decoder name="fail2ban-fields">
+  <parent>fail2ban</parent>
+  <regex type="pcre2">\bJail '([^']+)' (stopped|started|uses \w+)</regex>
+  <order>fail2ban.jail, fail2ban.event</order>
+</decoder>
+
+<decoder name="fail2ban-syslog">
+  <program_name type="pcre2">^fail2ban(?:-server)?$</program_name>
+  <prematch type="pcre2">\bfail2ban\.\w+\s+\[\d+\]: (?:NOTICE|INFO|WARNING|ERROR|CRITICAL|DEBUG)\s</prematch>
+</decoder>
+
+<decoder name="fail2ban-syslog-fields">
+  <parent>fail2ban-syslog</parent>
+  <regex type="pcre2">\bfail2ban\.(\w+)\s+\[\d+\]:</regex>
+  <order>fail2ban.component</order>
+</decoder>
+<decoder name="fail2ban-syslog-fields">
+  <parent>fail2ban-syslog</parent>
+  <regex type="pcre2">\[\d+\]: (NOTICE|INFO|WARNING|ERROR|CRITICAL|DEBUG)\s+(?:\[([^\]]+)\] )?(.*?)\s*$</regex>
+  <order>fail2ban.level, fail2ban.jail, fail2ban.message</order>
+</decoder>
+<decoder name="fail2ban-syslog-fields">
+  <parent>fail2ban-syslog</parent>
+  <regex type="pcre2">\]: \w+\s+\[[^\]]+\] ((?:Restore )?(?:Ban|Unban)|Found|Ignore|Increase Ban) ([0-9A-Fa-f.:]+)</regex>
+  <order>fail2ban.event, srcip</order>
+</decoder>
+<decoder name="fail2ban-syslog-fields">
+  <parent>fail2ban-syslog</parent>
+  <regex type="pcre2">\bJail '([^']+)' (stopped|started|uses \w+)</regex>
+  <order>fail2ban.jail, fail2ban.event</order>
+</decoder>

@@ -1,0 +1,84 @@
+<!--
+  UK Cyber Defence, 2026-12-05 (UTC): CrowdSec alerts. ID range 235100-235199.
+
+  CrowdSec writes each alert as one JSON object per line through its file notification plugin (configuration in
+  CLIENT_APPLICATIONS.md), decoded by Wazuh's JSON decoder. Keys used: scenario (such as crowdsecurity/ssh-bf or
+  crowdsecurity/http-probing), source.ip and source.value, source.cn, machine_id, events_count, simulated and
+  message. Scenario names come from the CrowdSec Hub; the rules group them by what they detect.
+-->
+<group name="crowdsec,ips,">
+
+  <rule id="235100" level="0">
+    <decoded_as>json</decoded_as>
+    <field name="scenario">\.+</field>
+    <field name="machine_id">\.+</field>
+    <field name="source.scope">\.+</field>
+    <description>CrowdSec alerts grouped.</description>
+  </rule>
+
+  <rule id="235110" level="3">
+    <if_sid>235100</if_sid>
+    <field name="simulated">^true$</field>
+    <description>CrowdSec (simulation mode): $(scenario) by $(source.value) on $(machine_id).</description>
+  </rule>
+
+  <rule id="235111" level="10">
+    <if_sid>235100</if_sid>
+    <field name="simulated" negate="yes">^true$</field>
+    <field name="scenario" type="pcre2">(?i)cve|exploit|log4j|backdoor|webshell|spring4shell|-rce|rce-|vpatch|fortinet|citrix|ivanti|confluence|exchange|moveit|apache_cve</field>
+    <description>CrowdSec: exploitation attempt $(scenario) by $(source.value) ($(source.cn)) on $(machine_id), $(events_count) events.</description>
+    <mitre>
+      <id>T1190</id>
+    </mitre>
+    <group>crowdsec_alert,</group>
+  </rule>
+
+  <rule id="235112" level="8">
+    <if_sid>235100</if_sid>
+    <field name="simulated" negate="yes">^true$</field>
+    <field name="scenario" type="pcre2">(?i)sqli|xss|path-traversal|traversal|lfi|rfi|sensitive-files|backdoors|admin-interface|wordpress-scan|bad-user-agent</field>
+    <description>CrowdSec: web attack $(scenario) by $(source.value) ($(source.cn)) on $(machine_id), $(events_count) events.</description>
+    <mitre>
+      <id>T1190</id>
+    </mitre>
+    <group>crowdsec_alert,</group>
+  </rule>
+
+  <rule id="235113" level="6">
+    <if_sid>235100</if_sid>
+    <field name="simulated" negate="yes">^true$</field>
+    <field name="scenario" type="pcre2">(?i)-bf\b|-bf_|bruteforce|brute-force|slow-bf|-auth|password-spray|user-enum</field>
+    <description>CrowdSec: brute force $(scenario) by $(source.value) ($(source.cn)) on $(machine_id), $(events_count) events.</description>
+    <mitre>
+      <id>T1110</id>
+    </mitre>
+    <group>crowdsec_alert,</group>
+  </rule>
+
+  <rule id="235114" level="5">
+    <if_sid>235100</if_sid>
+    <field name="simulated" negate="yes">^true$</field>
+    <field name="scenario" type="pcre2">(?i)probing|scan|crawl|portscan|enum</field>
+    <description>CrowdSec: scanning $(scenario) by $(source.value) ($(source.cn)) on $(machine_id).</description>
+    <mitre>
+      <id>T1595</id>
+    </mitre>
+  </rule>
+
+  <rule id="235115" level="10" frequency="3" timeframe="900">
+    <if_matched_sid>235113</if_matched_sid>
+    <same_field>source.value</same_field>
+    <different_field>machine_id</different_field>
+    <description>CrowdSec: $(source.value) triggered brute-force scenarios on three or more machines within fifteen minutes.</description>
+    <mitre>
+      <id>T1110</id>
+    </mitre>
+  </rule>
+
+  <rule id="235119" level="4">
+    <if_sid>235100</if_sid>
+    <field name="simulated" negate="yes">^true$</field>
+    <description>CrowdSec: $(scenario) by $(source.value) ($(source.cn)) on $(machine_id).</description>
+  </rule>
+
+</group>

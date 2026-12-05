@@ -1,0 +1,82 @@
+<!--
+  UK Cyber Defence, 2026-12-05 (UTC): Fail2ban, decoded by decoders/00-fail2ban_decoders.xml. ID range 235200-235299.
+
+  A ban means an address has already been blocked, so a single ban is kept at a low level. The rules raise repeat
+  offenders, waves of bans across jails, and Fail2ban or a jail stopping, which leaves the service unprotected.
+-->
+<group name="fail2ban,ips,">
+
+  <rule id="235200" level="0">
+    <decoded_as>fail2ban</decoded_as>
+    <description>Fail2ban log grouped.</description>
+  </rule>
+
+  <rule id="235201" level="0">
+    <decoded_as>fail2ban-syslog</decoded_as>
+    <description>Fail2ban log (syslog) grouped.</description>
+  </rule>
+
+  <rule id="235210" level="4">
+    <if_sid>235200, 235201</if_sid>
+    <field name="fail2ban.event">^Ban$</field>
+    <description>Fail2ban banned $(srcip) in jail $(fail2ban.jail).</description>
+    <mitre>
+      <id>T1110</id>
+    </mitre>
+  </rule>
+
+  <rule id="235211" level="10" frequency="3" timeframe="3600">
+    <if_matched_sid>235210</if_matched_sid>
+    <same_source_ip />
+    <description>Fail2ban banned $(srcip) three or more times within an hour (repeat offender).</description>
+    <mitre>
+      <id>T1110</id>
+    </mitre>
+  </rule>
+
+  <rule id="235212" level="10" frequency="30" timeframe="600">
+    <if_matched_sid>235210</if_matched_sid>
+    <description>Fail2ban banned thirty or more addresses within ten minutes (attack wave).</description>
+    <mitre>
+      <id>T1110</id>
+    </mitre>
+  </rule>
+
+  <rule id="235213" level="8">
+    <if_sid>235200, 235201</if_sid>
+    <field name="fail2ban.event">^stopped$</field>
+    <description>Fail2ban: jail $(fail2ban.jail) stopped; the service it protected is no longer covered.</description>
+    <mitre>
+      <id>T1562.001</id>
+    </mitre>
+  </rule>
+
+  <rule id="235214" level="8">
+    <if_sid>235200, 235201</if_sid>
+    <field name="fail2ban.message" type="pcre2">(?i)^(?:shutdown in progress|exiting fail2ban|stopping all jails)</field>
+    <description>Fail2ban is shutting down: $(fail2ban.message)</description>
+    <mitre>
+      <id>T1562.001</id>
+    </mitre>
+  </rule>
+
+  <rule id="235215" level="5">
+    <if_sid>235200, 235201</if_sid>
+    <field name="fail2ban.level" type="pcre2">^(?:ERROR|CRITICAL)$</field>
+    <description>Fail2ban $(fail2ban.level): $(fail2ban.message)</description>
+  </rule>
+
+  <!-- Unbans, restored bans, "Found" matches and other routine lines: kept out of the alerts index. -->
+  <rule id="235216" level="0">
+    <if_sid>235200, 235201</if_sid>
+    <field name="fail2ban.event" type="pcre2">^(?:Unban|Restore Ban|Restore Unban|Found|Ignore|Increase Ban)$</field>
+    <description>Fail2ban routine event.</description>
+  </rule>
+
+  <rule id="235219" level="3">
+    <if_sid>235200, 235201</if_sid>
+    <field name="fail2ban.level" type="pcre2">^(?:NOTICE|WARNING)$</field>
+    <description>Fail2ban: $(fail2ban.message)</description>
+  </rule>
+
+</group>

@@ -1,0 +1,112 @@
+<!--
+  UK Cyber Defence, 2026-12-05 (UTC): Caddy access log. ID range 234700-234799.
+
+  Caddy writes its access log as JSON by default (one object per line, logger "http.log.access..."), decoded by
+  Wazuh's JSON decoder. Keys used: request.client_ip (the address after trusted-proxy handling; Caddy 2.7 and
+  later), request.host, request.method, request.uri, request.headers.User-Agent and status. Wazuh will not let a rule name a field called "status", and the JSON
+  decoder does not fill its own status field from this key, so the rules match the status code in the raw line with a
+  regex on "status":NNN instead.
+
+  The attack pattern rule looks for SQL injection, path traversal, Log4Shell, script injection, command injection
+  and requests for well-known sensitive files (.env, .git, wp-config.php and so on) in the request path. A match with
+  a 2xx response may mean the attack worked and is raised higher than one the server refused.
+-->
+<group name="caddy,web,accesslog,">
+
+  <rule id="234700" level="0">
+    <decoded_as>json</decoded_as>
+    <field name="logger">^http\.log\.access</field>
+    <regex type="pcre2">"status":\d{3}\b</regex>
+    <description>Caddy access log grouped.</description>
+  </rule>
+
+  <rule id="234710" level="10">
+    <if_sid>234700</if_sid>
+    <field name="request.uri" type="pcre2">(?i)union(?:\s|%20|\+|/\*\*/)+(?:all(?:\s|%20|\+)+)?select|(?:'|%27)(?:\s|%20|\+)*or(?:\s|%20|\+)+(?:'|%27)?\d+(?:'|%27)?(?:\s|%20|\+)*(?:=|%3d)|\b(?:sleep|benchmark|pg_sleep)(?:\(|%28)|information_schema|(?:\.\.|%2e%2e|%252e%252e)(?:/|%2f|\\|%5c)|/etc/(?:passwd|shadow)|\$\{jndi:|%24%7bjndi|\$\{(?:\$\{|lower:|env:)|(?:\x3c|%3c)script|javascript:|on(?:error|load)(?:=|%3d)|(?:;|%3b|\||%7c)(?:\s|%20)*(?:cat|wget|curl|id|uname|bash|sh)(?:\s|%20|$)|\$\((?:\w|%)|%24%28|/\.env(?:$|\?|\.)|/\.git/|/wp-config\.php|/\.aws/|/id_rsa|/server-status|/actuator/(?:env|heapdump)|/vendor/phpunit/|/cgi-bin/.*(?:\.\.|%2e)|/boaform/|/HNAP1|/shell\?|/\.well-known/.*\.php</field>
+    <regex type="pcre2">"status":2\d\d\b</regex>
+    <description>Caddy: attack pattern from $(request.client_ip) answered with a 2xx status: $(request.host) $(request.uri)</description>
+    <mitre>
+      <id>T1190</id>
+    </mitre>
+    <group>attack,web_attack,</group>
+  </rule>
+
+  <rule id="234711" level="6">
+    <if_sid>234700</if_sid>
+    <field name="request.uri" type="pcre2">(?i)union(?:\s|%20|\+|/\*\*/)+(?:all(?:\s|%20|\+)+)?select|(?:'|%27)(?:\s|%20|\+)*or(?:\s|%20|\+)+(?:'|%27)?\d+(?:'|%27)?(?:\s|%20|\+)*(?:=|%3d)|\b(?:sleep|benchmark|pg_sleep)(?:\(|%28)|information_schema|(?:\.\.|%2e%2e|%252e%252e)(?:/|%2f|\\|%5c)|/etc/(?:passwd|shadow)|\$\{jndi:|%24%7bjndi|\$\{(?:\$\{|lower:|env:)|(?:\x3c|%3c)script|javascript:|on(?:error|load)(?:=|%3d)|(?:;|%3b|\||%7c)(?:\s|%20)*(?:cat|wget|curl|id|uname|bash|sh)(?:\s|%20|$)|\$\((?:\w|%)|%24%28|/\.env(?:$|\?|\.)|/\.git/|/wp-config\.php|/\.aws/|/id_rsa|/server-status|/actuator/(?:env|heapdump)|/vendor/phpunit/|/cgi-bin/.*(?:\.\.|%2e)|/boaform/|/HNAP1|/shell\?|/\.well-known/.*\.php</field>
+    <description>Caddy: attack pattern from $(request.client_ip), not answered with a 2xx status: $(request.host) $(request.uri)</description>
+    <mitre>
+      <id>T1190</id>
+    </mitre>
+    <group>attack,web_attack,</group>
+  </rule>
+
+  <rule id="234712" level="10" frequency="10" timeframe="120">
+    <if_matched_sid>234711</if_matched_sid>
+    <same_field>request.client_ip</same_field>
+    <description>Caddy: ten or more attack requests from $(request.client_ip) within two minutes.</description>
+    <mitre>
+      <id>T1190</id>
+    </mitre>
+  </rule>
+
+  <rule id="234713" level="6">
+    <if_sid>234700</if_sid>
+    <field name="request.headers.User-Agent" type="pcre2">(?i)sqlmap|nikto|nuclei|masscan|zgrab|gobuster|dirbuster|feroxbuster|ffuf|wpscan|nmap|acunetix|netsparker|qualys|openvas|wfuzz|httpx|python-requests/[\d.]+$|go-http-client|libwww-perl|curl/[\d.]+$</field>
+    <description>Caddy: request from a scanning tool at $(request.client_ip): $(request.headers.User-Agent)</description>
+    <mitre>
+      <id>T1595.002</id>
+    </mitre>
+  </rule>
+
+  <rule id="234720" level="4">
+    <if_sid>234700</if_sid>
+    <regex type="pcre2">"status":401\b</regex>
+    <description>Caddy: authentication refused for $(request.client_ip) at $(request.host) $(request.uri).</description>
+    <mitre>
+      <id>T1110</id>
+    </mitre>
+    <group>authentication_failed,</group>
+  </rule>
+
+  <rule id="234721" level="10" frequency="10" timeframe="120">
+    <if_matched_sid>234720</if_matched_sid>
+    <same_field>request.client_ip</same_field>
+    <description>Caddy: ten or more refused authentications from $(request.client_ip) within two minutes.</description>
+    <mitre>
+      <id>T1110</id>
+    </mitre>
+    <group>authentication_failures,</group>
+  </rule>
+
+  <rule id="234722" level="1">
+    <if_sid>234700</if_sid>
+    <regex type="pcre2">"status":404\b</regex>
+    <description>Caddy: not found for $(request.client_ip): $(request.uri)</description>
+  </rule>
+
+  <rule id="234723" level="10" frequency="40" timeframe="120">
+    <if_matched_sid>234722</if_matched_sid>
+    <same_field>request.client_ip</same_field>
+    <description>Caddy: forty or more not-found responses to $(request.client_ip) within two minutes (content discovery or scanning).</description>
+    <mitre>
+      <id>T1595.003</id>
+    </mitre>
+  </rule>
+
+  <rule id="234724" level="1">
+    <if_sid>234700</if_sid>
+    <regex type="pcre2">"status":5\d\d\b</regex>
+    <description>Caddy: server error (5xx) for $(request.host) $(request.uri)</description>
+  </rule>
+
+  <rule id="234725" level="8" frequency="30" timeframe="120">
+    <if_matched_sid>234724</if_matched_sid>
+    <same_field>request.host</same_field>
+    <description>Caddy: thirty or more server errors for $(request.host) within two minutes.</description>
+    <mitre>
+      <id>T1499</id>
+    </mitre>
+  </rule>
+
+</group>
