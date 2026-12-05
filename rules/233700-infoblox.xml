@@ -1,0 +1,193 @@
+<!--
+  UK Cyber Defence, 2026-12-05 (UTC): Infoblox NIOS audit log, response policy zone (RPZ) hits and Threat Protection
+  (Advanced DNS Protection) events, decoded by decoders/0026-infoblox_decoders.xml. ID range 233700-233799.
+
+  Audit actions are NIOS's own: Login_Allowed, Login_Denied, Logout, Created, Modified, Deleted and Called (API
+  calls), followed by the object type and name. DNS query and DHCP lease logs are left to Wazuh's stock named and
+  dhcpd decoders and are not alerted here.
+-->
+<group name="infoblox,dns,">
+
+  <rule id="233700" level="0">
+    <if_sid>30100</if_sid>
+    <field name="infoblox.action">\.+</field>
+    <description>Infoblox NIOS audit log grouped.</description>
+  </rule>
+
+  <rule id="233701" level="0">
+    <decoded_as>infoblox-relayed</decoded_as>
+    <field name="infoblox.action">\.+</field>
+    <description>Infoblox NIOS audit log (relayed) grouped.</description>
+  </rule>
+
+  <rule id="233702" level="0">
+    <decoded_as>infoblox-rpz</decoded_as>
+    <description>Infoblox RPZ hits grouped.</description>
+  </rule>
+
+  <rule id="233703" level="0">
+    <decoded_as>infoblox-relayed</decoded_as>
+    <field name="infoblox.rpz_action">\.+</field>
+    <description>Infoblox RPZ hits (relayed) grouped.</description>
+  </rule>
+
+  <rule id="233704" level="0">
+    <decoded_as>infoblox-threat-protect</decoded_as>
+    <description>Infoblox Threat Protection events grouped.</description>
+  </rule>
+
+  <rule id="233705" level="0">
+    <decoded_as>infoblox-relayed</decoded_as>
+    <field name="infoblox.rule_id">\.+</field>
+    <description>Infoblox Threat Protection events (relayed) grouped.</description>
+  </rule>
+
+  <!-- =========================================================== Audit log -->
+  <rule id="233710" level="5">
+    <if_sid>233700, 233701</if_sid>
+    <field name="infoblox.action">^Login_Denied$</field>
+    <description>Infoblox: sign-in refused for $(infoblox.user) from $(srcip) via $(infoblox.via).</description>
+    <mitre>
+      <id>T1110</id>
+    </mitre>
+    <group>authentication_failed,</group>
+  </rule>
+
+  <rule id="233711" level="10" frequency="8" timeframe="120">
+    <if_matched_sid>233710</if_matched_sid>
+    <same_source_ip />
+    <description>Infoblox: eight or more refused sign-ins from $(srcip) within two minutes (password guessing or spraying).</description>
+    <mitre>
+      <id>T1110.003</id>
+    </mitre>
+    <group>authentication_failures,</group>
+  </rule>
+
+  <rule id="233712" level="10" frequency="5" timeframe="300">
+    <if_matched_sid>233710</if_matched_sid>
+    <same_field>infoblox.user</same_field>
+    <description>Infoblox: five or more refused sign-ins for $(infoblox.user) within five minutes.</description>
+    <mitre>
+      <id>T1110.001</id>
+    </mitre>
+    <group>authentication_failures,</group>
+  </rule>
+
+  <rule id="233713" level="10">
+    <if_sid>233700, 233701</if_sid>
+    <field name="infoblox.action" type="pcre2">^(?:Created|Modified|Deleted)$</field>
+    <field name="infoblox.detail" type="pcre2">(?i)^(?:admin ?(?:user|group|role)|permission|authentication ?(?:policy|server)|radius|ldap|tacacs|saml|certificate ?auth|api ?(?:key|token))</field>
+    <description>Infoblox: $(infoblox.user) $(infoblox.action) administrators, roles or authentication: $(infoblox.detail)</description>
+    <mitre>
+      <id>T1098</id>
+    </mitre>
+  </rule>
+
+  <rule id="233714" level="10">
+    <if_sid>233700, 233701</if_sid>
+    <field name="infoblox.action" type="pcre2">^(?:Modified|Deleted)$</field>
+    <field name="infoblox.detail" type="pcre2">(?i)^(?:response ?policy|rpz|ruleset|threat ?protect|threat ?insight|security|syslog|logging|audit|grid ?dns ?properties.*(?:logging|rpz)|member ?threat)</field>
+    <description>Infoblox: $(infoblox.user) $(infoblox.action) DNS security or logging settings: $(infoblox.detail)</description>
+    <mitre>
+      <id>T1562.001</id>
+    </mitre>
+  </rule>
+
+  <rule id="233715" level="6">
+    <if_sid>233700, 233701</if_sid>
+    <field name="infoblox.action">^Deleted$</field>
+    <field name="infoblox.detail" type="pcre2">(?i)^(?:auth ?zone|zone|network|network ?view|dns ?view|range|member)\b</field>
+    <description>Infoblox: $(infoblox.user) deleted $(infoblox.detail)</description>
+    <mitre>
+      <id>T1485</id>
+    </mitre>
+  </rule>
+
+  <rule id="233716" level="3">
+    <if_sid>233700, 233701</if_sid>
+    <field name="infoblox.action">^Login_Allowed$</field>
+    <description>Infoblox: $(infoblox.user) signed in from $(srcip) via $(infoblox.via).</description>
+    <group>authentication_success,</group>
+  </rule>
+
+  <!-- API calls and logouts: routine, kept out of the alerts index. -->
+  <rule id="233717" level="0">
+    <if_sid>233700, 233701</if_sid>
+    <field name="infoblox.action" type="pcre2">^(?:Called|Logout)$</field>
+    <description>Infoblox routine audit record.</description>
+  </rule>
+
+  <rule id="233719" level="3">
+    <if_sid>233700, 233701</if_sid>
+    <description>Infoblox: $(infoblox.user) $(infoblox.action) $(infoblox.detail)</description>
+  </rule>
+
+  <!-- ============================================================== RPZ hits -->
+  <rule id="233720" level="3">
+    <if_sid>233702, 233703</if_sid>
+    <field name="infoblox.rpz_action" type="pcre2">(?i)^PASSTHRU$</field>
+    <description>Infoblox RPZ passed $(infoblox.rpz_rewrite) for $(srcip) ($(infoblox.rpz_zone)).</description>
+  </rule>
+
+  <rule id="233721" level="8">
+    <if_sid>233702, 233703</if_sid>
+    <field name="infoblox.rpz_action" negate="yes" type="pcre2">(?i)^PASSTHRU$</field>
+    <description>Infoblox RPZ blocked or rewrote a lookup of $(infoblox.rpz_rewrite) by $(srcip) ($(infoblox.rpz_action), $(infoblox.rpz_zone)).</description>
+    <mitre>
+      <id>T1071.004</id>
+      <id>T1568</id>
+    </mitre>
+    <group>infoblox_rpz_block,</group>
+  </rule>
+
+  <rule id="233722" level="10" frequency="10" timeframe="600">
+    <if_matched_sid>233721</if_matched_sid>
+    <same_source_ip />
+    <description>Infoblox RPZ: $(srcip) looked up ten or more blocked domains within ten minutes (possible infection or beaconing).</description>
+    <mitre>
+      <id>T1071.004</id>
+      <id>T1568</id>
+    </mitre>
+  </rule>
+
+  <!-- ==================================================== Threat Protection -->
+  <rule id="233730" level="10">
+    <if_sid>233704, 233705</if_sid>
+    <action negate="yes" type="pcre2">(?i)^(?:drop|block|redirect)$</action>
+    <description>Infoblox Threat Protection: $(infoblox.rule_name) from $(srcip) to $(dstip), not dropped ($(action)).</description>
+    <mitre>
+      <id>T1071.004</id>
+      <id>T1498</id>
+    </mitre>
+  </rule>
+
+  <rule id="233731" level="6">
+    <if_sid>233704, 233705</if_sid>
+    <description>Infoblox Threat Protection dropped $(infoblox.rule_name) from $(srcip) to $(dstip) ($(infoblox.query)).</description>
+    <mitre>
+      <id>T1498</id>
+    </mitre>
+    <group>infoblox_tp_drop,</group>
+  </rule>
+
+  <rule id="233732" level="10" frequency="20" timeframe="300">
+    <if_matched_sid>233731</if_matched_sid>
+    <same_source_ip />
+    <description>Infoblox Threat Protection dropped twenty or more queries from $(srcip) within five minutes.</description>
+    <mitre>
+      <id>T1498</id>
+      <id>T1071.004</id>
+    </mitre>
+  </rule>
+
+  <rule id="233733" level="12">
+    <if_sid>233704, 233705</if_sid>
+    <field name="infoblox.category" type="pcre2">(?i)tunnel|exfiltration|dga|malware|data exfil</field>
+    <description>Infoblox Threat Protection: $(infoblox.category) from $(srcip) ($(infoblox.query)), $(action).</description>
+    <mitre>
+      <id>T1071.004</id>
+      <id>T1048</id>
+    </mitre>
+  </rule>
+
+</group>

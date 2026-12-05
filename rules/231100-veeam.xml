@@ -13,7 +13,7 @@
   <rule id="231100" level="0">
     <if_sid>60009, 60010, 60011</if_sid>
     <field name="win.system.channel">^Veeam Backup$</field>
-    <description>Veeam Backup &amp; Replication events grouped.</description>
+    <description>Veeam Backup & Replication events grouped.</description>
   </rule>
 
   <!-- Malware and ransomware detection in backups -->

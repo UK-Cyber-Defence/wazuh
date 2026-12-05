@@ -92,7 +92,7 @@
   <!-- XSS (XML-safe: &lt;) -->
   <rule id="100044" level="13">
     <if_sid>100031</if_sid>
-    <match type="pcre2">"args"\s*:\s*".*(&lt;script|%3cscript|onerror=|%22%3e%3csvg).*</match>
+    <match type="pcre2">"args"\s*:\s*".*(\x3cscript|%3cscript|onerror=|%22%3e%3csvg).*</match>
     <description>AWS WAF - Possible XSS indicators in args.</description>
     <group>awswaf,web_attack,xss,</group>
   </rule>

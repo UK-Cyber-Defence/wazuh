@@ -1,0 +1,190 @@
+<!--
+  UK Cyber Defence, 2026-12-05 (UTC): Infoblox NIOS. Rules: rules/233700-infoblox.xml.
+
+  Audit log: NIOS sends its audit records under the program name httpd, which Wazuh's stock apache-errorlog decoder
+  claims, so these are children of that parent:
+    httpd: 2026-12-05 10:00:00.705Z [admin]: Login_Denied - - to=AdminConnector ip=203.0.113.4 info=Local
+    apparently_via=GUI
+    httpd: 2026-12-05 10:00:00.705Z [admin]: Modified AdminGroup admin-group: Changed superuser:False->True
+  Threat Protection (Advanced DNS Protection) events arrive in CEF under the program name threat-protect-log.
+
+  Response policy zone (RPZ) hits arrive under named, in BIND's text form or in NIOS's CEF form. Wazuh's stock named
+  decoder takes every named line and has a child with no prematch that ends the search, so the "infoblox-rpz"
+  parent must be tried before it.
+
+  Relayed form: when "Log the IP address of the member" is on, or a relay adds its own header, NIOS lines carry the
+  host name and an IP address before the program name ("infoblox.example.com 10.0.0.1 httpd: ..."). Wazuh's
+  pre-decoder finds no program name in those, so the "infoblox-relayed" parent reads all three kinds, RPZ included.
+
+  Wazuh loads decoder files from the stock and custom directories together, in file-name order. This file is named
+  0026- so that it loads after the stock Apache decoders (0025-apache_decoders.xml), whose apache-errorlog parent the
+  audit children need, and before the stock named decoders (0155-named_decoders.xml) and the generic header-less CEF
+  decoder (cef_raw_decoders.xml), which would otherwise take these lines first.
+-->
+<decoder name="apache-errorlog-infoblox">
+  <parent>apache-errorlog</parent>
+  <regex type="pcre2">^\d{4}-\d\d-\d\d \d\d:\d\d:\d\d\.\d+Z \[([^\]]+)\]: (\w+) (.*?)\s*$</regex>
+  <order>infoblox.user, infoblox.action, infoblox.detail</order>
+</decoder>
+<decoder name="apache-errorlog-infoblox">
+  <parent>apache-errorlog</parent>
+  <regex type="pcre2">^\d{4}-\d\d-\d\d \d\d:\d\d:\d\d\.\d+Z \[[^\]]+\]: .*?\bip=([0-9A-Fa-f.:]+)</regex>
+  <order>srcip</order>
+</decoder>
+<decoder name="apache-errorlog-infoblox">
+  <parent>apache-errorlog</parent>
+  <regex type="pcre2">^\d{4}-\d\d-\d\d \d\d:\d\d:\d\d\.\d+Z \[[^\]]+\]: .*?\bapparently_via=(\S+)</regex>
+  <order>infoblox.via</order>
+</decoder>
+
+<decoder name="infoblox-threat-protect">
+  <program_name>^threat-protect-log$</program_name>
+  <prematch type="pcre2">CEF:0\|Infoblox\|</prematch>
+</decoder>
+
+<decoder name="infoblox-threat-protect-fields">
+  <parent>infoblox-threat-protect</parent>
+  <regex type="pcre2">CEF:0\|Infoblox\|NIOS Threat\|[^|]*\|([^|]*)\|([^|]*)\|(\d+)\|</regex>
+  <order>infoblox.rule_id, infoblox.rule_name, infoblox.severity</order>
+</decoder>
+<decoder name="infoblox-threat-protect-fields">
+  <parent>infoblox-threat-protect</parent>
+  <regex type="pcre2">CEF:0\|Infoblox\|NIOS Threat\|.*?\bsrc=(\S+)</regex>
+  <order>srcip</order>
+</decoder>
+<decoder name="infoblox-threat-protect-fields">
+  <parent>infoblox-threat-protect</parent>
+  <regex type="pcre2">CEF:0\|Infoblox\|NIOS Threat\|.*?\bspt=(\d+)</regex>
+  <order>srcport</order>
+</decoder>
+<decoder name="infoblox-threat-protect-fields">
+  <parent>infoblox-threat-protect</parent>
+  <regex type="pcre2">CEF:0\|Infoblox\|NIOS Threat\|.*?\bdst=(\S+)</regex>
+  <order>dstip</order>
+</decoder>
+<decoder name="infoblox-threat-protect-fields">
+  <parent>infoblox-threat-protect</parent>
+  <regex type="pcre2">CEF:0\|Infoblox\|NIOS Threat\|.*?\bdpt=(\d+)</regex>
+  <order>dstport</order>
+</decoder>
+<decoder name="infoblox-threat-protect-fields">
+  <parent>infoblox-threat-protect</parent>
+  <regex type="pcre2">CEF:0\|Infoblox\|NIOS Threat\|.*?\bact="?([^" ]+)"?</regex>
+  <order>action</order>
+</decoder>
+<decoder name="infoblox-threat-protect-fields">
+  <parent>infoblox-threat-protect</parent>
+  <regex type="pcre2">CEF:0\|Infoblox\|NIOS Threat\|.*?\bcat="([^"]*)"</regex>
+  <order>infoblox.category</order>
+</decoder>
+<decoder name="infoblox-threat-protect-fields">
+  <parent>infoblox-threat-protect</parent>
+  <regex type="pcre2">CEF:0\|Infoblox\|NIOS Threat\|.*?\bfqdn="?([^" ]+)"?</regex>
+  <order>infoblox.query</order>
+</decoder>
+
+<decoder name="infoblox-rpz">
+  <program_name>^named</program_name>
+  <prematch type="pcre2">rpz \w+ \S+ rewrite |CEF:0\|Infoblox\|NIOS\|[^|]*\|RPZ-</prematch>
+</decoder>
+
+<decoder name="infoblox-rpz-fields">
+  <parent>infoblox-rpz</parent>
+  <regex type="pcre2">client (?:@\S+ )?([0-9A-Fa-f.:]+)#\d+ \(([^)]+)\): (?:view \S+: )?rpz (\w+) (\w+(?:-\w+)?) rewrite (\S+) via (\S+)</regex>
+  <order>srcip, infoblox.query, infoblox.rpz_type, infoblox.rpz_action, infoblox.rpz_rewrite, infoblox.rpz_zone</order>
+</decoder>
+<decoder name="infoblox-rpz-fields">
+  <parent>infoblox-rpz</parent>
+  <regex type="pcre2">CEF:0\|Infoblox\|NIOS\|[^|]*\|(RPZ-\w+)\|([^|]*)\|(\d+)\|</regex>
+  <order>infoblox.rpz_type, infoblox.rpz_action, infoblox.severity</order>
+</decoder>
+<decoder name="infoblox-rpz-fields">
+  <parent>infoblox-rpz</parent>
+  <regex type="pcre2">CEF:0\|Infoblox\|NIOS\|.*?\bsrc=(\S+)</regex>
+  <order>srcip</order>
+</decoder>
+<decoder name="infoblox-rpz-fields">
+  <parent>infoblox-rpz</parent>
+  <regex type="pcre2">CEF:0\|Infoblox\|NIOS\|.*?\bmsg="rpz \w+ \S+ rewrite (\S+?)(?: \[[^\]]*\])? via (\S+?)"</regex>
+  <order>infoblox.rpz_rewrite, infoblox.rpz_zone</order>
+</decoder>
+
+<decoder name="infoblox-relayed">
+  <prematch type="pcre2">(?:^|\s)[0-9A-Fa-f.:]+ (?:httpd|named|threat-protect-log)(?:\[\d*\])?: </prematch>
+</decoder>
+
+<decoder name="infoblox-relayed-fields">
+  <parent>infoblox-relayed</parent>
+  <regex type="pcre2">httpd(?:\[\d*\])?: \d{4}-\d\d-\d\d \d\d:\d\d:\d\d\.\d+Z \[([^\]]+)\]: (\w+) (.*?)\s*$</regex>
+  <order>infoblox.user, infoblox.action, infoblox.detail</order>
+</decoder>
+<decoder name="infoblox-relayed-fields">
+  <parent>infoblox-relayed</parent>
+  <regex type="pcre2">httpd(?:\[\d*\])?: \d{4}-\d\d-\d\d \d\d:\d\d:\d\d\.\d+Z \[[^\]]+\]: .*?\bip=([0-9A-Fa-f.:]+)</regex>
+  <order>srcip</order>
+</decoder>
+<decoder name="infoblox-relayed-fields">
+  <parent>infoblox-relayed</parent>
+  <regex type="pcre2">httpd(?:\[\d*\])?: \d{4}-\d\d-\d\d \d\d:\d\d:\d\d\.\d+Z \[[^\]]+\]: .*?\bapparently_via=(\S+)</regex>
+  <order>infoblox.via</order>
+</decoder>
+<decoder name="infoblox-relayed-fields">
+  <parent>infoblox-relayed</parent>
+  <regex type="pcre2">CEF:0\|Infoblox\|NIOS Threat\|[^|]*\|([^|]*)\|([^|]*)\|(\d+)\|</regex>
+  <order>infoblox.rule_id, infoblox.rule_name, infoblox.severity</order>
+</decoder>
+<decoder name="infoblox-relayed-fields">
+  <parent>infoblox-relayed</parent>
+  <regex type="pcre2">CEF:0\|Infoblox\|NIOS Threat\|.*?\bsrc=(\S+)</regex>
+  <order>srcip</order>
+</decoder>
+<decoder name="infoblox-relayed-fields">
+  <parent>infoblox-relayed</parent>
+  <regex type="pcre2">CEF:0\|Infoblox\|NIOS Threat\|.*?\bspt=(\d+)</regex>
+  <order>srcport</order>
+</decoder>
+<decoder name="infoblox-relayed-fields">
+  <parent>infoblox-relayed</parent>
+  <regex type="pcre2">CEF:0\|Infoblox\|NIOS Threat\|.*?\bdst=(\S+)</regex>
+  <order>dstip</order>
+</decoder>
+<decoder name="infoblox-relayed-fields">
+  <parent>infoblox-relayed</parent>
+  <regex type="pcre2">CEF:0\|Infoblox\|NIOS Threat\|.*?\bdpt=(\d+)</regex>
+  <order>dstport</order>
+</decoder>
+<decoder name="infoblox-relayed-fields">
+  <parent>infoblox-relayed</parent>
+  <regex type="pcre2">CEF:0\|Infoblox\|NIOS Threat\|.*?\bact="?([^" ]+)"?</regex>
+  <order>action</order>
+</decoder>
+<decoder name="infoblox-relayed-fields">
+  <parent>infoblox-relayed</parent>
+  <regex type="pcre2">CEF:0\|Infoblox\|NIOS Threat\|.*?\bcat="([^"]*)"</regex>
+  <order>infoblox.category</order>
+</decoder>
+<decoder name="infoblox-relayed-fields">
+  <parent>infoblox-relayed</parent>
+  <regex type="pcre2">CEF:0\|Infoblox\|NIOS Threat\|.*?\bfqdn="?([^" ]+)"?</regex>
+  <order>infoblox.query</order>
+</decoder>
+<decoder name="infoblox-relayed-fields">
+  <parent>infoblox-relayed</parent>
+  <regex type="pcre2">client (?:@\S+ )?([0-9A-Fa-f.:]+)#\d+ \(([^)]+)\): (?:view \S+: )?rpz (\w+) (\w+(?:-\w+)?) rewrite (\S+) via (\S+)</regex>
+  <order>srcip, infoblox.query, infoblox.rpz_type, infoblox.rpz_action, infoblox.rpz_rewrite, infoblox.rpz_zone</order>
+</decoder>
+<decoder name="infoblox-relayed-fields">
+  <parent>infoblox-relayed</parent>
+  <regex type="pcre2">CEF:0\|Infoblox\|NIOS\|[^|]*\|(RPZ-\w+)\|([^|]*)\|(\d+)\|</regex>
+  <order>infoblox.rpz_type, infoblox.rpz_action, infoblox.severity</order>
+</decoder>
+<decoder name="infoblox-relayed-fields">
+  <parent>infoblox-relayed</parent>
+  <regex type="pcre2">CEF:0\|Infoblox\|NIOS\|.*?\bsrc=(\S+)</regex>
+  <order>srcip</order>
+</decoder>
+<decoder name="infoblox-relayed-fields">
+  <parent>infoblox-relayed</parent>
+  <regex type="pcre2">CEF:0\|Infoblox\|NIOS\|.*?\bmsg="rpz \w+ \S+ rewrite (\S+?)(?: \[[^\]]*\])? via (\S+?)"</regex>
+  <order>infoblox.rpz_rewrite, infoblox.rpz_zone</order>
+</decoder>
