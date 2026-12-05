@@ -1,0 +1,216 @@
+<!--
+  UK Cyber Defence, 2026-12-05 (UTC): Palo Alto Networks Cortex XDR alerts, management audit logs and agent audit
+  logs, sent by Cortex XDR's syslog notification forwarding in CEF. ID range 232400-232499.
+
+  Cortex XDR sends RFC 5424 syslog ("<177>1 2026-12-05T10:06:55Z cortexxdr - - - - CEF:0|..."), which has no
+  program name; those lines are decoded by decoders/cef_raw_decoders.xml and raise 101348. Lines relayed through
+  a syslog server that rewrites them with a BSD header decode through the CEF parent and raise 101345. Both roots
+  below accept either.
+
+  CEF header: vendor "Palo Alto Networks"; product "Cortex XDR" (alerts and management audit) or "Cortex XDR Agent"
+  (agent audit); event class (cef_signature) is the alert source (XDR Agent, XDR Analytics, XDR Analytics BIOC,
+  XDR BIOC, XDR IOC, Correlation and others) or "Management Audit Logs" / "Agent Audit Logs"; name (category) is
+  the alert name or audit type; severity 0 unknown, 6 low, 8 medium, 9 high. Extensions used: shost, suser, cat,
+  act, msg, cs1-cs4 (management audit: cs1 email, cs2 subtype, cs3 result, cs4 reason; agent audit: cs1 agent
+  version, cs2 subtype, cs3 result).
+-->
+<group name="cortex_xdr,edr,">
+
+  <rule id="232400" level="0">
+    <if_sid>101345, 101348</if_sid>
+    <field name="application">^Palo Alto Networks$</field>
+    <field name="type" type="pcre2">^Cortex XDR(?: Agent)?$</field>
+    <description>Cortex XDR events grouped.</description>
+  </rule>
+
+  <rule id="232401" level="0">
+    <if_sid>232400</if_sid>
+    <field name="cef_signature" negate="yes" type="pcre2">^(?:Management|Agent) Audit Logs$</field>
+    <description>Cortex XDR alerts grouped.</description>
+  </rule>
+
+  <rule id="232402" level="0">
+    <if_sid>232400</if_sid>
+    <field name="cef_signature">^Management Audit Logs$</field>
+    <description>Cortex XDR management audit log grouped.</description>
+  </rule>
+
+  <rule id="232403" level="0">
+    <if_sid>232400</if_sid>
+    <field name="cef_signature">^Agent Audit Logs$</field>
+    <description>Cortex XDR agent audit log grouped.</description>
+  </rule>
+
+  <!-- ================================================================ Alerts -->
+  <rule id="232410" level="13">
+    <if_sid>232401</if_sid>
+    <field name="severity">^9$</field>
+    <action negate="yes" type="pcre2">(?i)prevent|block|quarantin|terminat|kill</action>
+    <description>Cortex XDR high-severity alert not prevented on $(cef.shost) ($(srcuser)): $(category) [$(cef_signature)]</description>
+    <mitre>
+      <id>T1204</id>
+    </mitre>
+    <group>cortex_xdr_alert,</group>
+  </rule>
+
+  <rule id="232411" level="12">
+    <if_sid>232401</if_sid>
+    <field name="severity">^9$</field>
+    <description>Cortex XDR high-severity alert on $(cef.shost) ($(srcuser)): $(category) [$(cef_signature)], $(action)</description>
+    <mitre>
+      <id>T1204</id>
+    </mitre>
+    <group>cortex_xdr_alert,</group>
+  </rule>
+
+  <rule id="232412" level="10">
+    <if_sid>232401</if_sid>
+    <field name="severity">^8$</field>
+    <description>Cortex XDR medium-severity alert on $(cef.shost) ($(srcuser)): $(category) [$(cef_signature)], $(action)</description>
+    <mitre>
+      <id>T1204</id>
+    </mitre>
+    <group>cortex_xdr_alert,</group>
+  </rule>
+
+  <rule id="232413" level="6">
+    <if_sid>232401</if_sid>
+    <field name="severity">^6$</field>
+    <description>Cortex XDR low-severity alert on $(cef.shost): $(category) [$(cef_signature)]</description>
+  </rule>
+
+  <rule id="232414" level="5">
+    <if_sid>232401</if_sid>
+    <field name="severity">^0$</field>
+    <description>Cortex XDR alert of unknown severity on $(cef.shost): $(category) [$(cef_signature)]</description>
+  </rule>
+
+  <rule id="232415" level="13">
+    <if_sid>232401</if_sid>
+    <field name="category" type="pcre2">(?i)ransomware|wildfire.*ransom|shadow cop(?:y|ies)|mass file (?:encryption|rename)</field>
+    <description>Cortex XDR: ransomware behaviour on $(cef.shost) ($(srcuser)): $(category), $(action)</description>
+    <mitre>
+      <id>T1486</id>
+      <id>T1490</id>
+    </mitre>
+    <group>malware,cortex_xdr_alert,</group>
+  </rule>
+
+  <rule id="232416" level="13">
+    <if_sid>232401</if_sid>
+    <field name="cef.cat" type="pcre2">(?i)^(?:ransomware|impact)$</field>
+    <action negate="yes" type="pcre2">(?i)prevent|block|quarantin|terminat|kill</action>
+    <description>Cortex XDR: $(cef.cat) alert not prevented on $(cef.shost) ($(srcuser)): $(category)</description>
+    <mitre>
+      <id>T1486</id>
+    </mitre>
+    <group>malware,cortex_xdr_alert,</group>
+  </rule>
+
+  <rule id="232417" level="12">
+    <if_sid>232401</if_sid>
+    <field name="category" type="pcre2">(?i)credential (?:dump|theft|gather)|lsass|mimikatz|kerberoast|dcsync</field>
+    <description>Cortex XDR: credential theft on $(cef.shost) ($(srcuser)): $(category), $(action)</description>
+    <mitre>
+      <id>T1003</id>
+    </mitre>
+    <group>cortex_xdr_alert,</group>
+  </rule>
+
+  <rule id="232418" level="12" frequency="5" timeframe="600">
+    <if_matched_group>cortex_xdr_alert</if_matched_group>
+    <same_field>cef.shost</same_field>
+    <description>Cortex XDR: five or more medium or high alerts on $(cef.shost) within ten minutes.</description>
+    <mitre>
+      <id>T1204</id>
+    </mitre>
+  </rule>
+
+  <!-- ===================================================== Management audit -->
+  <rule id="232430" level="6">
+    <if_sid>232402</if_sid>
+    <field name="cef.cs3" type="pcre2">(?i)^fail</field>
+    <field name="category" type="pcre2">(?i)auth|login|sso|session</field>
+    <description>Cortex XDR console sign-in failed for $(srcuser) ($(cef.cs1)): $(cef.cs4)</description>
+    <mitre>
+      <id>T1110</id>
+    </mitre>
+    <group>authentication_failed,</group>
+  </rule>
+
+  <rule id="232431" level="10" frequency="5" timeframe="300">
+    <if_matched_sid>232430</if_matched_sid>
+    <same_srcuser />
+    <description>Cortex XDR: five or more failed console sign-ins for $(srcuser) within five minutes.</description>
+    <mitre>
+      <id>T1110</id>
+    </mitre>
+    <group>authentication_failures,</group>
+  </rule>
+
+  <rule id="232432" level="8">
+    <if_sid>232402</if_sid>
+    <field name="category" type="pcre2">(?i)api.?key|public.?api</field>
+    <description>Cortex XDR: $(srcuser) changed API keys: $(category) $(cef.cs2), $(cef.cs3)</description>
+    <mitre>
+      <id>T1098</id>
+    </mitre>
+  </rule>
+
+  <rule id="232433" level="8">
+    <if_sid>232402</if_sid>
+    <field name="category" type="pcre2">(?i)rbac|role|user.?management|permission|sso|saml</field>
+    <description>Cortex XDR: $(srcuser) changed console users, roles or sign-in: $(category) $(cef.cs2), $(cef.cs3)</description>
+    <mitre>
+      <id>T1098</id>
+    </mitre>
+  </rule>
+
+  <rule id="232434" level="10">
+    <if_sid>232402</if_sid>
+    <field name="cef.cs2" type="pcre2">(?i)exclusion|exception|allow.?list|whitelist|disable.?(?:prevention|protection|module)</field>
+    <description>Cortex XDR: $(srcuser) added an exclusion or disabled protection: $(category) $(cef.cs2), $(cef.cs3)</description>
+    <mitre>
+      <id>T1562.001</id>
+    </mitre>
+  </rule>
+
+  <rule id="232435" level="10">
+    <if_sid>232402</if_sid>
+    <field name="cef.cs2" type="pcre2">(?i)uninstall|delete.?endpoint|remove.?endpoint|disable.?(?:agent|endpoint)|cancel.?isolat|release.?(?:from )?isolat|unisolat</field>
+    <description>Cortex XDR: $(srcuser) removed, disabled or released an endpoint: $(category) $(cef.cs2), $(cef.cs3)</description>
+    <mitre>
+      <id>T1562.001</id>
+    </mitre>
+  </rule>
+
+  <rule id="232436" level="6">
+    <if_sid>232402</if_sid>
+    <field name="cef.cs2" type="pcre2">(?i)(?:edit|update|modif|creat|delete)\w*.?(?:policy|profile|rule)</field>
+    <description>Cortex XDR: $(srcuser) changed a policy or profile: $(category) $(cef.cs2), $(cef.cs3)</description>
+    <mitre>
+      <id>T1562.001</id>
+    </mitre>
+  </rule>
+
+  <rule id="232437" level="3">
+    <if_sid>232402</if_sid>
+    <description>Cortex XDR console: $(srcuser) $(category) $(cef.cs2), $(cef.cs3)</description>
+  </rule>
+
+  <!-- ========================================================== Agent audit -->
+  <rule id="232450" level="12">
+    <if_sid>232403</if_sid>
+    <field name="cef.cs2" type="pcre2">(?i)uninstall|tamper|(?:stop|disabl|kill)\w*.?(?:service|agent|protection)|service.?stop</field>
+    <description>Cortex XDR agent on $(cef.dvchost) was uninstalled, stopped or tampered with: $(category) $(cef.cs2), $(cef.cs3)</description>
+    <mitre>
+      <id>T1562.001</id>
+    </mitre>
+  </rule>
+
+  <rule id="232451" level="3">
+    <if_sid>232403</if_sid>
+    <description>Cortex XDR agent on $(cef.dvchost): $(category) $(cef.cs2), $(cef.cs3)</description>
+  </rule>
+
+</group>

@@ -1,0 +1,125 @@
+<!--
+  UK Cyber Defence, 2026-12-05 (UTC): CEF lines that reach Wazuh without a usable syslog program name. Products that
+  send RFC 5424 syslog (Cortex XDR: "1 2026-12-05T08:00:00.000Z cortexxdr - - - - CEF:0|..."), or CEF with no
+  syslog header at all, leave Wazuh's pre-decoder without a program name, so decoders/CEF_decoders.xml (which keys on
+  the program name CEF) never sees them. Wazuh only tries a decoder without a program name when the pre-decoder found
+  none, so this parent cannot take lines that decoders/CEF_decoders.xml already decodes.
+
+  The fields are the ones decoders/CEF_decoders.xml produces, so rules can treat both alike: the generic CEF rule
+  101348 (rules/101345-cef_generic.xml) mirrors 101345 for these lines. SentinelOne is left to
+  decoders/sentinelone_decoders.xml, and UniFi to decoders/00-unifi_decoders.xml, which loads first.
+-->
+<decoder name="cef-raw">
+  <prematch type="pcre2">CEF:0\|(?!SentinelOne\|)[^|]*\|[^|]*\|[^|]*\|[^|]*\|[^|]*\|\d+\|</prematch>
+</decoder>
+
+<decoder name="cef-raw-fields">
+  <parent>cef-raw</parent>
+  <regex type="pcre2">CEF:(\d+)\|([^|]*)\|([^|]*)\|([^|]*)\|([^|]*)\|([^|]*)\|(\d+)\|</regex>
+  <order>code, application, type, version, cef_signature, category, severity</order>
+</decoder>
+<decoder name="cef-raw-fields">
+  <parent>cef-raw</parent>
+  <regex type="pcre2">CEF:0\|[^|]*\|[^|]*\|[^|]*\|[^|]*\|[^|]*\|\d+\|(?:.*\s)?src=(\S+)</regex>
+  <order>srcip</order>
+</decoder>
+<decoder name="cef-raw-fields">
+  <parent>cef-raw</parent>
+  <regex type="pcre2">CEF:0\|[^|]*\|[^|]*\|[^|]*\|[^|]*\|[^|]*\|\d+\|(?:.*\s)?spt=(\d+)</regex>
+  <order>srcport</order>
+</decoder>
+<decoder name="cef-raw-fields">
+  <parent>cef-raw</parent>
+  <regex type="pcre2">CEF:0\|[^|]*\|[^|]*\|[^|]*\|[^|]*\|[^|]*\|\d+\|(?:.*\s)?dst=(\S+)</regex>
+  <order>dstip</order>
+</decoder>
+<decoder name="cef-raw-fields">
+  <parent>cef-raw</parent>
+  <regex type="pcre2">CEF:0\|[^|]*\|[^|]*\|[^|]*\|[^|]*\|[^|]*\|\d+\|(?:.*\s)?dpt=(\d+)</regex>
+  <order>dstport</order>
+</decoder>
+<decoder name="cef-raw-fields">
+  <parent>cef-raw</parent>
+  <regex type="pcre2">CEF:0\|[^|]*\|[^|]*\|[^|]*\|[^|]*\|[^|]*\|\d+\|(?:.*\s)?suser=(\S+)</regex>
+  <order>srcuser</order>
+</decoder>
+<decoder name="cef-raw-fields">
+  <parent>cef-raw</parent>
+  <regex type="pcre2">CEF:0\|[^|]*\|[^|]*\|[^|]*\|[^|]*\|[^|]*\|\d+\|(?:.*\s)?act=(\S+)</regex>
+  <order>action</order>
+</decoder>
+<decoder name="cef-raw-fields">
+  <parent>cef-raw</parent>
+  <regex type="pcre2">CEF:0\|[^|]*\|[^|]*\|[^|]*\|[^|]*\|[^|]*\|\d+\|(?:.*\s)?cat=(.+?)(?= [A-Za-z][\w.]*=|$)</regex>
+  <order>cef.cat</order>
+</decoder>
+<decoder name="cef-raw-fields">
+  <parent>cef-raw</parent>
+  <regex type="pcre2">CEF:0\|[^|]*\|[^|]*\|[^|]*\|[^|]*\|[^|]*\|\d+\|(?:.*\s)?msg=(.+?)(?= [A-Za-z][\w.]*=|$)</regex>
+  <order>cef.msg</order>
+</decoder>
+<decoder name="cef-raw-fields">
+  <parent>cef-raw</parent>
+  <regex type="pcre2">CEF:0\|[^|]*\|[^|]*\|[^|]*\|[^|]*\|[^|]*\|\d+\|(?:.*\s)?shost=(\S+)</regex>
+  <order>cef.shost</order>
+</decoder>
+<decoder name="cef-raw-fields">
+  <parent>cef-raw</parent>
+  <regex type="pcre2">CEF:0\|[^|]*\|[^|]*\|[^|]*\|[^|]*\|[^|]*\|\d+\|(?:.*\s)?dvchost=(\S+)</regex>
+  <order>cef.dvchost</order>
+</decoder>
+<decoder name="cef-raw-fields">
+  <parent>cef-raw</parent>
+  <regex type="pcre2">CEF:0\|[^|]*\|[^|]*\|[^|]*\|[^|]*\|[^|]*\|\d+\|(?:.*\s)?cs1=(.+?)(?= [A-Za-z][\w.]*=|$)</regex>
+  <order>cef.cs1</order>
+</decoder>
+<decoder name="cef-raw-fields">
+  <parent>cef-raw</parent>
+  <regex type="pcre2">CEF:0\|[^|]*\|[^|]*\|[^|]*\|[^|]*\|[^|]*\|\d+\|(?:.*\s)?cs2=(.+?)(?= [A-Za-z][\w.]*=|$)</regex>
+  <order>cef.cs2</order>
+</decoder>
+<decoder name="cef-raw-fields">
+  <parent>cef-raw</parent>
+  <regex type="pcre2">CEF:0\|[^|]*\|[^|]*\|[^|]*\|[^|]*\|[^|]*\|\d+\|(?:.*\s)?cs3=(.+?)(?= [A-Za-z][\w.]*=|$)</regex>
+  <order>cef.cs3</order>
+</decoder>
+<decoder name="cef-raw-fields">
+  <parent>cef-raw</parent>
+  <regex type="pcre2">CEF:0\|[^|]*\|[^|]*\|[^|]*\|[^|]*\|[^|]*\|\d+\|(?:.*\s)?cs4=(.+?)(?= [A-Za-z][\w.]*=|$)</regex>
+  <order>cef.cs4</order>
+</decoder>
+<decoder name="cef-raw-fields">
+  <parent>cef-raw</parent>
+  <regex type="pcre2">CEF:0\|[^|]*\|[^|]*\|[^|]*\|[^|]*\|[^|]*\|\d+\|(?:.*\s)?externalId=(\S+)</regex>
+  <order>cef.external_id</order>
+</decoder>
+<decoder name="cef-raw-fields">
+  <parent>cef-raw</parent>
+  <regex type="pcre2">CEF:0\|[^|]*\|[^|]*\|[^|]*\|[^|]*\|[^|]*\|\d+\|(?:.*\s)?fileHash=([0-9A-Fa-f]{32,128})</regex>
+  <order>cef.file_hash</order>
+</decoder>
+<decoder name="cef-raw-fields">
+  <parent>cef-raw</parent>
+  <regex type="pcre2">CEF:0\|[^|]*\|[^|]*\|[^|]*\|[^|]*\|[^|]*\|\d+\|(?:.*\s)?filePath=(.+?)(?= [A-Za-z][\w.]*=|$)</regex>
+  <order>cef.file_path</order>
+</decoder>
+<decoder name="cef-raw-fields">
+  <parent>cef-raw</parent>
+  <regex type="pcre2">CEF:0\|Kaspersky[^|]*\|[^|]*\|[^|]*\|((?:GNRL_EV|KL)\w+)\|</regex>
+  <order>ksc.event_type</order>
+</decoder>
+<decoder name="cef-raw-fields">
+  <parent>cef-raw</parent>
+  <regex type="pcre2">CEF:0\|Kaspersky[^|]*\|[^|]*\|[^|]*\|(?:GNRL_EV|KL)\w+\|([^|]*)\|</regex>
+  <order>ksc.event_name</order>
+</decoder>
+<decoder name="cef-raw-fields">
+  <parent>cef-raw</parent>
+  <regex type="pcre2">CEF:0\|Kaspersky[^|]*\|.*\sdhost=(\S+)</regex>
+  <order>ksc.host</order>
+</decoder>
+<decoder name="cef-raw-fields">
+  <parent>cef-raw</parent>
+  <regex type="pcre2">CEF:0\|Kaspersky[^|]*\|.*\sduser=(.+?)(?= [A-Za-z][\w.]*=|$)</regex>
+  <order>ksc.user</order>
+</decoder>

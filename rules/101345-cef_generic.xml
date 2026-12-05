@@ -4,7 +4,7 @@
   These events used to end at Maltrail's level-0 rule 101340, so they never alerted. They now raise 101345 at
   level 3, and the CEF header severity (0-10) raises them further: 7-8 to level 7 and 9-10 to level 10.
   Vendors with their own decoder (for example UniFi, 00-unifi_decoders.xml) never reach these rules.
-  ID range: 101345 - 101347.
+  ID range: 101345 - 101348.
 -->
 <group name="cef,">
 
@@ -14,14 +14,22 @@
     <description>CEF event from $(application) $(type): $(category)</description>
   </rule>
 
+  <!-- The same for CEF lines without a syslog program name (RFC 5424 syslog, or no header), decoded by
+       decoders/cef_raw_decoders.xml. Added 2026-12-05 (UTC); the severity rules below apply to both. -->
+  <rule id="101348" level="3">
+    <decoded_as>cef-raw</decoded_as>
+    <field name="application" negate="yes">^Maltrail$</field>
+    <description>CEF event from $(application) $(type): $(category)</description>
+  </rule>
+
   <rule id="101346" level="7">
-    <if_sid>101345</if_sid>
+    <if_sid>101345, 101348</if_sid>
     <field name="severity">^7$|^8$</field>
     <description>High-severity CEF event from $(application) $(type): $(category)</description>
   </rule>
 
   <rule id="101347" level="10">
-    <if_sid>101345</if_sid>
+    <if_sid>101345, 101348</if_sid>
     <field name="severity">^9$|^10$</field>
     <description>Very-high-severity CEF event from $(application) $(type): $(category)</description>
   </rule>

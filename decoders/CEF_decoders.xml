@@ -155,3 +155,84 @@
   <regex type="pcre2">^[02]\|SentinelOne\|.*?[| ](?:fileHash|filehash|fileContentHash)=\s*([0-9A-Fa-f]{32,64})</regex>
   <order>sentinelone.file_hash</order>
 </decoder>
+<!-- Generic extension keys, used by the Cortex XDR, Malwarebytes and Kaspersky rules (rules/232400-cortex_xdr.xml,
+     rules/232500-malwarebytes.xml, rules/232600-kaspersky_ksc.xml) and available to any CEF source. The values run to
+     the next key, so they may contain spaces. Field names carry a "cef." prefix so they cannot clash with the fields
+     above. -->
+<decoder name="CEF-fields">
+  <parent>CEF</parent>
+  <regex type="pcre2">\|\d+\|(?:.*\s)?cat=(.+?)(?= [A-Za-z][\w.]*=|$)</regex>
+  <order>cef.cat</order>
+</decoder>
+<decoder name="CEF-fields">
+  <parent>CEF</parent>
+  <regex type="pcre2">\|\d+\|(?:.*\s)?msg=(.+?)(?= [A-Za-z][\w.]*=|$)</regex>
+  <order>cef.msg</order>
+</decoder>
+<decoder name="CEF-fields">
+  <parent>CEF</parent>
+  <regex type="pcre2">\|\d+\|(?:.*\s)?shost=(\S+)</regex>
+  <order>cef.shost</order>
+</decoder>
+<decoder name="CEF-fields">
+  <parent>CEF</parent>
+  <regex type="pcre2">\|\d+\|(?:.*\s)?dvchost=(\S+)</regex>
+  <order>cef.dvchost</order>
+</decoder>
+<decoder name="CEF-fields">
+  <parent>CEF</parent>
+  <regex type="pcre2">\|\d+\|(?:.*\s)?cs1=(.+?)(?= [A-Za-z][\w.]*=|$)</regex>
+  <order>cef.cs1</order>
+</decoder>
+<decoder name="CEF-fields">
+  <parent>CEF</parent>
+  <regex type="pcre2">\|\d+\|(?:.*\s)?cs2=(.+?)(?= [A-Za-z][\w.]*=|$)</regex>
+  <order>cef.cs2</order>
+</decoder>
+<decoder name="CEF-fields">
+  <parent>CEF</parent>
+  <regex type="pcre2">\|\d+\|(?:.*\s)?cs3=(.+?)(?= [A-Za-z][\w.]*=|$)</regex>
+  <order>cef.cs3</order>
+</decoder>
+<decoder name="CEF-fields">
+  <parent>CEF</parent>
+  <regex type="pcre2">\|\d+\|(?:.*\s)?cs4=(.+?)(?= [A-Za-z][\w.]*=|$)</regex>
+  <order>cef.cs4</order>
+</decoder>
+<decoder name="CEF-fields">
+  <parent>CEF</parent>
+  <regex type="pcre2">\|\d+\|(?:.*\s)?externalId=(\S+)</regex>
+  <order>cef.external_id</order>
+</decoder>
+<decoder name="CEF-fields">
+  <parent>CEF</parent>
+  <regex type="pcre2">\|\d+\|(?:.*\s)?fileHash=([0-9A-Fa-f]{32,128})</regex>
+  <order>cef.file_hash</order>
+</decoder>
+<decoder name="CEF-fields">
+  <parent>CEF</parent>
+  <regex type="pcre2">\|\d+\|(?:.*\s)?filePath=(.+?)(?= [A-Za-z][\w.]*=|$)</regex>
+  <order>cef.file_path</order>
+</decoder>
+<!-- Kaspersky Security Center CEF export: the signature ID is the event type (GNRL_EV_VIRUS_FOUND and so on). The
+     same field is filled from KSC's own syslog format by decoders/kaspersky_ksc_decoders.xml. -->
+<decoder name="CEF-fields">
+  <parent>CEF</parent>
+  <regex type="pcre2">^0\|Kaspersky[^|]*\|[^|]*\|[^|]*\|((?:GNRL_EV|KL)\w+)\|</regex>
+  <order>ksc.event_type</order>
+</decoder>
+<decoder name="CEF-fields">
+  <parent>CEF</parent>
+  <regex type="pcre2">^0\|Kaspersky[^|]*\|[^|]*\|[^|]*\|(?:GNRL_EV|KL)\w+\|([^|]*)\|</regex>
+  <order>ksc.event_name</order>
+</decoder>
+<decoder name="CEF-fields">
+  <parent>CEF</parent>
+  <regex type="pcre2">^0\|Kaspersky[^|]*\|.*\sdhost=(\S+)</regex>
+  <order>ksc.host</order>
+</decoder>
+<decoder name="CEF-fields">
+  <parent>CEF</parent>
+  <regex type="pcre2">^0\|Kaspersky[^|]*\|.*\sduser=(.+?)(?= [A-Za-z][\w.]*=|$)</regex>
+  <order>ksc.user</order>
+</decoder>
