@@ -1,0 +1,32 @@
+<!--
+  UK Cyber Defence, 2026-12-05 (UTC): Graylog server log (/var/log/graylog-server/server.log, read with
+  log_format syslog). Written from the Graylog source (SessionCreator, LocalKafkaJournal, IndexRotationThread,
+  BufferSynchronizerService). Rules: rules/230600-graylog.xml.
+
+  Wazuh's pre-decoder takes the ISO 8601 timestamp at the start of each line, and with a "Z" timestamp also the
+  level and the opening bracket, so the decoder matches on the class name followed by "] ". It is limited to the
+  classes the rules use, because "[Class] message" alone is too common a shape.
+-->
+<decoder name="graylog-server">
+  <prematch type="pcre2">^\W*(?:\w+\s+\W*)?(?:SessionCreator|LocalKafkaJournal|IndexRotationThread|BufferSynchronizerService)\] </prematch>
+</decoder>
+
+<decoder name="graylog-server-fields">
+  <parent>graylog-server</parent>
+  <regex type="pcre2">^\W*(?:\w+\s+\W*)?(\w+)\] </regex>
+  <order>graylog.class</order>
+</decoder>
+
+<!-- Invalid credentials in session create request. Actor: "urn:graylog:user:admin" -->
+<decoder name="graylog-server-fields">
+  <parent>graylog-server</parent>
+  <regex type="pcre2">Actor: "urn:graylog:user:([^"]+)"</regex>
+  <order>dstuser</order>
+</decoder>
+
+<!-- Journal utilization (96.0%) has gone over 95%. -->
+<decoder name="graylog-server-fields">
+  <parent>graylog-server</parent>
+  <regex type="pcre2">Journal utilization \(([\d.]+)%\)</regex>
+  <order>graylog.journal_utilisation</order>
+</decoder>

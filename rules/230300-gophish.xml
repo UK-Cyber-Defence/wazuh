@@ -1,0 +1,131 @@
+<!--
+  UK Cyber Defence, 2026-12-05 (UTC): Gophish phishing-simulation server (decoder decoders/gophish_decoders.xml).
+  ID range 230300-230399.
+
+  Gophish logs no message of its own for a failed sign-in, but its access log shows the admin server answering
+  POST /login with 401. A successful sign-in is answered with a 302 redirect. The phishing server's tracked
+  links carry ?rid=, so simulation results (clicks, submitted forms, reports) can be counted from the same log.
+  Behind a reverse proxy the admin server logs the proxy's address; the phishing server honours X-Forwarded-For.
+-->
+<group name="gophish,">
+
+  <rule id="230300" level="0">
+    <decoded_as>gophish</decoded_as>
+    <description>Gophish messages grouped.</description>
+  </rule>
+
+  <rule id="230301" level="5">
+    <if_sid>230300</if_sid>
+    <field name="gophish.method">^POST$</field>
+    <url type="pcre2">^/login(?:\?|$)</url>
+    <status>^401$</status>
+    <description>Failed Gophish admin sign-in from $(srcip).</description>
+    <group>authentication_failed,</group>
+  </rule>
+
+  <rule id="230302" level="10" frequency="6" timeframe="120">
+    <if_matched_sid>230301</if_matched_sid>
+    <same_srcip />
+    <description>Six or more failed Gophish admin sign-ins from $(srcip) within two minutes (possible password guessing).</description>
+    <mitre>
+      <id>T1110</id>
+    </mitre>
+    <group>authentication_failures,attack,</group>
+  </rule>
+
+  <rule id="230303" level="3">
+    <if_sid>230300</if_sid>
+    <field name="gophish.method">^POST$</field>
+    <url type="pcre2">^/login(?:\?|$)</url>
+    <status>^302$</status>
+    <description>Gophish admin sign-in from $(srcip).</description>
+    <group>authentication_success,</group>
+  </rule>
+
+  <rule id="230304" level="4">
+    <if_sid>230300</if_sid>
+    <url type="pcre2">^/api/</url>
+    <status>^401$</status>
+    <description>Gophish API request from $(srcip) was refused (missing or wrong API key): $(gophish.method) $(url).</description>
+    <group>authentication_failed,</group>
+  </rule>
+
+  <rule id="230305" level="10" frequency="10" timeframe="120">
+    <if_matched_sid>230304</if_matched_sid>
+    <same_srcip />
+    <description>Ten or more refused Gophish API requests from $(srcip) within two minutes (possible API key guessing).</description>
+    <mitre>
+      <id>T1110</id>
+    </mitre>
+    <group>authentication_failures,attack,</group>
+  </rule>
+
+  <rule id="230306" level="6">
+    <if_sid>230300</if_sid>
+    <field name="gophish.method">^POST$</field>
+    <url type="pcre2">^/api/campaigns/?(?:\?|$)</url>
+    <status type="pcre2">^20\d$</status>
+    <description>A Gophish phishing campaign was created and launched from $(srcip).</description>
+    <group>gophish_admin,</group>
+  </rule>
+
+  <rule id="230307" level="7">
+    <if_sid>230300</if_sid>
+    <field name="gophish.method" type="pcre2">^(?:POST|PUT|DELETE)$</field>
+    <url type="pcre2">^/api/users/</url>
+    <status type="pcre2">^20\d$</status>
+    <description>A Gophish user account was created, changed or deleted ($(gophish.method) $(url) from $(srcip)).</description>
+    <mitre>
+      <id>T1098</id>
+    </mitre>
+    <group>gophish_admin,account_changed,</group>
+  </rule>
+
+  <rule id="230308" level="7">
+    <if_sid>230300</if_sid>
+    <field name="gophish.method">^POST$</field>
+    <url type="pcre2">^/api/reset/?(?:\?|$)</url>
+    <status type="pcre2">^20\d$</status>
+    <description>A Gophish API key was reset from $(srcip).</description>
+    <group>gophish_admin,account_changed,</group>
+  </rule>
+
+  <rule id="230309" level="6">
+    <if_sid>230300</if_sid>
+    <match type="pcre2">Deleted user account for </match>
+    <description>Gophish user account $(dstuser) was deleted.</description>
+    <group>gophish_admin,account_changed,</group>
+  </rule>
+
+  <rule id="230310" level="7">
+    <if_sid>230300</if_sid>
+    <match type="pcre2">Please login with the username admin and the password </match>
+    <description>Gophish wrote its initial admin password to the log. Sign in, change the password and clear the log.</description>
+    <options>no_full_log</options>
+    <group>gophish_admin,</group>
+  </rule>
+
+  <rule id="230311" level="3">
+    <if_sid>230300</if_sid>
+    <field name="gophish.server" type="pcre2">.</field>
+    <description>Gophish $(gophish.server) server started at $(gophish.listen_url).</description>
+  </rule>
+
+  <!-- Simulation results on the phishing server -->
+  <rule id="230320" level="3">
+    <if_sid>230300</if_sid>
+    <field name="gophish.method">^POST$</field>
+    <url type="pcre2">[?&amp;]rid=</url>
+    <status type="pcre2">^[23]\d\d$</status>
+    <description>Phishing simulation: a recipient submitted the landing page form from $(srcip).</description>
+    <group>phishing_simulation,</group>
+  </rule>
+
+  <rule id="230321" level="3">
+    <if_sid>230300</if_sid>
+    <url type="pcre2">^/report\?(?:.*&amp;)?rid=</url>
+    <description>Phishing simulation: a recipient reported the simulated phishing e-mail.</description>
+    <group>phishing_simulation,</group>
+  </rule>
+
+</group>

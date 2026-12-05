@@ -1,0 +1,36 @@
+<!--
+  UK Cyber Defence, 2026-12-05 (UTC): Gophish phishing-simulation server, logging to the journal as "gophish"
+  (logrus text format: time="..." level=info msg="..."). Written from the Gophish source (controllers/route.go,
+  controllers/phish.go, controllers/api/user.go, models/models.go). Gophish writes an Apache combined access
+  log line for every admin and phishing-server request into msg, with the quotes escaped.
+  Rules: rules/230300-gophish.xml. The child decoders share one name, so all of them run.
+-->
+<decoder name="gophish">
+  <program_name>^gophish$</program_name>
+  <prematch type="pcre2">^time="[^"]+" level=</prematch>
+</decoder>
+
+<decoder name="gophish-fields">
+  <parent>gophish</parent>
+  <regex type="pcre2">^time="[^"]+" level=(\w+)</regex>
+  <order>gophish.level</order>
+</decoder>
+
+<!-- msg="203.0.113.5 - - [05/Dec/2026:03:00:00 +0000] \"POST /login HTTP/1.1\" 401 1234 \"\" \"Mozilla/5.0\"" -->
+<decoder name="gophish-fields">
+  <parent>gophish</parent>
+  <regex type="pcre2">msg="(\S+) - \S+ \[[^\]]+\] \\"(\w+) (\S+) [^\\]*\\" (\d{3}) </regex>
+  <order>srcip, gophish.method, url, status</order>
+</decoder>
+
+<decoder name="gophish-fields">
+  <parent>gophish</parent>
+  <regex type="pcre2">Starting (admin|phishing) server at (\S+?)"?$</regex>
+  <order>gophish.server, gophish.listen_url</order>
+</decoder>
+
+<decoder name="gophish-fields">
+  <parent>gophish</parent>
+  <regex type="pcre2">Deleted user account for (\S+?)"?$</regex>
+  <order>dstuser</order>
+</decoder>

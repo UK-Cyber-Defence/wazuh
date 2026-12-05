@@ -1,0 +1,73 @@
+<!--
+  UK Cyber Defence, 2026-12-05 (UTC): HAProxy (syslog, program name "haproxy").
+  Written from the HAProxy source (src/server.c, src/check.c, src/backend.c, src/proxy.c, src/connection.c)
+  and the log format chapter of doc/configuration.txt. Covers the HTTP log ("option httplog"), the TCP log
+  ("option tcplog"), connection errors such as failed TLS handshakes, server state changes, health-check
+  results ("option log-health-checks") and backends left without a server. Rules: rules/230000-haproxy.xml.
+
+  The child decoders share one name, so Wazuh runs all of them and each adds the fields it finds.
+-->
+<decoder name="haproxy">
+  <program_name>^haproxy$</program_name>
+</decoder>
+
+<!-- HTTP log: 10.0.1.2:33317 [06/Feb/2009:12:14:14.655] http-in static/srv1 10/0/30/69/109 200 2750 - - ---- 1/1/1/1/0 0/0 "GET /index.html HTTP/1.1" -->
+<decoder name="haproxy-fields">
+  <parent>haproxy</parent>
+  <regex type="pcre2">^(\S+):(\d+) \[[^\]]+\] (\S+) ([^/\s]+)/(\S+) -?\d+/-?\d+/-?\d+/-?\d+/\+?-?\d+ (-?\d+) \+?\d+ \S+ \S+ (\S{4}) </regex>
+  <order>srcip, srcport, haproxy.frontend, haproxy.backend, haproxy.server, status, haproxy.termination_state</order>
+</decoder>
+
+<decoder name="haproxy-fields">
+  <parent>haproxy</parent>
+  <regex type="pcre2">^\S+:\d+ \[[^\]]+\] .*? "([A-Z]+) (\S+)(?: [^"]*)?"</regex>
+  <order>haproxy.method, url</order>
+</decoder>
+
+<!-- TCP log: 10.0.1.2:33313 [06/Feb/2009:12:12:51.443] fnt bck/srv1 0/0/5007 212 -- 0/0/0/0/3 0/0 -->
+<decoder name="haproxy-fields">
+  <parent>haproxy</parent>
+  <regex type="pcre2">^(\S+):(\d+) \[[^\]]+\] (\S+) ([^/\s]+)/(\S+) -?\d+/-?\d+/\+?-?\d+ \+?\d+ (\S{2}) </regex>
+  <order>srcip, srcport, haproxy.frontend, haproxy.backend, haproxy.server, haproxy.termination_state</order>
+</decoder>
+
+<!-- Connection error: 10.0.1.2:33318 [06/Feb/2009:12:14:15.001] https-in/1: SSL handshake failure -->
+<decoder name="haproxy-fields">
+  <parent>haproxy</parent>
+  <regex type="pcre2">^(\S+):(\d+) \[[^\]]+\] ([^/\s:]+)(?:/[^\s:]+)?: (.+?)\.?$</regex>
+  <order>srcip, srcport, haproxy.frontend, haproxy.error</order>
+</decoder>
+
+<!-- Server wazuh/xdr2 is DOWN, reason: Layer4 connection problem, info: "Connection refused", check duration: 0ms. 1 active and 0 backup servers left. ... -->
+<decoder name="haproxy-fields">
+  <parent>haproxy</parent>
+  <regex type="pcre2">^(?:Backup )?Server ([^/\s]+)/(\S+) is (UP|DOWN|going DOWN for maintenance|stopping)</regex>
+  <order>haproxy.backend, haproxy.server, haproxy.state</order>
+</decoder>
+
+<!-- Health check for server wazuh/xdr2 failed, reason: Layer4 timeout, check duration: 2001ms, status: 0/2 DOWN. -->
+<decoder name="haproxy-fields">
+  <parent>haproxy</parent>
+  <regex type="pcre2">^(?:Health|Agent) check for (?:backup )?server ([^/\s]+)/(\S+) (?:conditionally )?(succeeded|failed)</regex>
+  <order>haproxy.backend, haproxy.server, haproxy.check_result</order>
+</decoder>
+
+<decoder name="haproxy-fields">
+  <parent>haproxy</parent>
+  <regex type="pcre2">, reason: ([^,]+)</regex>
+  <order>haproxy.reason</order>
+</decoder>
+
+<!-- backend wazuh has no server available! -->
+<decoder name="haproxy-fields">
+  <parent>haproxy</parent>
+  <regex type="pcre2">^\w+ (\S+) has no server available!</regex>
+  <order>haproxy.backend</order>
+</decoder>
+
+<!-- Proxy wazuh stopped (cumulated conns: FE: 0, BE: 120). -->
+<decoder name="haproxy-fields">
+  <parent>haproxy</parent>
+  <regex type="pcre2">^Proxy (\S+) stopped</regex>
+  <order>haproxy.proxy</order>
+</decoder>
