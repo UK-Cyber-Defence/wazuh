@@ -9,10 +9,10 @@
                  against every later-loading rule that shares a parent (see
                  WAZUH_BLOG_COVERAGE.md).
   Rule IDs ....: 132700 to 132799. The blog rules (132700 to 132707) are each
-                 marked with their original blog rule ID. 132710 to 132732
+                 marked with their original blog rule ID. 132710 to 132733
                  send each Zeek log to its own branch of the rule tree; the
                  sensor's detections hang from them in
-                 150000-zeek_sensor.xml.
+                 150000-zeek_sensor.xml and 150200-zeek_ics.xml.
   Requires ....: Zeek JSON logs read by a Wazuh agent from files whose path
                  contains "zeek" and ends in the log's name (for example
                  /opt/zeek/logs/current/dns.log), as the UK Cyber Defence
@@ -153,6 +153,12 @@
     <if_sid>132700</if_sid>
     <location>/known_</location>
     <description>Zeek: asset record (known_hosts.log, known_services.log)</description>
+  </rule>
+
+  <rule id="132733" level="0">
+    <if_sid>132700</if_sid>
+    <location>/ics_wazuh.log</location>
+    <description>Zeek: industrial control system operation (ics_wazuh.log)</description>
   </rule>
 
   <!-- =============================== Wazuh blog rules ================= -->

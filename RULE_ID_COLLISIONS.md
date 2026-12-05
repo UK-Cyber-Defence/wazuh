@@ -1,6 +1,6 @@
 # Duplicate Check and Clean-up Record
 
-**Last checked:** 2026-12-05 (UTC), after adding the Zeek sensor rules, on this repository alone (171 rule files, 4,436 rules); last checked with the private repository on 2026-12-04, after the community rules import (171 rule files, 4,396 rules across both repositories)
+**Last checked:** 2026-12-05 (UTC), after adding the Zeek ICS rules, with the private repository and against the stock Wazuh 4.14 ruleset (190 rule files, 4,779 rules across both repositories); the stock check found that the Zeek sensor rules 150100 and 150101 collided with Wazuh's own FireEye rules, and they were renumbered to 150120 and 150121 (see [`FAULT_FIXES.md`](FAULT_FIXES.md))
 **Result:** no duplicate rule IDs, no duplicate rules, decoders or list entries, and no rule that chains to a rule loaded after it.
 
 Run the check before every commit and after every synchronisation from the live manager. Include the private repository when you have it, because Wazuh loads both together:
@@ -8,6 +8,8 @@ Run the check before every commit and after every synchronisation from the live 
 ```bash
 python3 tools/check-duplicates.py . ../wazuh-private
 ```
+
+On a host with the stock Wazuh ruleset (a manager, or a copy passed with `--stock DIR`) it also reports any custom rule ID that Wazuh's own rules already use: Wazuh loads its own rules first and silently drops the custom one.
 
 The script exits non-zero if it finds a rule ID defined more than once, a rule identical to an earlier rule with the same parent (both have the same level, and Wazuh breaks ties between children of the same level in load order, so the later copy can never fire), a rule chaining to a rule that loads after it, a decoder defined more than once, or a repeated CDB list key or list file.
 

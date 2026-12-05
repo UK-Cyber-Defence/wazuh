@@ -610,15 +610,15 @@
     </mitre>
   </rule>
 
-  <rule id="150100" level="1">
+  <rule id="150120" level="1">
     <if_sid>132724</if_sid>
     <field name="request_type">^TGS$</field>
     <field name="cipher" type="pcre2">(?i)^rc4</field>
     <description>Zeek: Kerberos service ticket with RC4 encryption</description>
   </rule>
 
-  <rule id="150101" level="10" frequency="10" timeframe="60">
-    <if_matched_sid>150100</if_matched_sid>
+  <rule id="150121" level="10" frequency="10" timeframe="60">
+    <if_matched_sid>150120</if_matched_sid>
     <same_field>id.orig_h</same_field>
     <description>Zeek: $(id.orig_h) requested 10 or more RC4 Kerberos service tickets within a minute - possible Kerberoasting</description>
     <mitre>
