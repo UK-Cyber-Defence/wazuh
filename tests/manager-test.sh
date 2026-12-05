@@ -69,6 +69,8 @@ mkdir -p /run/lock
 printf 'analysisd.rlimit_nofile=16384\nremoted.rlimit_nofile=16384\nwazuh_db.rlimit_nofile=16384\n' >> /var/ossec/etc/local_internal_options.conf
 "${repo}/tools/declare-lists.sh" --no-restart lists seed-lists
 "${repo}/deploy.sh" --no-restart --allow-dirty
+# The samples' domain controller, for the rules that depend on the list.
+printf '192.168.10.5:test domain controller\n' >> /var/ossec/etc/lists/zeek-domain-controllers
 EOS
 then
     tail -n 40 "${WORK}/deploy.log" >&2
