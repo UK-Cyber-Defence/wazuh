@@ -1,0 +1,126 @@
+<!--
+  UK Cyber Defence, 2026-12-05 (UTC): NetApp ONTAP 9 audit log and EMS events (decoder
+  decoders/netapp_ontap_decoders.xml). ID range 231200-231299.
+
+  ONTAP audits every command and REST request that changes something. These rules raise the ones that destroy data
+  or recovery points, weaken ransomware protection or auditing, or change who can sign in. "Unsuccessful attempts
+  since last login" entries are a banner ONTAP prints at sign-in, not a failure, and are left at level 0.
+-->
+<group name="netapp,ontap,storage,">
+
+  <rule id="231200" level="0">
+    <decoded_as>netapp-ontap-audit</decoded_as>
+    <description>NetApp ONTAP audit log messages grouped.</description>
+  </rule>
+
+  <rule id="231201" level="0">
+    <if_sid>231200</if_sid>
+    <field name="netapp.result" type="pcre2">Unsuccessful attempts since last login</field>
+    <description>NetApp ONTAP sign-in banner: unsuccessful attempts since last sign-in.</description>
+  </rule>
+
+  <rule id="231202" level="5">
+    <if_sid>231200</if_sid>
+    <field name="netapp.command">^Login Attempt$</field>
+    <field name="netapp.result" type="pcre2">^(?:Error|Failure)</field>
+    <description>NetApp ONTAP: failed sign-in for $(netapp.user) over $(netapp.application) from $(netapp.source): $(netapp.result).</description>
+    <group>authentication_failed,ontap_login_failed,</group>
+  </rule>
+
+  <rule id="231203" level="3">
+    <if_sid>231200</if_sid>
+    <field name="netapp.command" type="pcre2">^(?:Logging in|Login Attempt)$</field>
+    <field name="netapp.result" type="pcre2">^Success</field>
+    <description>NetApp ONTAP: $(netapp.user) signed in over $(netapp.application) from $(netapp.source).</description>
+    <group>authentication_success,</group>
+  </rule>
+
+  <rule id="231204" level="10">
+    <if_sid>231200</if_sid>
+    <field name="netapp.command" type="pcre2">(?i)^(?:volume (?:snapshot )?delete|volume destroy|vol(?:ume)? offline|volume restrict|snapshot delete|volume snapshot (?:policy )?(?:delete|modify)|aggr(?:egate)? delete|vserver delete|lun delete|snapmirror (?:delete|break|release)|DELETE /api/storage/(?:volumes|aggregates|luns)|DELETE /api/storage/volumes/\S+/snapshots|DELETE /api/snapmirror)</field>
+    <field name="netapp.result" type="pcre2">^(?:Success|Pending)</field>
+    <description>NetApp ONTAP: volumes, snapshots or replicas deleted or taken offline by $(netapp.user) from $(netapp.source): $(netapp.command)</description>
+    <mitre>
+      <id>T1485</id>
+      <id>T1490</id>
+    </mitre>
+    <group>data_deletion,</group>
+  </rule>
+
+  <rule id="231205" level="12">
+    <if_sid>231200</if_sid>
+    <field name="netapp.command" type="pcre2">(?i)anti-ransomware.*\b(?:disable|pause)\b|snaplock .*\b(?:delete|modify)\b|PATCH /api/storage/volumes/\S+.*anti_ransomware</field>
+    <field name="netapp.result" type="pcre2">^(?:Success|Pending)</field>
+    <description>NetApp ONTAP: ransomware protection or SnapLock changed by $(netapp.user) from $(netapp.source): $(netapp.command)</description>
+    <mitre>
+      <id>T1562.001</id>
+      <id>T1490</id>
+    </mitre>
+    <group>backup_tamper,</group>
+  </rule>
+
+  <rule id="231206" level="10">
+    <if_sid>231200</if_sid>
+    <field name="netapp.command" type="pcre2">(?i)^(?:cluster log-forwarding (?:delete|modify)|security audit (?:modify|log-forwarding)|DELETE /api/security/audit)</field>
+    <field name="netapp.result" type="pcre2">^(?:Success|Pending)</field>
+    <description>NetApp ONTAP: audit logging or log forwarding changed by $(netapp.user) from $(netapp.source): $(netapp.command)</description>
+    <mitre>
+      <id>T1562.002</id>
+    </mitre>
+    <group>audit_tamper,</group>
+  </rule>
+
+  <rule id="231207" level="8">
+    <if_sid>231200</if_sid>
+    <field name="netapp.command" type="pcre2">(?i)^(?:security login (?:create|delete|modify|password|unlock|role (?:create|modify|delete)|publickey create)|security multi-admin-verify (?:modify|rule delete)|(?:POST|PATCH|DELETE) /api/security/(?:accounts|roles|multi-admin-verify))</field>
+    <field name="netapp.result" type="pcre2">^(?:Success|Pending)</field>
+    <description>NetApp ONTAP: accounts, roles or multi-admin verification changed by $(netapp.user) from $(netapp.source): $(netapp.command)</description>
+    <mitre>
+      <id>T1098</id>
+    </mitre>
+    <group>account_changed,</group>
+  </rule>
+
+  <rule id="231208" level="7">
+    <if_sid>231200</if_sid>
+    <field name="netapp.command" type="pcre2">(?i)^(?:set (?:-privilege )?d(?:iag(?:nostic)?)?\b|systemshell|system node run)</field>
+    <field name="netapp.result" type="pcre2">^(?:Success|Pending)</field>
+    <description>NetApp ONTAP: $(netapp.user) used diagnostic privilege or the system shell from $(netapp.source): $(netapp.command)</description>
+    <mitre>
+      <id>T1059</id>
+    </mitre>
+  </rule>
+
+  <!-- EMS events -->
+  <rule id="231220" level="0">
+    <decoded_as>netapp-ontap-ems</decoded_as>
+    <description>NetApp ONTAP EMS events grouped.</description>
+  </rule>
+
+  <rule id="231221" level="5">
+    <if_sid>231220</if_sid>
+    <field name="netapp.ems" type="pcre2">^(?:security\.invalid\.login|sshd\.auth\.loginDenied|login\.auth\.failed)</field>
+    <description>NetApp ONTAP: failed sign-in on $(netapp.node): $(netapp.message)</description>
+    <group>authentication_failed,ontap_login_failed,</group>
+  </rule>
+
+  <rule id="231222" level="12">
+    <if_sid>231220</if_sid>
+    <field name="netapp.ems" type="pcre2">^(?:callhome\.)?arw\.(?:volume\.state|vserver\.state|snapshot\.created|attack|alert|activity)|^callhome\.arw\.activity\.seen</field>
+    <description>NetApp ONTAP Autonomous Ransomware Protection event on $(netapp.node): $(netapp.ems) $(netapp.message)</description>
+    <mitre>
+      <id>T1486</id>
+    </mitre>
+    <group>malware,</group>
+  </rule>
+
+  <rule id="231223" level="10" frequency="8" timeframe="120">
+    <if_matched_group>ontap_login_failed</if_matched_group>
+    <description>NetApp ONTAP: eight or more failed sign-ins within two minutes.</description>
+    <mitre>
+      <id>T1110</id>
+    </mitre>
+    <group>authentication_failures,attack,</group>
+  </rule>
+
+</group>

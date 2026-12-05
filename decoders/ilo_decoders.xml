@@ -1,0 +1,31 @@
+<!--
+  UK Cyber Defence, 2026-12-05 (UTC): HPE iLO 4, 5 and 6 remote syslog (Security > Remote Syslog). iLO sends its
+  event log as syslog with the tag "#ILO5" (or iLO 4, iLO 6) in place of a program name, for example
+    <134>1 2026-12-05T03:00:00Z ilo-srv01 #ILO5 - - - Browser login: Administrator - 10.0.0.5(DNS name not found).
+  The iLO event log message texts are not published as a complete list, so the rules in rules/231500-ilo.xml match
+  on the phrases HPE uses ("login", "login failure", "unauthorized login attempts", "Firmware flashed", user
+  added, modified or deleted). Check them against a live iLO before relying on them.
+-->
+<decoder name="ilo">
+  <prematch type="pcre2">(?:^|\s)#?[Ii][Ll][Oo] ?\d\b</prematch>
+</decoder>
+
+<decoder name="ilo-fields">
+  <parent>ilo</parent>
+  <regex type="pcre2">#?[Ii][Ll][Oo] ?(\d)\b(?: - - -)?:? (.*)$</regex>
+  <order>ilo.version, ilo.message</order>
+</decoder>
+
+<!-- Browser login: Administrator - 10.0.0.5(DNS name not found). -->
+<decoder name="ilo-fields">
+  <parent>ilo</parent>
+  <regex type="pcre2">(?:login|logout)(?: failure)?: ([^\s-][^-]*?) - ([0-9a-fA-F:.]+[0-9a-fA-F])\(</regex>
+  <order>dstuser, srcip</order>
+</decoder>
+
+<!-- Browser login failure from: 10.0.0.5(DNS name not found). -->
+<decoder name="ilo-fields">
+  <parent>ilo</parent>
+  <regex type="pcre2">\bfrom:? ([0-9a-fA-F:.]+[0-9a-fA-F])\(</regex>
+  <order>srcip</order>
+</decoder>

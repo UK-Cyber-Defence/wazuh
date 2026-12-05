@@ -333,7 +333,7 @@ On 2026-12-04, GitHub was searched for Wazuh rule repositories updated in the pr
 
 ### UK Cyber Defence Estate Rules
 
-On 2026-12-05, rules were written for services in UK Cyber Defence's own estate that neither the stock Wazuh ruleset nor any community repository covered. They use IDs 230000 to 230699, and 230700 to 239999 are free for further estate rules. Each log format was taken from the product's own source code.
+On 2026-12-05, rules were written for services in UK Cyber Defence's own estate that neither the stock Wazuh ruleset nor any community repository covered. They use IDs 230000 to 230699, and 230700 to 230999 are free for further estate rules. Each log format was taken from the product's own source code.
 
 | Technology | Rule file | Decoders |
 |---|---|---|
@@ -346,6 +346,25 @@ On 2026-12-05, rules were written for services in UK Cyber Defence's own estate 
 | Graylog server | `rules/230600-graylog.xml` | `graylog_decoders.xml` |
 
 [`ESTATE_RULES.md`](ESTATE_RULES.md) describes what each file detects, the logging and agent settings each host needs, what was left out and how the rules were tested.
+
+### Client Application Rules
+
+On 2026-12-05, rules were written for applications found across client estates that had no coverage: remote access tools, backup and storage systems, server management controllers, and identity and security services. They use IDs 231000 to 231999, 100 per product.
+
+| Technology | Rule file | Decoders |
+|---|---|---|
+| Remote access tools (service installs for about 40 products, ScreenConnect, RealVNC, Splashtop, LogMeIn, TeamViewer, AnyDesk) | `rules/231000-remote_access_tools.xml` | `remote_access_tools_decoders.xml`, stock event channel |
+| Veeam Backup &amp; Replication | `rules/231100-veeam.xml` | stock event channel |
+| NetApp ONTAP | `rules/231200-netapp_ontap.xml` | `netapp_ontap_decoders.xml` |
+| Nutanix Prism | `rules/231300-nutanix.xml` | `nutanix_decoders.xml` |
+| Dell iDRAC | `rules/231400-idrac.xml` | `idrac_decoders.xml` |
+| HPE iLO | `rules/231500-ilo.xml` | `ilo_decoders.xml` |
+| Okta | `rules/231600-okta.xml` | stock `json`, collector `tools/collectors/okta_system_log.py` |
+| Cisco Duo | `rules/231700-duo.xml` | stock `json` (replaces `200930-duo.xml`) |
+| Cisco Umbrella | `rules/231800-cisco_umbrella.xml` | Wazuh AWS module |
+| Bitdefender GravityZone | `rules/231900-gravityzone.xml` | `CEF_decoders.xml` |
+
+[`CLIENT_APPLICATIONS.md`](CLIENT_APPLICATIONS.md) describes what each file detects, what each client must switch on to send the logs, how confident each format is and how the rules were tested.
 
 ## Severity Levels
 
@@ -507,7 +526,6 @@ Rule counts exclude `overwrite="yes"` rules, which redefine built-in Wazuh rules
 | `rules/200900-wazuh_inventory.xml` | 200900 | 200900 | 1 | 0 |
 | `rules/200910-wazuh_sca.xml` | 200910 | 200910 | 1 | 0 |
 | `rules/200920-dnstwist.xml` | 200920 | 200921 | 2 | 0 |
-| `rules/200930-duo.xml` | 200930 | 200930 | 1 | 0 |
 | `rules/200940-mimecast.xml` | 200940 | 200940 | 1 | 0 |
 | `rules/200960-dfir_iris.xml` | 200960 | 200960 | 1 | 0 |
 | `rules/200970-phishing.xml` | 200970 | 200970 | 1 | 0 |
@@ -542,6 +560,16 @@ Rule counts exclude `overwrite="yes"` rules, which redefine built-in Wazuh rules
 | `rules/230400-nagios.xml` | 230400 | 230490 | 18 | 0 |
 | `rules/230500-opensearch_audit.xml` | 230500 | 230513 | 14 | 0 |
 | `rules/230600-graylog.xml` | 230600 | 230605 | 6 | 0 |
+| `rules/231000-remote_access_tools.xml` | 231001 | 231064 | 31 | 0 |
+| `rules/231100-veeam.xml` | 231100 | 231125 | 26 | 0 |
+| `rules/231200-netapp_ontap.xml` | 231200 | 231223 | 13 | 0 |
+| `rules/231300-nutanix.xml` | 231300 | 231306 | 7 | 0 |
+| `rules/231400-idrac.xml` | 231400 | 231408 | 9 | 0 |
+| `rules/231500-ilo.xml` | 231500 | 231508 | 9 | 0 |
+| `rules/231600-okta.xml` | 231600 | 231624 | 18 | 0 |
+| `rules/231700-duo.xml` | 231700 | 231716 | 13 | 0 |
+| `rules/231800-cisco_umbrella.xml` | 231800 | 231812 | 8 | 0 |
+| `rules/231900-gravityzone.xml` | 231900 | 231909 | 10 | 0 |
 | `rules/300001-win_sigma_rules_builtin.xml` | 300001 | 300007 | 7 | 0 |
 | `rules/300100-cisco_secure_endpoint.xml` | 300100 | 300102 | 3 | 0 |
 | `rules/400200-open-audit.xml` | 400201 | 400225 | 24 | 0 |
@@ -558,7 +586,7 @@ Rule counts exclude `overwrite="yes"` rules, which redefine built-in Wazuh rules
 | `rules/local_rules.xml` | 100200 | 100417 | 32 | 0 |
 | `rules/sysmon_sensor_health_rules.xml` | 200600 | 200666 | 25 | 0 |
 
-**Totals:** 178 rule files, 4434 rules, 5 overrides of built-in rules.
+**Totals:** 187 rule files, 4577 rules, 5 overrides of built-in rules.
 
 ### Decoder Files
 
@@ -587,6 +615,8 @@ Rule counts exclude `overwrite="yes"` rules, which redefine built-in Wazuh rules
 - `decoders/graylog_decoders.xml`
 - `decoders/haproxy_decoders.xml`
 - `decoders/hashicorp_vault_decoders.xml`
+- `decoders/idrac_decoders.xml`
+- `decoders/ilo_decoders.xml`
 - `decoders/keepalived_decoders.xml`
 - `decoders/langflow_cve_2026_33017_decoders.xml`
 - `decoders/local_decoder.xml`
@@ -597,13 +627,16 @@ Rule counts exclude `overwrite="yes"` rules, which redefine built-in Wazuh rules
 - `decoders/mongodb-mongobleed-decoders.xml`
 - `decoders/nagios_decoders.xml`
 - `decoders/naxsi-opnsense_decoders.xml`
+- `decoders/netapp_ontap_decoders.xml`
 - `decoders/nextcloud_decoders.xml`
+- `decoders/nutanix_decoders.xml`
 - `decoders/onepassword_decoders.xml`
 - `decoders/pfsense-decoders.xml`
 - `decoders/proxmox_decoders.xml`
 - `decoders/pulse_agent_decoders.xml`
 - `decoders/qnap_decoders.xml`
 - `decoders/rapid_scada_decoders.xml`
+- `decoders/remote_access_tools_decoders.xml`
 - `decoders/rogueplanet_decoders.xml`
 - `decoders/suid_sgid_binaries_decoders.xml`
 - `decoders/trivy_container_images_decoders.xml`
@@ -673,6 +706,8 @@ Seed lists, installed only when missing (see [Deployment](#deployment)):
 | `COMMUNITY_RULES.md` | GitHub search of 2026-12-04: community rules imported, corrected and rejected, and how they were tested |
 | `licenses/` | Licences of the community and third-party sources imported into this ruleset |
 | `RULE_ID_COLLISIONS.md` | Result of the last duplicate check and the record of the 2026-11-30 clean-up |
+| `CLIENT_APPLICATIONS.md` | Rules for applications common in client estates, written on 2026-12-05: coverage, client-side settings, confidence and testing |
+| `tools/collectors/okta_system_log.py` | Collects the Okta System Log into a JSON file for the agent |
 | `ESTATE_RULES.md` | Rules for UK Cyber Defence's own estate, written on 2026-12-05: coverage, host logging settings and testing |
 | `FAULT_FIXES.md` | Faults fixed on 2026-12-05 that had stopped rules firing, the alerting changes to expect, and how they were tested |
 
@@ -697,7 +732,7 @@ Before committing, run the duplicate check against both repositories. It must re
 python3 tools/check-duplicates.py . ../wazuh-private
 ```
 
-IDs 130000 to 136799 are used by the Wazuh blog files, 100 per article; 136800 to 149999 are free for future blog articles. IDs 210000 to 219999 are reserved for the SOCFortress Agentic AI Attacks files and 220000 to 229999 for community imports, 100 per technology (221400 onwards are free). IDs 230000 to 239999 are for rules about UK Cyber Defence's own estate (230700 onwards are free), 100 per technology, 200600 to 200699 for Sysmon sensor health, and 101400 to 101458 hold the renumbered SOCFortress PowerShell script-block rules.
+IDs 130000 to 136799 are used by the Wazuh blog files, 100 per article; 136800 to 149999 are free for future blog articles. IDs 210000 to 219999 are reserved for the SOCFortress Agentic AI Attacks files and 220000 to 229999 for community imports, 100 per technology (221400 onwards are free). IDs 230000 to 230999 are for rules about UK Cyber Defence's own estate (230700 onwards are free) and 231000 to 239999 for applications common in client estates (232000 onwards are free), 100 per technology, 200600 to 200699 for Sysmon sensor health, and 101400 to 101458 hold the renumbered SOCFortress PowerShell script-block rules.
 
 Wazuh reads rule files in name order, and a rule can only name a parent that has already loaded. When an event matches a rule, Wazuh tries that rule's children with the level-0 children first, then the others from the highest level down; load order only decides between children of the same level. A new rule can therefore take events from an existing rule in any file if its level is higher, and from a rule in a later file if the levels are equal. New parent decoders load after the stock decoders but can take lines from this repository's decoders whose file names sort later, so a prematch must be specific to its product. Before adding rules, test them against every existing rule that shares a parent, as described in [`SOCFORTRESS_SYNC.md`](SOCFORTRESS_SYNC.md#testing). In Wazuh's default regex syntax (OS_Regex) an unescaped `.` is a literal dot: use `\.+` or PCRE2 to mean any characters. Windows event channel fields under `win.eventdata` hold each backslash twice (`C:\\Windows\\System32`), while `win.system.message` holds it once; in PCRE2, separate path components with `\\+`, which matches either form. Inside analysisd fields have no `data.` prefix (that exists only in `alerts.json`), so write `win.eventdata.hashes`, not `data.win.eventdata.hashes`. To silence a stock rule for known-good activity, add a child rule rather than an `overwrite="yes"` copy: an overwrite keeps the stock parent but replaces all of the stock conditions. [`FAULT_FIXES.md`](FAULT_FIXES.md) records what each of these mistakes had broken. FIM rules that check a file's hash against a malware list belong in `100001-fim_malware_hash_checks.xml`, so they load before every path-based FIM rule.
 

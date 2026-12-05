@@ -1,0 +1,27 @@
+<!--
+  UK Cyber Defence, 2026-12-05 (UTC): Dell iDRAC remote syslog (iDRAC Enterprise or Datacenter licence; Settings >
+  Remote Syslog, and "Remote System Log" ticked for the alert categories wanted). Lines look like
+    Severity: Informational, Category: Audit, MessageID: USR0030, Message: Successfully logged in using root, from 10.1.1.5 and GUI.
+  so Wazuh's pre-decoder reads "Severity" as the program name. Message IDs are from Dell's Event and Error Message
+  Reference. Rules: rules/231400-idrac.xml.
+-->
+<decoder name="idrac">
+  <program_name>^Severity$</program_name>
+  <prematch type="pcre2">Category: [\w ]+, MessageID: [A-Z]+\d+</prematch>
+</decoder>
+
+<decoder name="idrac-fields">
+  <parent>idrac</parent>
+  <regex type="pcre2">^\s*(\w+), Category: ([\w ]+), MessageID: ([A-Z]+\d+), Message: (.*)$</regex>
+  <order>idrac.severity, idrac.category, idrac.message_id, idrac.message</order>
+</decoder>
+
+<!-- USR0030 Successfully logged in using <user>, from <ip> and <interface>.
+     USR0031 Unable to log in for <user> from <ip> using <interface>.
+     USR0032 The session for <user> from <ip> using <interface> is logged off.
+     USR0034 Login attempt alert for <user> from <ip> using <interface>, IP will be blocked for <n> seconds. -->
+<decoder name="idrac-fields">
+  <parent>idrac</parent>
+  <regex type="pcre2">(?:using|for) "?([^",]*?)"?,? from "?([0-9a-fA-F:.]+[0-9a-fA-F])"? (?:and|using) ([\w -]+?)[.,]</regex>
+  <order>dstuser, srcip, idrac.interface</order>
+</decoder>

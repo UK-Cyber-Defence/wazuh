@@ -1,0 +1,303 @@
+<!--
+  UK Cyber Defence, 2026-12-05 (UTC): remote access and remote monitoring tools in client estates.
+  ID range 231000-231099. Decoders: decoders/remote_access_tools_decoders.xml and the stock event channel decoder.
+
+  Ransomware operators install these tools for persistence, so a new remote access service is raised whatever
+  the product. Where a client uses one of these tools legitimately, add a level-0 child rule for its service name
+  to the client's rules in the private repository rather than lowering these rules.
+
+  Sources: ScreenConnect writes event 100 (connected), 101 (disconnected), 200 (command executed, with its length)
+  and 201 (files transferred) to the Application log under the provider "ScreenConnect Client (<id>)". RealVNC Server
+  writes event 256 to the Application log under "VNC Server"; a failed password is logged as a disconnection
+  carrying "[AuthFailure]". Splashtop Streamer writes to its own channels: Status/Operational 200 (added to a
+  team) and 300 (connection initiated), and Remote Session/Operational 1000 (session started), 1001 (ended),
+  1100 (file copied off the endpoint) and 1101 (file copied to it). The LogMeIn host writes service start and stop,
+  sign-in and sign-out, and remote control start and stop to the Application log under "LogMeIn".
+-->
+<group name="remote_access,">
+
+  <!-- Any remote access tool installed as a Windows service (System event 7045, stock rule 61138) -->
+  <rule id="231001" level="10">
+    <if_sid>61138</if_sid>
+    <field name="win.eventdata.serviceName" type="pcre2">(?i)AnyDesk|ScreenConnect|ConnectWise Control|TeamViewer|Splashtop|LogMeIn|GoTo ?(?:Resolve|Assist|Opener)|RustDesk|Atera|NinjaRMM|Kaseya|Action1|SimpleHelp|Mesh ?Agent|Zoho ?Assist|Remote ?Utilities|RemotePC|Supremo|DWAgent|DWService|Level\.io|Tactical ?RMM|NetSupport|Radmin|UltraVNC|TightVNC|RealVNC|vncserver|BeyondTrust|Bomgar|Chrome Remote Desktop|chromoting|ngrok|Parsec|ISL Light|Ammyy|N-able|Take Control|Datto RMM|CentraStage</field>
+    <description>Remote access tool installed as a Windows service: $(win.eventdata.serviceName) ($(win.eventdata.imagePath)).</description>
+    <mitre>
+      <id>T1219</id>
+      <id>T1543.003</id>
+    </mitre>
+    <group>remote_access_install,</group>
+  </rule>
+
+  <rule id="231002" level="10">
+    <if_sid>61138</if_sid>
+    <field name="win.eventdata.imagePath" type="pcre2">(?i)\\(?:AnyDesk|ScreenConnect\.ClientService|TeamViewer_Service|SRService|LMIGuardianSvc|LogMeIn|GoToAssist|rustdesk|AteraAgent|NinjaRMMAgent|AgentMon|action1_agent|Remote Access Service|MeshAgent|ZohoMeeting|rutserv|RemotePCService|Supremo(?:Service)?|dwagsvc|TacticalAgent|client32|rserver3|winvnc|tvnserver|vncserver|bomgar-scc|remoting_host|ngrok)\.exe</field>
+    <description>Remote access tool installed as a Windows service: $(win.eventdata.serviceName) ($(win.eventdata.imagePath)).</description>
+    <mitre>
+      <id>T1219</id>
+      <id>T1543.003</id>
+    </mitre>
+    <group>remote_access_install,</group>
+  </rule>
+
+  <!-- ScreenConnect (ConnectWise) client, Application log -->
+  <rule id="231010" level="0">
+    <if_sid>60600, 60601, 60602</if_sid>
+    <field name="win.system.providerName" type="pcre2">^ScreenConnect</field>
+    <description>ScreenConnect client events grouped.</description>
+  </rule>
+
+  <rule id="231011" level="7">
+    <if_sid>231010</if_sid>
+    <field name="win.system.eventID">^100$</field>
+    <description>ScreenConnect session connected to this computer: $(win.system.message)</description>
+    <mitre>
+      <id>T1219</id>
+    </mitre>
+    <group>remote_access_session,</group>
+  </rule>
+
+  <rule id="231012" level="3">
+    <if_sid>231010</if_sid>
+    <field name="win.system.eventID">^101$</field>
+    <description>ScreenConnect session disconnected: $(win.system.message)</description>
+    <group>remote_access_session,</group>
+  </rule>
+
+  <rule id="231013" level="8">
+    <if_sid>231010</if_sid>
+    <field name="win.system.eventID">^200$</field>
+    <description>Command run on this computer through ScreenConnect: $(win.system.message)</description>
+    <mitre>
+      <id>T1219</id>
+      <id>T1059</id>
+    </mitre>
+    <group>remote_access_command,</group>
+  </rule>
+
+  <rule id="231014" level="8">
+    <if_sid>231010</if_sid>
+    <field name="win.system.eventID">^201$</field>
+    <description>Files transferred through ScreenConnect: $(win.system.message)</description>
+    <mitre>
+      <id>T1105</id>
+      <id>T1219</id>
+    </mitre>
+    <group>remote_access_transfer,</group>
+  </rule>
+
+  <rule id="231015" level="11" frequency="10" timeframe="300">
+    <if_matched_sid>231013</if_matched_sid>
+    <description>Ten or more commands run through ScreenConnect within five minutes.</description>
+    <mitre>
+      <id>T1219</id>
+      <id>T1059</id>
+    </mitre>
+    <group>remote_access_command,</group>
+  </rule>
+
+  <!-- RealVNC Server, Application log (Windows) -->
+  <rule id="231020" level="0">
+    <if_sid>60600, 60601, 60602</if_sid>
+    <field name="win.system.providerName">^VNC Server$</field>
+    <description>RealVNC Server events grouped.</description>
+  </rule>
+
+  <rule id="231021" level="6">
+    <if_sid>231020</if_sid>
+    <field name="win.system.message" type="pcre2">Connections[,:] authenticated:</field>
+    <description>RealVNC Server: a VNC session was authenticated ($(win.system.message)).</description>
+    <mitre>
+      <id>T1021.005</id>
+    </mitre>
+    <group>remote_access_session,authentication_success,</group>
+  </rule>
+
+  <rule id="231022" level="5">
+    <if_sid>231020</if_sid>
+    <field name="win.system.message" type="pcre2">\[AuthFailure\]</field>
+    <description>RealVNC Server: a VNC sign-in failed ($(win.system.message)).</description>
+    <group>authentication_failed,vnc_auth_failed,</group>
+  </rule>
+
+  <!-- RealVNC Server, syslog (Linux) -->
+  <rule id="231025" level="0">
+    <decoded_as>realvnc</decoded_as>
+    <description>RealVNC Server (Linux) messages grouped.</description>
+  </rule>
+
+  <rule id="231026" level="6">
+    <if_sid>231025</if_sid>
+    <field name="realvnc.event">^authenticated$</field>
+    <description>RealVNC Server: a VNC session was authenticated for $(realvnc.peer) from $(srcip).</description>
+    <mitre>
+      <id>T1021.005</id>
+    </mitre>
+    <group>remote_access_session,authentication_success,</group>
+  </rule>
+
+  <rule id="231027" level="5">
+    <if_sid>231025</if_sid>
+    <match type="pcre2">\[AuthFailure\]</match>
+    <description>RealVNC Server: a VNC sign-in from $(srcip) failed.</description>
+    <group>authentication_failed,vnc_auth_failed,</group>
+  </rule>
+
+  <rule id="231028" level="10" frequency="6" timeframe="120">
+    <if_matched_group>vnc_auth_failed</if_matched_group>
+    <description>Six or more failed VNC sign-ins within two minutes (possible password guessing).</description>
+    <mitre>
+      <id>T1110</id>
+      <id>T1021.005</id>
+    </mitre>
+    <group>authentication_failures,attack,</group>
+  </rule>
+
+  <!-- Splashtop Streamer, own event channels -->
+  <rule id="231030" level="0">
+    <if_sid>60009, 60010, 60011</if_sid>
+    <field name="win.system.channel" type="pcre2">^Splashtop-Splashtop Streamer-</field>
+    <description>Splashtop Streamer events grouped.</description>
+  </rule>
+
+  <rule id="231031" level="7">
+    <if_sid>231030</if_sid>
+    <field name="win.system.eventID">^1000$</field>
+    <description>Splashtop remote session started on this computer: $(win.system.message)</description>
+    <mitre>
+      <id>T1219</id>
+    </mitre>
+    <group>remote_access_session,</group>
+  </rule>
+
+  <rule id="231032" level="3">
+    <if_sid>231030</if_sid>
+    <field name="win.system.eventID">^1001$</field>
+    <description>Splashtop remote session ended: $(win.system.message)</description>
+    <group>remote_access_session,</group>
+  </rule>
+
+  <rule id="231033" level="9">
+    <if_sid>231030</if_sid>
+    <field name="win.system.eventID">^1100$</field>
+    <description>File copied off this computer through Splashtop: $(win.system.message)</description>
+    <mitre>
+      <id>T1041</id>
+      <id>T1219</id>
+    </mitre>
+    <group>remote_access_transfer,</group>
+  </rule>
+
+  <rule id="231034" level="7">
+    <if_sid>231030</if_sid>
+    <field name="win.system.eventID">^1101$</field>
+    <description>File copied to this computer through Splashtop: $(win.system.message)</description>
+    <mitre>
+      <id>T1105</id>
+      <id>T1219</id>
+    </mitre>
+    <group>remote_access_transfer,</group>
+  </rule>
+
+  <rule id="231035" level="7">
+    <if_sid>231030</if_sid>
+    <field name="win.system.eventID">^200$</field>
+    <description>This computer's Splashtop Streamer was added to a Splashtop team: $(win.system.message)</description>
+    <mitre>
+      <id>T1219</id>
+    </mitre>
+  </rule>
+
+  <rule id="231036" level="5">
+    <if_sid>231030</if_sid>
+    <field name="win.system.eventID">^300$</field>
+    <description>Splashtop connection initiated to this computer: $(win.system.message)</description>
+    <group>remote_access_session,</group>
+  </rule>
+
+  <rule id="231037" level="10" frequency="10" timeframe="600">
+    <if_matched_sid>231033</if_matched_sid>
+    <description>Ten or more files copied off this computer through Splashtop within ten minutes.</description>
+    <mitre>
+      <id>T1041</id>
+    </mitre>
+    <group>remote_access_transfer,</group>
+  </rule>
+
+  <!-- LogMeIn host, Application log -->
+  <rule id="231040" level="5">
+    <if_sid>60600, 60601, 60602</if_sid>
+    <field name="win.system.providerName">^LogMeIn$</field>
+    <description>LogMeIn host: $(win.system.message)</description>
+    <mitre>
+      <id>T1219</id>
+    </mitre>
+    <group>remote_access_session,</group>
+  </rule>
+
+  <!-- TeamViewer: Connections_incoming.txt -->
+  <rule id="231050" level="7">
+    <decoded_as>teamviewer-incoming</decoded_as>
+    <description>TeamViewer $(teamviewer.connection_type) session from ID $(teamviewer.remote_id) ($(teamviewer.remote_name)) for local user $(dstuser), $(teamviewer.start) to $(teamviewer.end) UTC.</description>
+    <mitre>
+      <id>T1219</id>
+    </mitre>
+    <group>remote_access_session,</group>
+  </rule>
+
+  <rule id="231051" level="8">
+    <if_sid>231050</if_sid>
+    <field name="teamviewer.connection_type" type="pcre2">(?i)FileTransfer</field>
+    <description>TeamViewer file transfer session from ID $(teamviewer.remote_id) ($(teamviewer.remote_name)) for local user $(dstuser).</description>
+    <mitre>
+      <id>T1105</id>
+      <id>T1219</id>
+    </mitre>
+    <group>remote_access_transfer,</group>
+  </rule>
+
+  <!-- AnyDesk: connection_trace.txt and ad_svc.trace -->
+  <rule id="231060" level="7">
+    <decoded_as>anydesk-connection</decoded_as>
+    <field name="anydesk.direction">^Incoming$</field>
+    <description>AnyDesk incoming session from $(anydesk.alias) (ID $(anydesk.remote_id)), accepted by $(anydesk.auth).</description>
+    <mitre>
+      <id>T1219</id>
+    </mitre>
+    <group>remote_access_session,</group>
+  </rule>
+
+  <rule id="231061" level="5">
+    <if_sid>231060</if_sid>
+    <field name="anydesk.auth" type="pcre2">(?i)^REJECTED$</field>
+    <description>AnyDesk incoming session from $(anydesk.alias) (ID $(anydesk.remote_id)) was rejected.</description>
+    <group>anydesk_rejected,</group>
+  </rule>
+
+  <rule id="231062" level="10" frequency="5" timeframe="600">
+    <if_matched_sid>231061</if_matched_sid>
+    <same_field>anydesk.remote_id</same_field>
+    <description>AnyDesk ID $(anydesk.remote_id) was rejected five or more times within ten minutes.</description>
+    <mitre>
+      <id>T1219</id>
+      <id>T1110</id>
+    </mitre>
+    <group>attack,</group>
+  </rule>
+
+  <rule id="231063" level="3">
+    <decoded_as>anydesk-connection</decoded_as>
+    <field name="anydesk.direction">^Outgoing$</field>
+    <description>AnyDesk outgoing session to $(anydesk.alias) (ID $(anydesk.remote_id)).</description>
+    <group>remote_access_session,</group>
+  </rule>
+
+  <rule id="231064" level="7">
+    <decoded_as>anydesk-trace</decoded_as>
+    <description>AnyDesk session from $(srcip) through relay $(anydesk.relay).</description>
+    <mitre>
+      <id>T1219</id>
+    </mitre>
+    <group>remote_access_session,</group>
+  </rule>
+
+</group>

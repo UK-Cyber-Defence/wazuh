@@ -1,0 +1,78 @@
+<!--
+  UK Cyber Defence, 2026-12-05 (UTC): HPE iLO remote syslog (decoder decoders/ilo_decoders.xml).
+  ID range 231500-231599. HPE does not publish the iLO event log texts as a list; these rules match the phrases
+  HPE's documentation and support cases show. Check them against a live iLO before relying on them.
+-->
+<group name="ilo,hpe,hardware,">
+
+  <rule id="231500" level="0">
+    <decoded_as>ilo</decoded_as>
+    <description>HPE iLO messages grouped.</description>
+  </rule>
+
+  <rule id="231501" level="4">
+    <if_sid>231500</if_sid>
+    <field name="ilo.message" type="pcre2">(?i)^(?:Browser|SSH|XML|Redfish|IPMI|Remote Console|RIBCL)? ?login: </field>
+    <description>iLO: $(dstuser) signed in from $(srcip) ($(ilo.message)).</description>
+    <group>authentication_success,</group>
+  </rule>
+
+  <rule id="231502" level="5">
+    <if_sid>231500</if_sid>
+    <field name="ilo.message" type="pcre2">(?i)login failure|failed .*login|login .*failed|invalid (?:user|password|login)</field>
+    <description>iLO: failed sign-in from $(srcip) ($(ilo.message)).</description>
+    <group>authentication_failed,ilo_login_failed,</group>
+  </rule>
+
+  <rule id="231503" level="10">
+    <if_sid>231500</if_sid>
+    <field name="ilo.message" type="pcre2">(?i)unauthori[sz]ed login attempts</field>
+    <description>iLO detected repeated unauthorised sign-in attempts ($(ilo.message)).</description>
+    <mitre>
+      <id>T1110</id>
+    </mitre>
+    <group>authentication_failures,attack,</group>
+  </rule>
+
+  <rule id="231504" level="10" frequency="6" timeframe="120">
+    <if_matched_group>ilo_login_failed</if_matched_group>
+    <description>iLO: six or more failed sign-ins within two minutes.</description>
+    <mitre>
+      <id>T1110</id>
+    </mitre>
+    <group>authentication_failures,attack,</group>
+  </rule>
+
+  <rule id="231505" level="8">
+    <if_sid>231500</if_sid>
+    <field name="ilo.message" type="pcre2">(?i)\b(?:user|account)\b.*\b(?:added|created|deleted|removed|modified|privileges? changed)\b|\b(?:added|deleted|modified) (?:user|account)\b</field>
+    <description>iLO user account changed: $(ilo.message)</description>
+    <mitre>
+      <id>T1098</id>
+    </mitre>
+    <group>account_changed,</group>
+  </rule>
+
+  <rule id="231506" level="7">
+    <if_sid>231500</if_sid>
+    <field name="ilo.message" type="pcre2">(?i)firmware (?:flashed|update|upgrade)|flash(?:ed)? (?:the )?firmware</field>
+    <description>iLO firmware update: $(ilo.message)</description>
+  </rule>
+
+  <rule id="231507" level="6">
+    <if_sid>231500</if_sid>
+    <field name="ilo.message" type="pcre2">(?i)server power (?:removed|off)|server reset|power ?cycle|cold boot</field>
+    <description>iLO: server power changed: $(ilo.message)</description>
+    <group>availability,</group>
+  </rule>
+
+  <rule id="231508" level="6">
+    <if_sid>231500</if_sid>
+    <field name="ilo.message" type="pcre2">(?i)(?:event|security|integrated management) log cleared|\bIML cleared|\bIEL cleared</field>
+    <description>iLO log cleared: $(ilo.message)</description>
+    <mitre>
+      <id>T1070</id>
+    </mitre>
+  </rule>
+
+</group>

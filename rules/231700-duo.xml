@@ -1,0 +1,132 @@
+<!--
+  UK Cyber Defence, 2026-12-05 (UTC): Cisco Duo authentication and administrator logs, one JSON event per line as
+  written by Duo's own collector, DuoLogSync (github.com/duosecurity/duo_log_sync), to a file read by the agent with
+  log_format json. DuoLogSync adds the API host ("host": "api-xxxxxxxx.duosecurity.com"), which the administrator
+  rules use to tell Duo events from other JSON with similar field names. ID range 231700-231799. Field names are those of the Duo Admin API v2 logs.
+
+  Replaces rules/200930-duo.xml, whose single level-3 rule logged every Duo authentication alike, and only when the
+  events arrived with the location "duo_auth_logs".
+-->
+<group name="duo,identity,">
+
+  <!-- Authentication log -->
+  <!-- Duo authentication events carry "timestamp" and "event_type", so the stock Suricata rule 86600 claims them
+       first and its catch-all child 100002 would label them "Suricata Traffic". 231700 is a level-0 child of 86600,
+       which Wazuh tries before 100002. -->
+  <rule id="231700" level="0">
+    <if_sid>86600</if_sid>
+    <field name="txid" type="pcre2">^[0-9a-f-]{20,}$</field>
+    <field name="result" type="pcre2">^(?:success|denied|fraud|error)$</field>
+    <field name="factor" type="pcre2">.</field>
+    <description>Duo authentication events grouped.</description>
+  </rule>
+
+  <rule id="231701" level="3">
+    <if_sid>231700</if_sid>
+    <field name="result">^success$</field>
+    <description>Duo: $(user.name) authenticated to $(application.name) with $(factor) from $(access_device.ip).</description>
+    <group>authentication_success,</group>
+  </rule>
+
+  <rule id="231702" level="5">
+    <if_sid>231700</if_sid>
+    <field name="result" type="pcre2">^(?:denied|error)$</field>
+    <description>Duo: authentication denied for $(user.name) to $(application.name) from $(access_device.ip): $(reason).</description>
+    <group>authentication_failed,duo_denied,</group>
+  </rule>
+
+  <rule id="231703" level="12">
+    <if_sid>231700</if_sid>
+    <field name="result">^fraud$</field>
+    <description>Duo: $(user.name) reported a push as fraudulent ($(application.name), request from $(access_device.ip)).</description>
+    <mitre>
+      <id>T1621</id>
+      <id>T1078</id>
+    </mitre>
+    <group>attack,</group>
+  </rule>
+
+  <rule id="231704" level="10" frequency="5" timeframe="600">
+    <if_matched_group>duo_denied</if_matched_group>
+    <same_field>user.name</same_field>
+    <description>Duo: five or more denied authentications for $(user.name) within ten minutes (possible MFA fatigue or password guessing).</description>
+    <mitre>
+      <id>T1621</id>
+    </mitre>
+    <group>authentication_failures,attack,</group>
+  </rule>
+
+  <rule id="231705" level="8">
+    <if_sid>231700</if_sid>
+    <field name="result">^success$</field>
+    <field name="factor" type="pcre2">^(?:bypass_code|passcode_bypass)$</field>
+    <description>Duo: $(user.name) authenticated with a bypass code from $(access_device.ip).</description>
+    <mitre>
+      <id>T1556</id>
+    </mitre>
+  </rule>
+
+  <!-- Administrator log -->
+  <rule id="231710" level="0">
+    <decoded_as>json</decoded_as>
+    <action type="pcre2">^(?:admin_|bypass_|user_|group_|policy_|integration_|phone_|token_|hardtoken_|activation_|ssoidp_|directory_|trusted_endpoint)</action>
+    <field name="username" type="pcre2">.</field>
+    <field name="host" type="pcre2">\.duosecurity\.com$</field>
+    <description>Duo administrator events grouped.</description>
+  </rule>
+
+  <rule id="231711" level="5">
+    <if_sid>231710</if_sid>
+    <action type="pcre2">^admin_(?:login_error|2fa_error)$</action>
+    <description>Duo: administrator sign-in failed for $(username).</description>
+    <group>authentication_failed,</group>
+  </rule>
+
+  <rule id="231712" level="10">
+    <if_sid>231710</if_sid>
+    <action type="pcre2">^admin_lockout$</action>
+    <description>Duo: administrator $(username) locked out after failed sign-ins.</description>
+    <mitre>
+      <id>T1110</id>
+    </mitre>
+    <group>authentication_failures,</group>
+  </rule>
+
+  <rule id="231713" level="10">
+    <if_sid>231710</if_sid>
+    <action type="pcre2">^bypass_(?:create|view)$</action>
+    <description>Duo: bypass code created by $(username) for $(object).</description>
+    <mitre>
+      <id>T1556</id>
+    </mitre>
+    <group>account_changed,</group>
+  </rule>
+
+  <rule id="231714" level="10">
+    <if_sid>231710</if_sid>
+    <action type="pcre2">^admin_(?:create|update|delete|role_change)$|^admin_factor_restrictions_update$</action>
+    <description>Duo: administrator account changed by $(username): $(action) $(object).</description>
+    <mitre>
+      <id>T1098</id>
+    </mitre>
+    <group>account_changed,</group>
+  </rule>
+
+  <rule id="231715" level="8">
+    <if_sid>231710</if_sid>
+    <action type="pcre2">^(?:policy_(?:update|delete|create)|integration_(?:create|update|delete)|ssoidp_\w+)$</action>
+    <description>Duo: policy or integration changed by $(username): $(action) $(object).</description>
+    <mitre>
+      <id>T1556</id>
+    </mitre>
+    <group>config_changed,</group>
+  </rule>
+
+  <rule id="231716" level="5">
+    <if_sid>231710</if_sid>
+    <action type="pcre2">^(?:user_(?:delete|update)|phone_(?:delete|create)|token_delete)$</action>
+    <description>Duo: user or device changed by $(username): $(action) $(object).</description>
+    <group>account_changed,</group>
+  </rule>
+
+</group>

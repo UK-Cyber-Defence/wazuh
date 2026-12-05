@@ -4,7 +4,7 @@ These rules and decoders cover services in UK Cyber Defence's own estate that th
 
 The rules are our own work, under the repository's MIT licence. No rules for these products were found in the community repositories reviewed in [`COMMUNITY_RULES.md`](COMMUNITY_RULES.md). Each log format was taken from the product's own source code, not from guesswork: the decoder headers name the source files used, and every rule was tested against lines built from those messages.
 
-They use IDs 230000 to 230699, 100 per product. IDs from 230700 to 239999 are free for further rules about our own estate.
+They use IDs 230000 to 230699, 100 per product. IDs from 230700 to 230999 are free for further rules about our own estate; 231000 onwards hold the client application rules (see `CLIENT_APPLICATIONS.md`).
 
 ## What Each File Covers
 
