@@ -1,0 +1,131 @@
+<!--
+  UK Cyber Defence, 2026-12-05 (UTC): OpenSearch security plugin audit log, including the OpenSearch inside the
+  Graylog Data Node. ID range 230500-230599. Field names and categories come from the security plugin source
+  (org.opensearch.security.auditlog.impl.AuditMessage and AuditCategory).
+
+  The audit log must be written as one JSON object per line to a file (plugins.security.audit.type: log4j, with
+  a log4j appender for the "audit" logger that writes the message alone) and read by the Wazuh agent with
+  log_format json. Wazuh's JSON decoder supplies the fields; no custom decoder is needed.
+-->
+<group name="opensearch,opensearch_audit,">
+
+  <rule id="230500" level="0">
+    <decoded_as>json</decoded_as>
+    <field name="audit_format_version" type="pcre2">^\d+$</field>
+    <field name="audit_category" type="pcre2">^[A-Z_]+$</field>
+    <description>OpenSearch audit log messages grouped.</description>
+  </rule>
+
+  <rule id="230501" level="5">
+    <if_sid>230500</if_sid>
+    <field name="audit_category">^FAILED_LOGIN$</field>
+    <description>OpenSearch: failed sign-in for $(audit_request_effective_user) from $(audit_request_remote_address).</description>
+    <group>authentication_failed,</group>
+  </rule>
+
+  <rule id="230502" level="10" frequency="8" timeframe="120">
+    <if_matched_sid>230501</if_matched_sid>
+    <same_field>audit_request_remote_address</same_field>
+    <description>OpenSearch: eight or more failed sign-ins from $(audit_request_remote_address) within two minutes.</description>
+    <mitre>
+      <id>T1110</id>
+    </mitre>
+    <group>authentication_failures,attack,</group>
+  </rule>
+
+  <rule id="230503" level="5">
+    <if_sid>230500</if_sid>
+    <field name="audit_category">^MISSING_PRIVILEGES$</field>
+    <description>OpenSearch: $(audit_request_effective_user) was refused $(audit_request_privilege) on $(audit_trace_indices).</description>
+    <group>access_denied,</group>
+  </rule>
+
+  <rule id="230504" level="10" frequency="20" timeframe="120">
+    <if_matched_sid>230503</if_matched_sid>
+    <same_field>audit_request_effective_user</same_field>
+    <description>OpenSearch: $(audit_request_effective_user) was refused 20 or more times within two minutes (possible discovery).</description>
+    <mitre>
+      <id>T1087</id>
+    </mitre>
+    <group>access_denied,attack,</group>
+  </rule>
+
+  <rule id="230505" level="8">
+    <if_sid>230500</if_sid>
+    <field name="audit_category">^BAD_HEADERS$</field>
+    <description>OpenSearch: a request from $(audit_request_remote_address) carried internal security headers (possible spoofing).</description>
+    <mitre>
+      <id>T1134</id>
+    </mitre>
+    <group>attack,</group>
+  </rule>
+
+  <rule id="230506" level="4">
+    <if_sid>230500</if_sid>
+    <field name="audit_category">^SSL_EXCEPTION$</field>
+    <description>OpenSearch: TLS error on a connection from $(audit_request_remote_address).</description>
+  </rule>
+
+  <rule id="230507" level="9">
+    <if_sid>230500</if_sid>
+    <field name="audit_category">^OPENDISTRO_SECURITY_INDEX_ATTEMPT$</field>
+    <description>OpenSearch: $(audit_request_effective_user) tried to access the security configuration index from $(audit_request_remote_address).</description>
+    <mitre>
+      <id>T1098</id>
+    </mitre>
+    <group>attack,</group>
+  </rule>
+
+  <rule id="230508" level="10">
+    <if_sid>230500</if_sid>
+    <field name="audit_category">^COMPLIANCE_INTERNAL_CONFIG_WRITE$</field>
+    <description>OpenSearch: the security configuration (users, roles or mappings) was changed by $(audit_request_effective_user).</description>
+    <mitre>
+      <id>T1098</id>
+    </mitre>
+    <group>account_changed,config_changed,</group>
+  </rule>
+
+  <rule id="230509" level="8">
+    <if_sid>230500</if_sid>
+    <field name="audit_category">^CLUSTER_SETTINGS_CHANGED$</field>
+    <description>OpenSearch: cluster settings were changed by $(audit_request_effective_user).</description>
+    <group>config_changed,</group>
+  </rule>
+
+  <rule id="230510" level="5">
+    <if_sid>230500</if_sid>
+    <field name="audit_category">^INDEX_SETTINGS_CHANGED$</field>
+    <description>OpenSearch: settings of $(audit_trace_indices) were changed by $(audit_request_effective_user).</description>
+    <group>config_changed,</group>
+  </rule>
+
+  <rule id="230511" level="8">
+    <if_sid>230500</if_sid>
+    <field name="audit_category">^API_TOKEN_WRITE$</field>
+    <description>OpenSearch: an API token was created or revoked by $(audit_request_effective_user).</description>
+    <group>account_changed,</group>
+  </rule>
+
+  <rule id="230512" level="8">
+    <if_sid>230500</if_sid>
+    <field name="audit_category">^INDEX_EVENT$</field>
+    <field name="audit_transport_action" type="pcre2">^indices:admin/delete$</field>
+    <description>OpenSearch: $(audit_request_effective_user) deleted index $(audit_trace_indices). Graylog's own retention also deletes indices; check that this deletion was expected.</description>
+    <mitre>
+      <id>T1485</id>
+    </mitre>
+    <group>data_deletion,</group>
+  </rule>
+
+  <rule id="230513" level="12" frequency="10" timeframe="300">
+    <if_matched_sid>230512</if_matched_sid>
+    <same_field>audit_request_effective_user</same_field>
+    <description>OpenSearch: $(audit_request_effective_user) deleted ten or more indices within five minutes.</description>
+    <mitre>
+      <id>T1485</id>
+    </mitre>
+    <group>data_deletion,attack,</group>
+  </rule>
+
+</group>

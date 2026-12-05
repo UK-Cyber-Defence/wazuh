@@ -1,0 +1,36 @@
+<!--
+  UK Cyber Defence, 2026-12-05 (UTC): keepalived (VRRP high availability, as on the gtw1/gtw2 gateway pair).
+  Written from the keepalived source (keepalived/vrrp/vrrp.c, vrrp_scheduler.c, vrrp_daemon.c).
+  The VRRP process logs as "Keepalived_vrrp"; recent versions log everything as "Keepalived".
+  Rules: rules/230100-keepalived.xml. The child decoders share one name, so all of them run.
+-->
+<decoder name="keepalived">
+  <program_name type="pcre2">^Keepalived(?:_vrrp|_healthcheckers|_bfd)?$</program_name>
+</decoder>
+
+<!-- (VI_1) Entering MASTER STATE -->
+<decoder name="keepalived-fields">
+  <parent>keepalived</parent>
+  <regex type="pcre2">^\(([^)]+)\):? </regex>
+  <order>keepalived.instance</order>
+</decoder>
+
+<decoder name="keepalived-fields">
+  <parent>keepalived</parent>
+  <regex type="pcre2">Entering (\w+) STATE</regex>
+  <order>keepalived.state</order>
+</decoder>
+
+<!-- VRRP_Script(chk_haproxy) failed (exited with status 1) -->
+<decoder name="keepalived-fields">
+  <parent>keepalived</parent>
+  <regex type="pcre2">^VRRP_Script\(([^)]+)\) (\w+)</regex>
+  <order>keepalived.script, keepalived.script_result</order>
+</decoder>
+
+<!-- (VI_1) received an invalid passwd from 10.2.0.9! / unicast source address 10.2.0.9 not a unicast peer -->
+<decoder name="keepalived-fields">
+  <parent>keepalived</parent>
+  <regex type="pcre2">(?:\bfrom|source address) ([0-9a-fA-F:.]+[0-9a-fA-F])</regex>
+  <order>srcip</order>
+</decoder>

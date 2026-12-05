@@ -1,0 +1,45 @@
+<!--
+  UK Cyber Defence, 2026-12-05 (UTC): Tuwunel Matrix homeserver (comms.cyber-defence.io), logging to the journal
+  as "tuwunel" ("conduwuit" for the project it was forked from). Written from the Tuwunel source
+  (src/api/client/session, src/api/client/register, src/api/client/account, src/router/request.rs,
+  src/service/login_ratelimit). Rules: rules/230200-matrix.xml.
+
+  Under systemd Tuwunel writes straight to the journal (logging.journald, on by default) with the identifier
+  "tuwunel": the message carries only the text, and the level, status and URI are separate journal fields that
+  Wazuh does not read. Run from a terminal or with journald off, it prints the full line instead
+  ("2026-12-05T03:00:00.123456Z  INFO target: message status=500 ..."); the decoder handles both.
+
+  Tuwunel logs successful sign-ins, registrations, password changes and deactivations at INFO and server
+  errors at ERROR. A failed sign-in is a client error, which release builds log only at DEBUG, so failed
+  sign-ins are detected from the reverse proxy's access log instead (see the rules file).
+  The child decoders share one name, so all of them run.
+-->
+<decoder name="tuwunel">
+  <program_name type="pcre2">^(?:tuwunel|conduwuit)$</program_name>
+</decoder>
+
+<decoder name="tuwunel-fields">
+  <parent>tuwunel</parent>
+  <regex type="pcre2">\b(ERROR|WARN|INFO|DEBUG|TRACE)\b</regex>
+  <order>tuwunel.level</order>
+</decoder>
+
+<!-- @peter:comms.cyber-defence.io logged in / New user "@x:comms.cyber-defence.io" registered on this server from IP 203.0.113.9 -->
+<decoder name="tuwunel-fields">
+  <parent>tuwunel</parent>
+  <regex type="pcre2">(@[^:\s"]+:[^\s"]+)</regex>
+  <order>tuwunel.user</order>
+</decoder>
+
+<decoder name="tuwunel-fields">
+  <parent>tuwunel</parent>
+  <regex type="pcre2">from IP ([0-9a-fA-F:.]*[0-9a-fA-F])</regex>
+  <order>srcip</order>
+</decoder>
+
+<!-- request complete method=POST uri=/_matrix/client/v3/sync status=500 reason=Internal Server Error -->
+<decoder name="tuwunel-fields">
+  <parent>tuwunel</parent>
+  <regex type="pcre2">\buri=(\S+).*?\bstatus=(\d{3})</regex>
+  <order>url, status</order>
+</decoder>
