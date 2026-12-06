@@ -11,9 +11,14 @@
                  the sensor adds: ukcd_reason (conn_wazuh.log), the
                  UKCD::* notices, intel.log from the Hive and malicious-ioc
                  lists, and zeek_health.log.
-  Lists .......: etc/lists/zeek-approved-inbound-hosts (150000) and
-                 etc/lists/zeek-domain-controllers (150110, 150132), both
-                 in seed-lists/.
+  Site roles ..: 150000, 150110 and 150132 depend on which hosts at the
+                 site are approved targets of inbound administration or
+                 domain controllers. The sensor holds those roles
+                 (ZEEK_APPROVED_INBOUND_HOSTS, ZEEK_DOMAIN_CONTROLLERS) and
+                 writes them on each record as resp_approved, orig_dc and
+                 resp_dc, "yes" or "no". No list on the manager is used,
+                 because clients that share managers also share its lists,
+                 and often the same private addresses.
   Reserved ....: Wazuh's own 0780-fireeye_rules.xml uses 150100 to 150103
                  and 150150, so those IDs are never used here.
 
@@ -35,7 +40,7 @@
   <rule id="150000" level="10">
     <if_sid>132710</if_sid>
     <field name="ukcd_reason">^inbound_admin_service$</field>
-    <list field="id.resp_h" lookup="not_address_match_key">etc/lists/zeek-approved-inbound-hosts</list>
+    <field name="resp_approved">^no$</field>
     <description>Zeek: internet host $(id.orig_h) connected to the administrative service on $(id.resp_h) port $(id.resp_p)</description>
     <mitre>
       <id>T1133</id>
@@ -881,7 +886,7 @@
     <if_sid>132726</if_sid>
     <field name="endpoint">^drsuapi$</field>
     <field name="operation">^DRSGetNCChanges$</field>
-    <list field="id.orig_h" lookup="not_address_match_key">etc/lists/zeek-domain-controllers</list>
+    <field name="orig_dc">^no$</field>
     <description>Zeek: directory replication requested by $(id.orig_h), which is not a listed domain controller - possible DCSync</description>
     <mitre>
       <id>T1003.006</id>
@@ -928,7 +933,7 @@
   <rule id="150132" level="12">
     <if_sid>132726</if_sid>
     <field name="operation" type="pcre2">^RpcRemoteFindFirstPrinterChangeNotification(?:Ex)?$</field>
-    <list field="id.resp_h" lookup="address_match_key">etc/lists/zeek-domain-controllers</list>
+    <field name="resp_dc">^yes$</field>
     <description>Zeek: $(id.orig_h) asked the print spooler on domain controller $(id.resp_h) for change notifications - possible coerced authentication (PrinterBug)</description>
     <mitre>
       <id>T1187</id>

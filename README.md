@@ -325,7 +325,7 @@ The lists are regenerated with each monthly Hive Threat Analysis. Entries not se
 
 ### Zeek Network Sensor Rules
 
-**Files:** `rules/132700-zeek.xml` (base rule, dispatch and the Wazuh blog rules), `rules/150000-zeek_sensor.xml` and `rules/150200-zeek_ics.xml` (industrial control systems) · **Rule IDs:** 132700–132733, 150000–150142 and 150200–150256 (range reserved to 150999, less Wazuh's own 150100–150103 and 150150) · **32 + 103 + 44 rules** · **Seed lists:** `zeek-approved-inbound-hosts`, `zeek-domain-controllers`, `zeek-ics-masters`, `zeek-ics-engineering`
+**Files:** `rules/132700-zeek.xml` (base rule, dispatch and the Wazuh blog rules), `rules/150000-zeek_sensor.xml` and `rules/150200-zeek_ics.xml` (industrial control systems) · **Rule IDs:** 132700–132733, 150000–150142 and 150200–150256 (range reserved to 150999, less Wazuh's own 150100–150103 and 150150) · **32 + 103 + 44 rules** · **Site roles:** read from fields the sensor writes, not from lists (below)
 
 Alerts on network activity seen by the [UK Cyber Defence Zeek node](https://github.com/UK-Cyber-Defence/wazuh-zeek-node), a Zeek 9.0 LTS sensor on Ubuntu 26.04 LTS (bare metal or Docker) whose Wazuh agent forwards Zeek's JSON logs to the managers. No custom decoder is needed: the events are decoded by Wazuh's JSON decoder and `decoders/zz_json_catchall_decoders.xml`, and the rules use Zeek's own field names (`id.orig_h`, `query`, `note`, `seen.where` and so on).
 
@@ -365,16 +365,18 @@ The node converts the Hive and malicious-ioc lists in this repository into Zeek 
 | 12 | High-importance attacks, credential theft, coerced authentication, ICS operations from the internet or from unapproved hosts that stop, start or reprogram controllers | 13 |
 | 14 | Malware hash transferred, successful Heartbleed | 2 |
 
-#### Lists
+#### Site roles
 
-| List | Rule | Contents |
-|---|---|---|
-| `zeek-approved-inbound-hosts` | 150000 | Internal hosts that may be reached from the internet on an administrative port, such as an SSH bastion or VPN concentrator. Until it is filled in, every such connection alerts. |
-| `zeek-domain-controllers` | 150110, 150132 | Domain controllers, which may request directory replication. Fill it in before deploying: the node forwards replication calls by default (`dce_rpc_wazuh.log`), and every replication between domain controllers alerts until they are listed. Print spooler change notifications are reported only when sent to a listed domain controller (PrinterBug). |
-| `zeek-ics-masters` | 150206–150248 | SCADA servers, HMIs, historians and other hosts that write to and operate the process all day. Their writes, output commands and configuration changes are counted but not stored. |
-| `zeek-ics-engineering` | 150206–150248 | Engineering workstations that program, start, stop and configure controllers. Their changes are kept as level 3 to 7 records rather than raised as attacks. |
+Several rules depend on what a host is at the client's site. The sensor holds those roles in its own configuration and writes them on each record, so the rules need no list on the manager. Lists on the manager cannot do this where clients share managers: two sites that use the same private addresses would share one list, and one site's SCADA master would be trusted at the other.
 
-All four are seed lists: declare them with `tools/declare-lists.sh` on every node before deploying, then maintain them on the manager. Until the two ICS lists are filled in, every ICS write, command and change is treated as coming from an unapproved host.
+| Sensor setting | Field on the record | Rules | Meaning |
+|---|---|---|---|
+| `ZEEK_APPROVED_INBOUND_HOSTS` | `resp_approved` (`yes`, `no`) on `conn_wazuh` | 150000 | Internal hosts that may be reached from the internet on an administrative port, such as an SSH bastion or VPN concentrator. Until it is filled in, every such connection alerts. |
+| `ZEEK_DOMAIN_CONTROLLERS` | `orig_dc`, `resp_dc` (`yes`, `no`) on `dce_rpc_wazuh` | 150110, 150132 | Domain controllers, which may request directory replication. Fill it in before deploying: the sensor forwards replication calls by default, and every replication between domain controllers alerts until they are listed. Print spooler change notifications are reported only when sent to a listed domain controller (PrinterBug). |
+| `ZEEK_ICS_MASTERS` | `ics_src_role` (`master`, `both`) on `ics_wazuh` | 150206–150248 | SCADA servers, HMIs, historians and other hosts that write to and operate the process all day. Their writes, output commands and configuration changes are counted but not stored. |
+| `ZEEK_ICS_ENGINEERING` | `ics_src_role` (`engineering`, `both`) on `ics_wazuh` | 150206–150248 | Engineering workstations that program, start, stop and configure controllers. Their changes are kept as level 3 to 7 records rather than raised as attacks. |
+
+A host in neither ICS setting has `ics_src_role` `none`, and every ICS write, command and change from it is treated as coming from an unapproved host. These rules need sensor release 1.0.0-beta.2 or later: an earlier sensor does not write the fields, and its records match none of the rules above.
 
 #### Industrial Control Systems
 
@@ -880,9 +882,7 @@ Seed lists, installed only when missing (see [Deployment](#deployment)):
 - `seed-lists/trusted-ips`
 - `seed-lists/trusted_aws_ips`
 - `seed-lists/usb-controlled-hosts`
-- `seed-lists/zeek-approved-inbound-hosts`
 - `seed-lists/zeek-dns-monitored-networks`
-- `seed-lists/zeek-domain-controllers`
 
 ### Other Files
 
