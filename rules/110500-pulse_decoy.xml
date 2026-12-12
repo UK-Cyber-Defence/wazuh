@@ -1,0 +1,169 @@
+<!--
+  UK Cyber Defence - Pulse Decoy honeypot sensor rules (IDs 110500-110599).
+  https://github.com/UK-Cyber-Defence/pulse-decoy
+
+  The sensor writes one JSON object per line to
+  /var/log/pulse-decoy/events.jsonl (Windows:
+  C:\ProgramData\PulseDecoy\logs\events.jsonl), which the Wazuh agent on
+  the sensor reads with log_format json. Wazuh's built-in JSON decoder maps srcip, srcport, dstip,
+  dstport, srcuser and protocol onto its static fields, so active responses
+  and the Pulse views work without a custom decoder.
+
+  Levels follow the sensor's own levels: anything touching a decoy is
+  suspicious (7); credential use and commands are P4 (10-12); anything that
+  would change a physical process or a vessel's navigation is 13.
+-->
+<group name="pulse_decoy,honeypot,">
+
+  <rule id="110500" level="0">
+    <decoded_as>json</decoded_as>
+    <field name="pulse_decoy.event_id">\w+</field>
+    <description>Pulse Decoy event</description>
+  </rule>
+
+  <!-- Sensor health -->
+  <rule id="110501" level="3">
+    <if_sid>110500</if_sid>
+    <field name="pulse_decoy.event_type">^sensor_heartbeat$</field>
+    <description>Pulse Decoy: sensor $(pulse_decoy.sensor.id) heartbeat</description>
+    <group>pulse_decoy_health,</group>
+  </rule>
+  <rule id="110502" level="5">
+    <if_sid>110500</if_sid>
+    <field name="pulse_decoy.event_type">^sensor_start$|^sensor_stop$</field>
+    <description>Pulse Decoy: sensor $(pulse_decoy.sensor.id) $(pulse_decoy.event_type)</description>
+    <group>pulse_decoy_health,</group>
+  </rule>
+  <rule id="110503" level="7">
+    <if_sid>110500</if_sid>
+    <field name="pulse_decoy.event_type">^sensor_error$</field>
+    <description>Pulse Decoy: sensor $(pulse_decoy.sensor.id) error: $(pulse_decoy.message)</description>
+    <group>pulse_decoy_health,</group>
+  </rule>
+
+  <!-- Contact and reconnaissance -->
+  <rule id="110510" level="7">
+    <if_sid>110500</if_sid>
+    <field name="pulse_decoy.event_type">^connection$|^request$</field>
+    <description>Pulse Decoy: $(pulse_decoy.decoy.type) decoy $(pulse_decoy.decoy.name) contacted by $(srcip)</description>
+    <mitre><id>T1046</id></mitre>
+  </rule>
+  <rule id="110511" level="3">
+    <if_sid>110500</if_sid>
+    <field name="pulse_decoy.event_type">^session_end$</field>
+    <description>Pulse Decoy: session with $(srcip) ended</description>
+  </rule>
+  <rule id="110512" level="6">
+    <if_sid>110500</if_sid>
+    <field name="pulse_decoy.event_type">^protocol_error$</field>
+    <description>Pulse Decoy: malformed input from $(srcip) to $(pulse_decoy.decoy.name)</description>
+  </rule>
+  <rule id="110513" level="7">
+    <if_sid>110500</if_sid>
+    <field name="pulse_decoy.event_type">^rate_limited$</field>
+    <description>Pulse Decoy: $(srcip) is flooding $(pulse_decoy.decoy.name); events suppressed</description>
+  </rule>
+
+  <!-- Credentials and commands (P4) -->
+  <rule id="110520" level="10">
+    <if_sid>110500</if_sid>
+    <field name="pulse_decoy.event_type">^auth_attempt$</field>
+    <description>Pulse Decoy: login attempt as '$(srcuser)' from $(srcip) on $(pulse_decoy.decoy.name)</description>
+    <mitre><id>T1110</id></mitre>
+    <group>authentication_failed,</group>
+  </rule>
+  <rule id="110521" level="11">
+    <if_sid>110500</if_sid>
+    <field name="pulse_decoy.event_type">^auth_success$</field>
+    <description>Pulse Decoy: $(srcip) logged in to emulated $(pulse_decoy.decoy.name) as '$(srcuser)'</description>
+    <mitre><id>T1078</id></mitre>
+  </rule>
+  <rule id="110522" level="10">
+    <if_sid>110500</if_sid>
+    <field name="pulse_decoy.event_type">^command$</field>
+    <description>Pulse Decoy: command from $(srcip) on $(pulse_decoy.decoy.name): $(pulse_decoy.command)</description>
+    <mitre><id>T1059</id></mitre>
+  </rule>
+  <rule id="110523" level="12">
+    <if_sid>110500</if_sid>
+    <field name="pulse_decoy.event_type">^download_attempt$|^upload$</field>
+    <description>Pulse Decoy: $(srcip) tried to transfer a payload ($(pulse_decoy.url))</description>
+    <mitre><id>T1105</id></mitre>
+  </rule>
+  <rule id="110524" level="12">
+    <if_sid>110500</if_sid>
+    <field name="pulse_decoy.event_type">^exploit_attempt$</field>
+    <description>Pulse Decoy: exploit attempt from $(srcip) on $(pulse_decoy.decoy.name): $(pulse_decoy.message)</description>
+    <mitre><id>T1190</id></mitre>
+  </rule>
+  <rule id="110525" level="12">
+    <if_sid>110500</if_sid>
+    <field name="pulse_decoy.event_type">^tunnel_attempt$</field>
+    <description>Pulse Decoy: tunnelling or bounce attempt from $(srcip): $(pulse_decoy.message)</description>
+    <mitre><id>T1572</id></mitre>
+  </rule>
+  <!-- The sensor caps events from its known_sources at level 3, so the
+       level test keeps authorised credentialed scans out of this rule and
+       lets them fall through to 110540. -->
+  <rule id="110526" level="12">
+    <if_sid>110520</if_sid>
+    <field name="pulse_decoy.password_hash">\.+</field>
+    <field name="pulse_decoy.level" type="pcre2">^1[0-5]$</field>
+    <description>Pulse Decoy: crackable credential captured from $(srcip) for '$(srcuser)' (check whether it is a real account)</description>
+    <mitre><id>T1187</id></mitre>
+  </rule>
+
+  <!-- Operational technology and vessels -->
+  <rule id="110530" level="10">
+    <if_sid>110500</if_sid>
+    <field name="pulse_decoy.event_type">^ics_read$</field>
+    <description>Pulse Decoy: OT reconnaissance from $(srcip) on $(pulse_decoy.decoy.name) ($(pulse_decoy.decoy.class))</description>
+    <mitre><id>T0888</id></mitre>
+    <group>ot,</group>
+  </rule>
+  <rule id="110531" level="13">
+    <if_sid>110500</if_sid>
+    <field name="pulse_decoy.event_type">^ics_write$</field>
+    <description>Pulse Decoy: OT WRITE from $(srcip) on $(pulse_decoy.decoy.name): $(pulse_decoy.message)</description>
+    <mitre><id>T0836</id><id>T0855</id></mitre>
+    <group>ot,</group>
+  </rule>
+  <rule id="110532" level="13">
+    <if_sid>110500</if_sid>
+    <field name="pulse_decoy.event_type">^ics_control$</field>
+    <description>Pulse Decoy: OT CONTROL command from $(srcip) on $(pulse_decoy.decoy.name): $(pulse_decoy.message)</description>
+    <mitre><id>T0858</id><id>T0816</id></mitre>
+    <group>ot,</group>
+  </rule>
+  <rule id="110533" level="13">
+    <if_sid>110500</if_sid>
+    <field name="pulse_decoy.event_type">^nav_injection$</field>
+    <description>Pulse Decoy: navigation data injected by $(srcip) on $(pulse_decoy.decoy.name): $(pulse_decoy.message)</description>
+    <mitre><id>T0856</id><id>T0830</id></mitre>
+    <group>ot,maritime,</group>
+  </rule>
+
+  <!-- Authorised scanners and test hosts (known_sources with action: tag) -->
+  <rule id="110540" level="3">
+    <if_sid>110510,110520,110522,110523,110524,110525,110526,110530,110531,110532,110533</if_sid>
+    <field name="pulse_decoy.known_source">\.+</field>
+    <description>Pulse Decoy: activity from known source '$(pulse_decoy.known_source)' ($(srcip))</description>
+  </rule>
+
+  <!-- Correlation -->
+  <rule id="110550" level="12" frequency="10" timeframe="120">
+    <if_matched_sid>110520</if_matched_sid>
+    <same_srcip />
+    <field name="pulse_decoy.level" type="pcre2">^1[0-5]$</field>
+    <description>Pulse Decoy: credential brute force from $(srcip) (10 attempts in 2 minutes)</description>
+    <mitre><id>T1110.001</id></mitre>
+  </rule>
+  <rule id="110551" level="11" frequency="6" timeframe="300">
+    <if_matched_sid>110510</if_matched_sid>
+    <same_srcip />
+    <field name="pulse_decoy.level" type="pcre2">^[7-9]$|^1[0-5]$</field>
+    <different_field>pulse_decoy.decoy.name</different_field>
+    <description>Pulse Decoy: $(srcip) swept several decoys within 5 minutes (internal scanning)</description>
+    <mitre><id>T1046</id></mitre>
+  </rule>
+</group>

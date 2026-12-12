@@ -15,7 +15,8 @@
 #       with the stock rules taken from the manager);
 #    3. the manager restarts with the ruleset;
 #    4. sample records raise the rules they should, through the manager's own
-#       logtest (tools/test-zeek-rules.py with tests/zeek-samples.jsonl).
+#       logtest (tools/test-zeek-rules.py with tests/zeek-samples.jsonl and
+#       tests/pulse-decoy-samples.jsonl).
 #
 #  Needs Docker and python3. WAZUH_VERSION selects the manager (default
 #  4.14.11, the version the production cluster runs). --keep leaves the
@@ -105,5 +106,11 @@ docker exec "${MANAGER}" /var/ossec/framework/python/bin/python3 /root/src/wazuh
     /root/src/wazuh/tests/zeek-samples.jsonl > "${WORK}/samples.log" 2>&1 ||
     { grep -v '^ok ' "${WORK}/samples.log" | tail -n 40 >&2; fail "sample records did not raise the expected rules (output above)"; }
 log "PASS $(tail -n 1 "${WORK}/samples.log")"
+
+log "replaying Pulse Decoy sample records through logtest"
+docker exec "${MANAGER}" /var/ossec/framework/python/bin/python3 /root/src/wazuh/tools/test-zeek-rules.py \
+    /root/src/wazuh/tests/pulse-decoy-samples.jsonl > "${WORK}/decoy-samples.log" 2>&1 ||
+    { grep -v '^ok ' "${WORK}/decoy-samples.log" | tail -n 40 >&2; fail "Pulse Decoy samples did not raise the expected rules (output above)"; }
+log "PASS $(tail -n 1 "${WORK}/decoy-samples.log")"
 
 log "all checks passed"
