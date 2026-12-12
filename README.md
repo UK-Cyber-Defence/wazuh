@@ -99,6 +99,7 @@ To retire a list, delete its `<list>` line from `ossec.conf` on every node and c
 - Sysmon for Linux, Suricata with the ThreatDefence ruleset, the SOCFortress YARA scan, Apache or Nginx access logs, the PingCastle active response and the Sysmon watchdog for the corresponding SOCFortress rules (see [`SOCFORTRESS_SYNC.md`](SOCFORTRESS_SYNC.md#what-each-import-needs))
 - The log sources and collectors listed in [`COMMUNITY_RULES.md`](COMMUNITY_RULES.md#what-each-technology-needs) for the UniFi, MikroTik, WatchGuard, Cisco Catalyst 1200, ClearPass, QNAP, FileZilla, 1Password, Atlassian, Proxmox, Cowrie and Linux CVE rules
 - A [UK Cyber Defence Zeek node](https://github.com/UK-Cyber-Defence/wazuh-zeek-node) (or another Zeek writing JSON logs that a Wazuh agent reads from `/opt/zeek/logs/current/`) for the Zeek rules; see [Zeek Network Sensor Rules](#zeek-network-sensor-rules)
+- A [Pulse Decoy](https://github.com/UK-Cyber-Defence/pulse-decoy) honeypot sensor whose local Wazuh agent reads its event file for the Pulse Decoy rules; see [Pulse Decoy Honeypot Rules](#pulse-decoy-honeypot-rules)
 
 ## Rule Coverage
 
@@ -413,6 +414,30 @@ ATT&CK for ICS: `T0812` `T0814` `T0816` `T0831` `T0836` `T0843` `T0845` `T0846` 
 
 ---
 
+### Pulse Decoy Honeypot Rules
+
+**File:** `rules/110500-pulse_decoy.xml` · **Rule IDs:** 110500–110551 (range reserved to 110599) · **22 rules** · **Tests:** `tests/pulse-decoy-samples.jsonl`
+
+Alerts on activity recorded by [Pulse Decoy](https://github.com/UK-Cyber-Defence/pulse-decoy), UK Cyber Defence's honeypot sensor for Ubuntu and Windows. A sensor presents decoys in five classes (corporate application servers, corporate networking devices, retail industrial control systems, critical infrastructure control systems and maritime vessel control systems) and writes one JSON object per event to `/var/log/pulse-decoy/events.jsonl` (`C:\ProgramData\PulseDecoy\logs\events.jsonl` on Windows). The Wazuh agent installed on the sensor reads that file with `log_format json`; the sensor's installers add the `<localfile>` block. No custom decoder is needed: the sensor writes `srcip`, `srcport`, `dstip`, `dstport`, `srcuser` and `protocol` at the top level, where Wazuh's JSON decoder maps them onto its static fields, and everything specific to the sensor under `pulse_decoy`.
+
+Nothing legitimate talks to a decoy, so first contact is already level 7. The rules follow the sensor's own levels: credential use and commands are levels 10 to 12, and anything that would change a physical process or a vessel's navigation is level 13. Base rule 110500 (level 0) matches every sensor event by its `pulse_decoy.event_id`, and one child per event type carries the level. Events from the sensor's `known_sources` (authorised scanners such as the SOC's Nessus host) are capped at level 3 by the sensor and fall through to 110540; the hash-capture and correlation rules test `pulse_decoy.level` so that a credentialed scan from a known source never raises them.
+
+| Category | What it detects | Rule IDs | Level |
+|---|---|---|---|
+| Sensor health | Heartbeat every five minutes, start and stop, decoys that fail to start | 110501–110503 | 3, 5, 7 |
+| Contact | Connections and requests to any decoy, malformed input, sources flooding a decoy | 110510, 110512, 110513 | 7, 6, 7 |
+| Credentials | Login attempts, logins accepted into an emulated shell, crackable NetNTLM, MySQL and VNC responses captured | 110520, 110521, 110526 | 10, 11, 12 |
+| Intrusion | Commands, payload downloads and uploads, exploit patterns, port forwarding and FTP bounce | 110522–110525 | 10–12 |
+| Operational technology and vessels | OT reconnaissance, writes and setpoints, run-state and operate commands, navigation data injection | 110530–110533 | 10, 13 |
+| Known sources | Activity from an authorised scanner or test host | 110540 | 3 |
+| Correlation | Ten login attempts from one source in two minutes; one source contacting six decoys in five minutes | 110550, 110551 | 12, 11 |
+
+Absence of the heartbeat (110501) is how a stopped or disconnected sensor shows; Pulse watches for it. Session ends (110511) are level 3.
+
+#### MITRE ATT&CK Coverage
+
+`T0816` `T0830` `T0836` `T0855` `T0856` `T0858` `T0888` `T1046` `T1059` `T1078` `T1105` `T1110` `T1110.001` `T1187` `T1190` `T1572`
+
 ### Wazuh Engineering Blog Rules
 
 All 97 Wazuh engineering blog articles published between 2024-12-01 and 2026-11-30 were reviewed against this ruleset, the private client rules and the stock Wazuh 4.14 ruleset on 2026-12-01. 63 articles had rules this ruleset lacked. Their 465 missing rules are in `rules/<ID>-<topic>.xml`, one file per article, with IDs 130000 to 136799 (the one Yeti rule is 942008 in `900000-cyber_defence_rules.xml`). Supporting decoders are in `decoders/<topic>_decoders.xml`. [`WAZUH_BLOG_COVERAGE.md`](WAZUH_BLOG_COVERAGE.md) lists every article, what was already covered, the load-order checks and the corrections made to article code.
@@ -585,6 +610,7 @@ Rule counts exclude `overwrite="yes"` rules, which redefine built-in Wazuh rules
 | `rules/109101-MITRE_TECHNIQUES_FROM_SYSMON_EVENT10.xml` | 109101 | 109113 | 13 | 0 |
 | `rules/110010-impacket.xml` | 110010 | 110011 | 2 | 0 |
 | `rules/110101-MITRE_TECHNIQUES_FROM_SYSMON_EVENT11.xml` | 110101 | 110123 | 17 | 0 |
+| `rules/110500-pulse_decoy.xml` | 110500 | 110551 | 22 | 0 |
 | `rules/111101-MITRE_TECHNIQUES_FROM_SYSMON_EVENT12.xml` | 111101 | 111152 | 52 | 0 |
 | `rules/112101-MITRE_TECHNIQUES_FROM_SYSMON_EVENT13.xml` | 112101 | 112172 | 72 | 0 |
 | `rules/113101-MITRE_TECHNIQUES_FROM_SYSMON_EVENT14.xml` | 113101 | 113143 | 43 | 0 |
@@ -770,7 +796,7 @@ Rule counts exclude `overwrite="yes"` rules, which redefine built-in Wazuh rules
 | `rules/local_rules.xml` | 100200 | 100417 | 32 | 0 |
 | `rules/sysmon_sensor_health_rules.xml` | 200600 | 200666 | 25 | 0 |
 
-**Totals:** 222 rule files, 5304 rules, 5 overrides of built-in rules.
+**Totals:** 223 rule files, 5326 rules, 5 overrides of built-in rules.
 
 ### Decoder Files
 
@@ -899,6 +925,7 @@ Seed lists, installed only when missing (see [Deployment](#deployment)):
 | `tools/test-zeek-rules.py` | Replays the sample Zeek records through a test manager's logtest and checks the rule each raises |
 | `tests/manager-test.sh` | Loads the ruleset on a throwaway Wazuh manager in Docker and runs the configuration test, the duplicate check against Wazuh's own rules and the sample records |
 | `tests/zeek-samples.jsonl` | Sample records from the Zeek sensors' end-to-end test, each with the rule it must raise |
+| `tests/pulse-decoy-samples.jsonl` | Sample events from a Pulse Decoy sensor run, each with the rule it must raise |
 | `.github/workflows/ci.yml` | Runs the checks above on every push and pull request |
 | `seed-lists/` | Allowlists and feed-filled lists that `deploy.sh` installs only when missing |
 | `SOCFORTRESS_SYNC.md` | Comparison with the SOCFortress ruleset on 2026-12-01: what was imported, changed and fixed, and how it was tested |
@@ -945,7 +972,7 @@ Before committing, run the duplicate check against both repositories. It must re
 python3 tools/check-duplicates.py . ../wazuh-private
 ```
 
-IDs 130000 to 136799 are used by the Wazuh blog files, 100 per article; 136800 to 149999 are free for future blog articles. 150000 to 150999 are reserved for the UK Cyber Defence Zeek sensor rules (150000 to 150142 and 150200 to 150256 in use), except 150100 to 150103 and 150150, which belong to Wazuh's own FireEye rules (`0780-fireeye_rules.xml`) and must never be reused. IDs 210000 to 219999 are reserved for the SOCFortress Agentic AI Attacks files and 220000 to 229999 for community imports, 100 per technology (221400 onwards are free). IDs 230000 to 230999 are for rules about UK Cyber Defence's own estate (230700 onwards are free) and 231000 to 239999 for applications common in client estates (235300 onwards are free), 100 per technology, 200600 to 200699 for Sysmon sensor health, and 101400 to 101458 hold the renumbered SOCFortress PowerShell script-block rules.
+IDs 110500 to 110599 are reserved for the Pulse Decoy honeypot sensor rules (110500 to 110551 in use). IDs 130000 to 136799 are used by the Wazuh blog files, 100 per article; 136800 to 149999 are free for future blog articles. 150000 to 150999 are reserved for the UK Cyber Defence Zeek sensor rules (150000 to 150142 and 150200 to 150256 in use), except 150100 to 150103 and 150150, which belong to Wazuh's own FireEye rules (`0780-fireeye_rules.xml`) and must never be reused. IDs 210000 to 219999 are reserved for the SOCFortress Agentic AI Attacks files and 220000 to 229999 for community imports, 100 per technology (221400 onwards are free). IDs 230000 to 230999 are for rules about UK Cyber Defence's own estate (230700 onwards are free) and 231000 to 239999 for applications common in client estates (235300 onwards are free), 100 per technology, 200600 to 200699 for Sysmon sensor health, and 101400 to 101458 hold the renumbered SOCFortress PowerShell script-block rules.
 
 Wazuh reads rule files in name order, and a rule can only name a parent that has already loaded. When an event matches a rule, Wazuh tries that rule's children with the level-0 children first, then the others from the highest level down; load order only decides between children of the same level. A new rule can therefore take events from an existing rule in any file if its level is higher, and from a rule in a later file if the levels are equal. A frequency rule (`if_matched_sid`) never fires over a level-0 rule, because Wazuh does not record an event whose final rule is level 0; give the counted rule level 1, which is still below the alert threshold. New parent decoders load after the stock decoders but can take lines from this repository's decoders whose file names sort later, so a prematch must be specific to its product. Before adding rules, test them against every existing rule that shares a parent, as described in [`SOCFORTRESS_SYNC.md`](SOCFORTRESS_SYNC.md#testing). In Wazuh's default regex syntax (OS_Regex) an unescaped `.` is a literal dot: use `\.+` or PCRE2 to mean any characters. Windows event channel fields under `win.eventdata` hold each backslash twice (`C:\\Windows\\System32`), while `win.system.message` holds it once; in PCRE2, separate path components with `\\+`, which matches either form. Inside analysisd fields have no `data.` prefix (that exists only in `alerts.json`), so write `win.eventdata.hashes`, not `data.win.eventdata.hashes`. To silence a stock rule for known-good activity, add a child rule rather than an `overwrite="yes"` copy: an overwrite keeps the stock parent but replaces all of the stock conditions. [`FAULT_FIXES.md`](FAULT_FIXES.md) records what each of these mistakes had broken. FIM rules that check a file's hash against a malware list belong in `100001-fim_malware_hash_checks.xml`, so they load before every path-based FIM rule. Decoder files from Wazuh's own directory and this repository are also loaded together in file-name order, so a decoder that must be tried before a stock one, or a child that needs a stock parent, takes a name that sorts in the right place (`00-` before everything, `0026-infoblox_decoders.xml` between the stock Apache and named decoders). Wazuh does not decode XML entities such as `&amp;` and `&lt;` in rule and decoder files; write `\x26` and `\x3c` in patterns instead. Rules cannot name a JSON key that shares a name with one of Wazuh's own fields, such as `status`, `action`, `user`, `srcip`, `url`, `protocol`, `id` or `data`, in any capitalisation; a collector that meets one adds a copy under another name. A correlation that counts events by group (`if_matched_group`) fires early on Windows events (in testing, a threshold of six fired on the fourth event and fifteen on the eighth), so correlations over Windows events count with `if_matched_sid`.
 
@@ -961,7 +988,7 @@ python3 tools/lint-rules.py .            # rules that load but cannot fire, or t
 tests/manager-test.sh                    # the ruleset on a real Wazuh 4.14.11 manager
 ```
 
-`tests/manager-test.sh` starts a throwaway manager, installs the ruleset with `tools/declare-lists.sh` and `deploy.sh` exactly as on the production master, and fails if the manager's configuration test reports a warning or drops a rule or list, if a rule ID is also used by Wazuh's own ruleset (the manager keeps the stock rule and drops ours without an error), if the manager does not restart, or if a record in `tests/zeek-samples.jsonl` no longer raises its rule. The samples are real records from the Zeek sensors' end-to-end test, one for each sensor rule that test exercises, sent through the manager's own logtest so that decoding, the dispatch on the log's location, the lists and the rule order are all exercised. A new rule that shadows an existing one, a changed parent or a broken pattern shows up as a sample raising a different rule.
+`tests/manager-test.sh` starts a throwaway manager, installs the ruleset with `tools/declare-lists.sh` and `deploy.sh` exactly as on the production master, and fails if the manager's configuration test reports a warning or drops a rule or list, if a rule ID is also used by Wazuh's own ruleset (the manager keeps the stock rule and drops ours without an error), if the manager does not restart, or if a record in `tests/zeek-samples.jsonl` or `tests/pulse-decoy-samples.jsonl` no longer raises its rule. The samples are real records from the Zeek sensors' end-to-end test, one for each sensor rule that test exercises, sent through the manager's own logtest so that decoding, the dispatch on the log's location, the lists and the rule order are all exercised. A new rule that shadows an existing one, a changed parent or a broken pattern shows up as a sample raising a different rule.
 
 `tools/lint-rules.py` lists six older frequency rules as known findings (100039, 117777, 117778, 117783, 701010 and 701011): each counts a level-0 rule, which the engine never counts, so none can fire. They are recorded so that the check guards new rules now; remove an entry from `KNOWN` in the script when its rule is fixed.
 
