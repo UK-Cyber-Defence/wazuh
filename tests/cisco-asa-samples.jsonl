@@ -1,0 +1,11 @@
+{"rule": "152140", "location": "192.0.2.10", "log": "Dec 16 2026 03:12:44 asa01 : %ASA-6-199005: Startup begin", "note": "ASA start"}
+{"rule": "152141", "location": "192.0.2.10", "log": "Dec 16 2026 02:00:01 asa01 : %ASA-5-199001: Reloaded at 02:00:01 UTC Wed Dec 16 2026 by admin. Reload reason: Upgrade to 9.24.10.3", "note": "planned reload"}
+{"rule": "152142", "location": "192.0.2.10", "log": "Dec 16 2026 03:12:40 asa01 : %ASA-1-199010: Signal 11 caught in process/fiber(rtcli async executor process)/(rtcli async executor) at address 0xf1ab2c40, corrective action at 0xf1ab2c80", "note": "ASA process crash"}
+{"rule": "152143", "location": "192.0.2.10", "log": "Dec 16 2026 03:20:11 asa01 : %ASA-5-111008: User 'enable_15' executed the 'no logging host outside 203.0.113.9' command.", "note": "logging switched off or trimmed"}
+{"rule": "152143", "location": "192.0.2.10", "log": "Dec 16 2026 03:20:15 asa01 : %ASA-5-111010: User 'enable_15', running 'CLI' from IP 0.0.0.0, executed 'logging message 302013 disable'", "note": "logging switched off or trimmed"}
+{"rule": "152144", "location": "192.0.2.10", "log": "Dec 16 2026 03:21:02 asa01 : %ASA-5-111008: User 'enable_15' executed the 'import webvpn plug-in protocol rdp disk0:/rdp.jar' command.", "note": "WebVPN plug-in imported"}
+{"rule": "152145", "location": "192.0.2.10", "log": "Dec 16 2026 03:22:30 asa01 : %ASA-5-111010: User 'enable_15', running 'CLI' from IP 0.0.0.0, executed 'username support password ***** privilege 15'", "note": "privilege 15 local account"}
+{"rule": "64025", "location": "192.0.2.10", "log": "Dec 16 2026 03:23:30 asa01 : %ASA-5-111008: User 'admin' executed the 'logging host inside 10.0.0.5' command.", "note": "ordinary command: stock accounting rule only"}
+{"rule": "64025", "location": "192.0.2.10", "log": "Dec 16 2026 03:24:30 asa01 : %ASA-5-111008: User 'admin' executed the 'write memory' command.", "note": "ordinary command: stock accounting rule only"}
+{"rule": "152146", "location": "192.0.2.10", "log": "Dec 16 2026 03:12:40 ftd01 : %FTD-1-199010: Signal 11 caught in process/fiber(rtcli async executor process)/(rtcli async executor) at address 0xf1ab2c40, corrective action at 0xf1ab2c80", "note": "FTD process crash"}
+{"rule": "152147", "location": "192.0.2.10", "log": "Dec 16 2026 03:12:44 ftd01 : %FTD-6-199005: Startup begin", "note": "FTD start"}

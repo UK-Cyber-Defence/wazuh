@@ -1,0 +1,103 @@
+<!--
+  UK Cyber Defence, 2026-12-17 (UTC): Cisco Secure Firewall ASA and FTD checks published with the
+  cyber-defence.io write-up of CVE-2026-131524 (VPN web server, CVSS 10.0, exploited since November 2026):
+  https://www.cyber-defence.io/insights/cisco-asa-ftd-cve-2026-131524-vpn-web-server-rce
+  Behaviour rules, not exploit signatures: Cisco has published no indicators for this flaw. They raise
+  unplanned restarts (199005 without 199001), process crashes (199010), logging switched off or trimmed,
+  WebVPN content imported or reverted, and new privilege 15 accounts, from the ASA's own syslog.
+  Parents are the stock Wazuh cisco-asa and cisco-ftd rules: 64001 (severity 1), 64005 (severities 5 and 6),
+  64025 (message 111008) and 91500 (FTD). The command rules need severity 5 messages sent to the manager.
+  ID range 152140-152149. Tests: tests/cisco-asa-samples.jsonl.
+-->
+<group name="cisco_asa,uk_cyber_defence,cve_2026_131524,">
+
+  <!-- The appliance started. On its own this is an alert to look at: was the reload planned? -->
+  <rule id="152140" level="8">
+    <if_sid>64005</if_sid>
+    <id>^6-199005</id>
+    <description>Cisco ASA: the appliance has started up. Check that the reload was planned (a planned reload logs 199001 first).</description>
+    <mitre>
+      <id>T1499.004</id>
+    </mitre>
+    <group>service_availability,</group>
+  </rule>
+
+  <!-- A planned reload, logged with the user and reason. Kept low so the unplanned ones stand out. -->
+  <rule id="152141" level="3">
+    <if_sid>64005</if_sid>
+    <id>^5-199001</id>
+    <description>Cisco ASA: reload command issued (a planned reload).</description>
+  </rule>
+
+  <!-- A process crashed and the appliance recovered. An exploited flaw in the VPN web server can do this. -->
+  <rule id="152142" level="12">
+    <if_sid>64001</if_sid>
+    <id>^1-199010</id>
+    <description>Cisco ASA: a process crashed and the system recovered. If remote access VPN is on, check the software release against CVE-2026-131524 and open a TAC case.</description>
+    <mitre>
+      <id>T1190</id>
+      <id>T1499.004</id>
+    </mitre>
+    <group>service_availability,</group>
+  </rule>
+
+  <!-- Logging switched off or trimmed from the command line. Attackers on ASA have disabled logging before. -->
+  <rule id="152143" level="12">
+    <if_sid>64025,64005</if_sid>
+    <id>^5-111008|^5-111010</id>
+    <regex type="pcre2">(?i)'(?:no logging (?:enable|host|trap|buffered|message)|clear (?:configure )?logging|logging message \d+ (?:disable|level debugging))</regex>
+    <description>Cisco ASA: a command switched off or trimmed logging. Confirm it was planned.</description>
+    <mitre>
+      <id>T1562.002</id>
+    </mitre>
+    <group>config_changed,</group>
+  </rule>
+
+  <!-- WebVPN plug-ins or customisations imported. ArcaneDoor's Line Runner persisted this way (CVE-2024-20359). -->
+  <rule id="152144" level="12">
+    <if_sid>64025,64005</if_sid>
+    <id>^5-111008|^5-111010</id>
+    <regex type="pcre2">(?i)'(?:import|revert) webvpn (?:plug-in|customization|AnyConnect-customization|webcontent|url-list|translation-table|mst-translation)</regex>
+    <description>Cisco ASA: WebVPN content was imported or reverted from the command line. Confirm the change was planned.</description>
+    <mitre>
+      <id>T1505.003</id>
+    </mitre>
+    <group>config_changed,</group>
+  </rule>
+
+  <!-- A local user given full privilege from the command line. -->
+  <rule id="152145" level="10">
+    <if_sid>64025,64005</if_sid>
+    <id>^5-111008|^5-111010</id>
+    <regex type="pcre2">(?i)'username \S+ .*privilege 15</regex>
+    <description>Cisco ASA: a local account was created or changed with privilege 15.</description>
+    <mitre>
+      <id>T1136.001</id>
+    </mitre>
+    <group>adduser,account_changed,</group>
+  </rule>
+
+  <!-- FTD: the same crash message, under the stock cisco-ftd rules. -->
+  <rule id="152146" level="12">
+    <if_sid>91500</if_sid>
+    <match>%FTD-1-199010</match>
+    <description>Cisco FTD: a process crashed and the system recovered. If remote access VPN is on, check the software release against CVE-2026-131524 and open a TAC case.</description>
+    <mitre>
+      <id>T1190</id>
+      <id>T1499.004</id>
+    </mitre>
+    <group>service_availability,</group>
+  </rule>
+
+  <!-- FTD: the device started. Check that the reload was planned. -->
+  <rule id="152147" level="8">
+    <if_sid>91500</if_sid>
+    <match>%FTD-6-199005</match>
+    <description>Cisco FTD: the device has started up. Check that the reload was planned.</description>
+    <mitre>
+      <id>T1499.004</id>
+    </mitre>
+    <group>service_availability,</group>
+  </rule>
+
+</group>
