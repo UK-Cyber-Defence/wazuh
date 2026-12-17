@@ -540,6 +540,23 @@ The same change added `decoders/cef_raw_decoders.xml` and rule 101348. CEF lines
 
 [`CLIENT_APPLICATIONS.md`](CLIENT_APPLICATIONS.md) describes what each file detects, what each client must switch on to send the logs, how confident each format is and how the rules were tested.
 
+### Cisco ASA and FTD Rules
+
+**File:** `rules/152140-cisco_asa_vpn_web_server.xml` · **Rule IDs:** 152140–152147 (range reserved to 152149) · **8 rules** · **Tests:** `tests/cisco-asa-samples.jsonl`
+
+Written on 2026-12-17 for [CVE-2026-131524](https://www.cyber-defence.io/tools/cve/CVE-2026-131524), the exploited flaw in the VPN web server of Cisco Secure Firewall ASA and FTD software, and published with our [write-up of the flaw](https://www.cyber-defence.io/insights/cisco-asa-ftd-cve-2026-131524-vpn-web-server-rce) and its [anatomy](https://www.cyber-defence.io/insights/anatomy-of-an-attack-cve-2026-131524-cisco-asa-vpn-web-server). Cisco has published no indicators, so these are behaviour rules on the firewall's own syslog, not exploit signatures. They sit beneath the stock `cisco-asa` and `cisco-ftd` rules. The command rules read messages 111008 and 111010, which are severity 5: send at least severity 5 to the manager or they will never fire.
+
+| Rule ID | Level | What it detects |
+|---|---:|---|
+| 152140 | 8 | ASA started up (199005). A planned reload logs 199001 first; pair the two in the SIEM |
+| 152141 | 3 | Reload command issued (199001), so planned reloads stand apart |
+| 152142 | 12 | ASA process crashed and the system recovered (199010) |
+| 152143 | 12 | Logging switched off or trimmed from the command line (`no logging host`, `no logging enable`, `clear logging`, `logging message N disable`) |
+| 152144 | 12 | WebVPN content imported or reverted from the command line (Line Runner persisted this way, CVE-2024-20359) |
+| 152145 | 10 | Local account created or changed with privilege 15 |
+| 152146 | 12 | FTD process crashed and the system recovered (199010) |
+| 152147 | 8 | FTD started up (199005) |
+
 ## Severity Levels
 
 Rule levels across all files in `rules/`, using the standard Wazuh level meanings:
@@ -685,6 +702,7 @@ Rule counts exclude `overwrite="yes"` rules, which redefine built-in Wazuh rules
 | `rules/136700-linux_impact.xml` | 136700 | 136715 | 16 | 0 |
 | `rules/150000-zeek_sensor.xml` | 150000 | 150142 | 103 | 0 |
 | `rules/150200-zeek_ics.xml` | 150200 | 150256 | 44 | 0 |
+| `rules/152140-cisco_asa_vpn_web_server.xml` | 152140 | 152147 | 8 | 0 |
 | `rules/200001-windows_chainsaw_rules.xml` | 200001 | 200008 | 8 | 0 |
 | `rules/200050-chainsaw_sigma_rules.xml` | 200050 | 200056 | 7 | 0 |
 | `rules/200070-sysmon_reload.xml` | 200070 | 200070 | 1 | 0 |
@@ -796,7 +814,7 @@ Rule counts exclude `overwrite="yes"` rules, which redefine built-in Wazuh rules
 | `rules/local_rules.xml` | 100200 | 100417 | 32 | 0 |
 | `rules/sysmon_sensor_health_rules.xml` | 200600 | 200666 | 25 | 0 |
 
-**Totals:** 223 rule files, 5326 rules, 5 overrides of built-in rules.
+**Totals:** 224 rule files, 5334 rules, 5 overrides of built-in rules.
 
 ### Decoder Files
 
@@ -926,6 +944,7 @@ Seed lists, installed only when missing (see [Deployment](#deployment)):
 | `tests/manager-test.sh` | Loads the ruleset on a throwaway Wazuh manager in Docker and runs the configuration test, the duplicate check against Wazuh's own rules and the sample records |
 | `tests/zeek-samples.jsonl` | Sample records from the Zeek sensors' end-to-end test, each with the rule it must raise |
 | `tests/pulse-decoy-samples.jsonl` | Sample events from a Pulse Decoy sensor run, each with the rule it must raise |
+| `tests/cisco-asa-samples.jsonl` | Sample Cisco ASA and FTD syslog messages in Cisco's documented formats, each with the rule it must raise |
 | `.github/workflows/ci.yml` | Runs the checks above on every push and pull request |
 | `seed-lists/` | Allowlists and feed-filled lists that `deploy.sh` installs only when missing |
 | `SOCFORTRESS_SYNC.md` | Comparison with the SOCFortress ruleset on 2026-12-01: what was imported, changed and fixed, and how it was tested |
@@ -972,7 +991,7 @@ Before committing, run the duplicate check against both repositories. It must re
 python3 tools/check-duplicates.py . ../wazuh-private
 ```
 
-IDs 110500 to 110599 are reserved for the Pulse Decoy honeypot sensor rules (110500 to 110551 in use). IDs 130000 to 136799 are used by the Wazuh blog files, 100 per article; 136800 to 149999 are free for future blog articles. 150000 to 150999 are reserved for the UK Cyber Defence Zeek sensor rules (150000 to 150142 and 150200 to 150256 in use), except 150100 to 150103 and 150150, which belong to Wazuh's own FireEye rules (`0780-fireeye_rules.xml`) and must never be reused. IDs 210000 to 219999 are reserved for the SOCFortress Agentic AI Attacks files and 220000 to 229999 for community imports, 100 per technology (221400 onwards are free). IDs 230000 to 230999 are for rules about UK Cyber Defence's own estate (230700 onwards are free) and 231000 to 239999 for applications common in client estates (235300 onwards are free), 100 per technology, 200600 to 200699 for Sysmon sensor health, and 101400 to 101458 hold the renumbered SOCFortress PowerShell script-block rules.
+IDs 110500 to 110599 are reserved for the Pulse Decoy honeypot sensor rules (110500 to 110551 in use). IDs 130000 to 136799 are used by the Wazuh blog files, 100 per article; 136800 to 149999 are free for future blog articles. 150000 to 150999 are reserved for the UK Cyber Defence Zeek sensor rules (150000 to 150142 and 150200 to 150256 in use), except 150100 to 150103 and 150150, which belong to Wazuh's own FireEye rules (`0780-fireeye_rules.xml`) and must never be reused. IDs 152000 to 152999 are for rules published with UK Cyber Defence's Insights articles on cyber-defence.io, 10 per article (152140 to 152149 hold the Cisco ASA and FTD rules for CVE-2026-131524). IDs 210000 to 219999 are reserved for the SOCFortress Agentic AI Attacks files and 220000 to 229999 for community imports, 100 per technology (221400 onwards are free). IDs 230000 to 230999 are for rules about UK Cyber Defence's own estate (230700 onwards are free) and 231000 to 239999 for applications common in client estates (235300 onwards are free), 100 per technology, 200600 to 200699 for Sysmon sensor health, and 101400 to 101458 hold the renumbered SOCFortress PowerShell script-block rules.
 
 Wazuh reads rule files in name order, and a rule can only name a parent that has already loaded. When an event matches a rule, Wazuh tries that rule's children with the level-0 children first, then the others from the highest level down; load order only decides between children of the same level. A new rule can therefore take events from an existing rule in any file if its level is higher, and from a rule in a later file if the levels are equal. A frequency rule (`if_matched_sid`) never fires over a level-0 rule, because Wazuh does not record an event whose final rule is level 0; give the counted rule level 1, which is still below the alert threshold. New parent decoders load after the stock decoders but can take lines from this repository's decoders whose file names sort later, so a prematch must be specific to its product. Before adding rules, test them against every existing rule that shares a parent, as described in [`SOCFORTRESS_SYNC.md`](SOCFORTRESS_SYNC.md#testing). In Wazuh's default regex syntax (OS_Regex) an unescaped `.` is a literal dot: use `\.+` or PCRE2 to mean any characters. Windows event channel fields under `win.eventdata` hold each backslash twice (`C:\\Windows\\System32`), while `win.system.message` holds it once; in PCRE2, separate path components with `\\+`, which matches either form. Inside analysisd fields have no `data.` prefix (that exists only in `alerts.json`), so write `win.eventdata.hashes`, not `data.win.eventdata.hashes`. To silence a stock rule for known-good activity, add a child rule rather than an `overwrite="yes"` copy: an overwrite keeps the stock parent but replaces all of the stock conditions. [`FAULT_FIXES.md`](FAULT_FIXES.md) records what each of these mistakes had broken. FIM rules that check a file's hash against a malware list belong in `100001-fim_malware_hash_checks.xml`, so they load before every path-based FIM rule. Decoder files from Wazuh's own directory and this repository are also loaded together in file-name order, so a decoder that must be tried before a stock one, or a child that needs a stock parent, takes a name that sorts in the right place (`00-` before everything, `0026-infoblox_decoders.xml` between the stock Apache and named decoders). Wazuh does not decode XML entities such as `&amp;` and `&lt;` in rule and decoder files; write `\x26` and `\x3c` in patterns instead. Rules cannot name a JSON key that shares a name with one of Wazuh's own fields, such as `status`, `action`, `user`, `srcip`, `url`, `protocol`, `id` or `data`, in any capitalisation; a collector that meets one adds a copy under another name. A correlation that counts events by group (`if_matched_group`) fires early on Windows events (in testing, a threshold of six fired on the fourth event and fifteen on the eighth), so correlations over Windows events count with `if_matched_sid`.
 
@@ -988,7 +1007,7 @@ python3 tools/lint-rules.py .            # rules that load but cannot fire, or t
 tests/manager-test.sh                    # the ruleset on a real Wazuh 4.14.11 manager
 ```
 
-`tests/manager-test.sh` starts a throwaway manager, installs the ruleset with `tools/declare-lists.sh` and `deploy.sh` exactly as on the production master, and fails if the manager's configuration test reports a warning or drops a rule or list, if a rule ID is also used by Wazuh's own ruleset (the manager keeps the stock rule and drops ours without an error), if the manager does not restart, or if a record in `tests/zeek-samples.jsonl` or `tests/pulse-decoy-samples.jsonl` no longer raises its rule. The samples are real records from the Zeek sensors' end-to-end test, one for each sensor rule that test exercises, sent through the manager's own logtest so that decoding, the dispatch on the log's location, the lists and the rule order are all exercised. A new rule that shadows an existing one, a changed parent or a broken pattern shows up as a sample raising a different rule.
+`tests/manager-test.sh` starts a throwaway manager, installs the ruleset with `tools/declare-lists.sh` and `deploy.sh` exactly as on the production master, and fails if the manager's configuration test reports a warning or drops a rule or list, if a rule ID is also used by Wazuh's own ruleset (the manager keeps the stock rule and drops ours without an error), if the manager does not restart, or if a record in `tests/zeek-samples.jsonl`, `tests/pulse-decoy-samples.jsonl` or `tests/cisco-asa-samples.jsonl` no longer raises its rule. The samples are real records from the Zeek sensors' end-to-end test, one for each sensor rule that test exercises, sent through the manager's own logtest so that decoding, the dispatch on the log's location, the lists and the rule order are all exercised. A new rule that shadows an existing one, a changed parent or a broken pattern shows up as a sample raising a different rule.
 
 `tools/lint-rules.py` lists six older frequency rules as known findings (100039, 117777, 117778, 117783, 701010 and 701011): each counts a level-0 rule, which the engine never counts, so none can fire. They are recorded so that the check guards new rules now; remove an entry from `KNOWN` in the script when its rule is fixed.
 
