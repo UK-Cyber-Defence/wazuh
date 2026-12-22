@@ -32,9 +32,14 @@
   <!-- Wazuh blog rule 100201 -->
   <rule id="138202" level="12">
     <!-- On review: the article's rule had no condition below 61600, so it raised level 12 for every
-         Sysmon event. It now requires Sysmon event 25 (process tampering), which the article tests. -->
-    <if_sid>61600</if_sid>
-    <field name="win.system.eventID">^25$</field>
+         Sysmon event. It now hangs from stock rule 61653, which takes Sysmon event 25 (process
+         tampering), the event the article tests.
+         On review (2026-12-22): Chromium browsers and Firefox replace the image of their own child
+         processes as a matter of routine, and Sysmon reports each one as event 25. Those events,
+         from the browser's own program in its Program Files folder, are left to rule 109208
+         (level 3) and do not raise this alert. -->
+    <if_sid>61653</if_sid>
+    <field name="win.eventdata.image" type="pcre2" negate="yes">(?i)^[A-Z]:\\\\Program Files(?: \(x86\))?\\\\(?:Google\\\\Chrome\\\\Application\\\\chrome|Microsoft\\\\Edge\\\\Application\\\\msedge|Microsoft\\\\EdgeWebView\\\\Application\\\\[0-9.]+\\\\msedgewebview2|BraveSoftware\\\\Brave-Browser\\\\Application\\\\brave|Mozilla Firefox\\\\firefox)\.exe$</field>
     <description>Process injection activity detected: "$(win.eventdata.Image)" has been tampered with</description>
     <mitre>
       <id>T1055.012</id>

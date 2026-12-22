@@ -457,10 +457,11 @@
   </mitre>
 </rule>
 
+<!-- On review (2026-12-22): the argument patterns of 700051 and 700052 were rewritten so that each part is searched for once, in order (atomic groups), instead of with several open-ended wildcards. On a crafted argument string of about 12,000 characters the old patterns ran until PCRE2 gave up, about 0.2 seconds; the new ones take under a millisecond. They give the same result on every single-line argument string. -->
 <rule id="700051" level="10">
   <decoded_as>json</decoded_as>
   <field name="process_exit.process.binary" type="pcre2">(?i)^/usr/bin/ldapadd$</field>
-  <field name="process_exit.process.arguments" type="pcre2">(?i).*ldap://[a-z0-9\.\-]+:389.*-D\s+\S+@[\w\.-]+\s+-w\s+\S+\s+-f\s+.*admin.*\.ldif.*</field>
+  <field name="process_exit.process.arguments" type="pcre2">(?im)^(?>.*?ldap://[a-z0-9\.\-]+:389)(?>.*?-D\s+\S+@[\w\.-]+\s+-w\s+\S+\s+-f\s+)(?>.*?admin)(?>.*?\.ldif)</field>
   <description>LDAP domain admin account creation attempt detected (ldapadd targeting admin-related LDIF)</description>
   <mitre>
     <id>T1136.002</id>
@@ -470,7 +471,7 @@
 <rule id="700052" level="8">
   <decoded_as>json</decoded_as>
   <field name="process_exit.process.binary" type="pcre2">(?i)^/usr/bin/ldapadd$</field>
-  <field name="process_exit.process.arguments" type="pcre2">(?i).*ldap://[a-z0-9\.\-]+:389.*-D\s+\S+@[\w\.-]+\s+-w\s+\S+\s+-f\s+.*\.ldif.*</field>
+  <field name="process_exit.process.arguments" type="pcre2">(?im)^(?>.*?ldap://[a-z0-9\.\-]+:389)(?>.*?-D\s+\S+@[\w\.-]+\s+-w\s+\S+\s+-f\s+)(?>.*?\.ldif)</field>
   <description>LDAP domain user account creation attempt detected (ldapadd with any LDIF file)</description>
   <mitre>
     <id>T1136.002</id>

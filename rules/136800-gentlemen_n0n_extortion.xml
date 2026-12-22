@@ -6,20 +6,31 @@
                  Check Point Research (2026), Unit 42 (10 July 2026) and SOCRadar (12 November 2026).
   Published ...: 2026-12-22
   Added .......: 2026-12-22 (UTC) to the UK Cyber Defence public ruleset
-  Rule IDs ....: 136800 to 136816 (range reserved to 136899). 136806 is not used here: the article's
+  Rule IDs ....: 136800 to 136818 (range reserved to 136899). 136806 is not used here: the article's
                  rule for a Defender exclusion of a whole drive is already covered by rule 995813 in
                  900000-cyber_defence_rules.xml, which detects every Defender exclusion at level 13.
+                 136817 and 136818 are not in the article; they were added on 2026-12-22 (see Load order).
   Parents .....: stock Sysmon rules 61603 (Event 1, process creation), 61608 (Event 6, driver loaded),
                  61613 (Event 11, file created) and 61615 (Event 13, registry value set).
                  136802 also chains to stock rule 92300, which claims every Run-key write at level 0,
                  and 136805 to stock rule 92207, which claims programs and scripts written under
                  Users\Public. 136816 chains to stock rule 550 (file integrity change).
-  Load order ..: tested on Wazuh 4.14.11 with the whole of this repository loaded. Two existing rules
-                 keep events these rules would otherwise name, and are left to do so:
-                 800202 (800000-malware.xml, level 15) takes Run values written under HKLM by a
-                 program, so 136802 names the HKCU values and any other writer;
-                 117682 (117631-Data_Loss_Prevention.xml) takes archives created in the n0n staging
-                 folder by a scripting engine, so 136805 names everything else written there.
+  Load order ..: tested on Wazuh 4.14.11 with the whole of this repository loaded. A rule of a higher
+                 level, or of the same level in a file that loads earlier, takes an event first. Where
+                 an older rule took events these rules are meant to name, the rule here now also hangs
+                 from that older rule, so it is tried once the older rule has matched:
+                 136805 also hangs from 117798 and 117682 (117631-Data_Loss_Prevention.xml, archives
+                 written in a user profile or by a scripting engine) and from stock rule 92212
+                 (archive written by PowerShell), so every file written to the staging folder is
+                 named here;
+                 136817 repeats 136807 below 133208 (133200-funklocker_ransomware.xml, level 15), which
+                 takes "vssadmin delete shadows" first, and keeps that rule's level;
+                 136818 repeats 136814 below 117698 (117631-Data_Loss_Prevention.xml, level 12), which
+                 takes rclone started from cmd, PowerShell or Explorer first, and keeps that level.
+                 One existing rule still keeps events and is left to do so, because its file loads
+                 after this one and cannot be named as a parent here: 800202 (800000-malware.xml,
+                 level 15) takes Run values written under HKLM by a program, so 136802 names the
+                 HKCU values and any other writer.
   Requires ....: Sysmon on Windows endpoints. 136816 needs file integrity monitoring with
                  report_changes="yes" on authorized_keys. Rules 136811, 136812 and 136815 fire on
                  legitimate use (browser debugging, products that ship a listed driver, approved
@@ -80,7 +91,7 @@
 
   <!-- n0n: toolkit staging folder -->
   <rule id="136805" level="12">
-    <if_sid>61613,92207</if_sid>
+    <if_sid>61613,92207,92212,117682,117798</if_sid>
     <field name="win.eventdata.targetFilename" type="pcre2">(?i)^[A-Z]:\\\\Users\\\\Public\\\\n0n\\\\</field>
     <description>File $(win.eventdata.targetFilename) was written to the folder n0n uses to stage its toolkit.</description>
     <mitre>
@@ -88,10 +99,22 @@
     </mitre>
   </rule>
 
-  <!-- Both groups: shadow copy deletion -->
+  <!-- Both groups: shadow copy deletion. On review (2026-12-22): the pattern now allows the closing
+       quote of a quoted path ("C:\Windows\System32\vssadmin.exe" delete shadows), which it missed. -->
   <rule id="136807" level="13">
     <if_sid>61603</if_sid>
-    <field name="win.eventdata.commandLine" type="pcre2">(?i)(vssadmin(\.exe)?\s+delete\s+shadows|wmic(\.exe)?\s+shadowcopy\s+delete|Win32_ShadowCopy.*Delete)</field>
+    <field name="win.eventdata.commandLine" type="pcre2">(?i)(vssadmin(\.exe)?\\?"?\s+delete\s+shadows|wmic(\.exe)?\\?"?\s+shadowcopy\s+delete|Win32_ShadowCopy.*Delete)</field>
+    <description>Volume shadow copies were deleted: $(win.eventdata.commandLine). Both The Gentlemen and n0n do this before encryption or data destruction.</description>
+    <mitre>
+      <id>T1490</id>
+    </mitre>
+  </rule>
+
+  <!-- Added 2026-12-22, not in the article: 133208 (level 15) takes "vssadmin delete shadows" before
+       136807 can, so this rule repeats 136807 below it. The level is 133208's, so the alert is no
+       less severe than before. -->
+  <rule id="136817" level="15">
+    <if_sid>133208</if_sid>
     <description>Volume shadow copies were deleted: $(win.eventdata.commandLine). Both The Gentlemen and n0n do this before encryption or data destruction.</description>
     <mitre>
       <id>T1490</id>
@@ -164,6 +187,18 @@
   <!-- Both groups: bulk copy to cloud storage -->
   <rule id="136814" level="10">
     <if_sid>61603</if_sid>
+    <field name="win.eventdata.commandLine" type="pcre2">(?i)rclone(\.exe)?\\?"?\s+(copy|copyto|sync|move)\s</field>
+    <description>rclone was run to copy data: $(win.eventdata.commandLine). Both groups use rclone or WinSCP to take data out.</description>
+    <mitre>
+      <id>T1567.002</id>
+    </mitre>
+  </rule>
+
+  <!-- Added 2026-12-22, not in the article: 117698 (level 12) takes rclone started from cmd,
+       PowerShell or Explorer before 136814 can, so this rule repeats 136814 below it. The level is
+       117698's, so the alert is no less severe than before. -->
+  <rule id="136818" level="12">
+    <if_sid>117698</if_sid>
     <field name="win.eventdata.commandLine" type="pcre2">(?i)rclone(\.exe)?\\?"?\s+(copy|copyto|sync|move)\s</field>
     <description>rclone was run to copy data: $(win.eventdata.commandLine). Both groups use rclone or WinSCP to take data out.</description>
     <mitre>

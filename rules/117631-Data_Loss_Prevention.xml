@@ -281,9 +281,12 @@
     <group>dlp_ftp_exfil,data_exfiltration,</group>
   </rule>
 
+  <!-- On review (2026-12-22): a word boundary was added before the tool name. Without it "nc" also
+       matched the end of longer words, so an rclone, rsync or "aws s3 sync" command that carried
+       a double-hyphen option was reported as netcat. -->
   <rule id="117642" level="13">
     <if_sid>61603</if_sid>
-    <field name="win.eventdata.commandLine" type="pcre2">(?i)(ncat|nc|nmap|socat)\s+.*(\x3c|--|stdin|\|)</field>
+    <field name="win.eventdata.commandLine" type="pcre2">(?i)\b(ncat|nc|nmap|socat)\s+.*(\x3c|--|stdin|\|)</field>
     <description>DLP: Data piped through netcat/socat — possible covert exfiltration channel.</description>
     <mitre>
       <id>T1048.001</id>

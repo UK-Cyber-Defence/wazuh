@@ -564,7 +564,7 @@ Written on 2026-12-17 for [CVE-2026-131524](https://www.cyber-defence.io/tools/c
 
 ### Extortion Group Rules (n0n and The Gentlemen)
 
-**File:** `rules/136800-gentlemen_n0n_extortion.xml` · **Rule IDs:** 136800–136816 (range reserved to 136899; 136806 not used) · **16 rules**
+**File:** `rules/136800-gentlemen_n0n_extortion.xml` · **Rule IDs:** 136800–136818 (range reserved to 136899; 136806 not used) · **18 rules**
 
 Written in December 2026 for the two groups that led that month's rise in leak-site claims, and published with our article [n0n ransomware, The Gentlemen and the December extortion surge](https://www.cyber-defence.io/insights/december-2026-extortion-surge-n0n-the-gentlemen). The rules detect host behaviour described in the published research of Microsoft, ESET, Check Point, Unit 42 and SOCRadar. The Windows rules need Sysmon and sit beneath the stock Sysmon rules 61603, 61608, 61613 and 61615; 136816 needs file integrity monitoring with `report_changes` on `authorized_keys`.
 
@@ -586,8 +586,10 @@ Written in December 2026 for the two groups that led that month's rise in leak-s
 | 136814 | 10 | rclone copy, sync or move | Both |
 | 136815 | 8 | Cloudflare tunnel started | The Gentlemen |
 | 136816 | 14 | n0n operator SSH key (`root@3090-AI`) added to `authorized_keys` | n0n |
+| 136817 | 15 | Volume shadow copies deleted with `vssadmin` (136807 repeated below rule 133208, at that rule's level) | Both |
+| 136818 | 12 | rclone copy, sync or move started from cmd, PowerShell or Explorer (136814 repeated below rule 117698, at that rule's level) | Both |
 
-The article's rule 136806 (a Defender exclusion for a whole drive) is not repeated here, because rule 995813 already detects every Defender exclusion. Two existing rules keep events these rules would otherwise name: 800202 takes Run values written under HKLM by a program, and 117682 takes archives created in the staging folder by a scripting engine. 136802 chains to stock rule 92300 and 136805 to stock rule 92207 as well as to the Sysmon rules, because those stock rules otherwise claim the events first. Rules 136811, 136812 and 136815 fire on legitimate use and need exceptions for the hosts where that use belongs. Tested on Wazuh 4.14.11 with this whole repository loaded, by replaying Sysmon-shaped events through `wazuh-logtest` and with a live file integrity event for 136816; event channel records cannot be replayed through the stock decoders, so there is no sample file in `tests/`.
+The article's rule 136806 (a Defender exclusion for a whole drive) is not repeated here, because rule 995813 already detects every Defender exclusion. 136802 chains to stock rule 92300 and 136805 to stock rules 92207 and 92212 as well as to the Sysmon rules, because those stock rules otherwise claim the events first. For the same reason 136805 also chains to the data loss prevention rules 117682 and 117798, which take archives written in a user profile or by a scripting engine. Two older rules of a higher level took events that 136807 and 136814 are meant to name: 133208 (level 15) took `vssadmin delete shadows` and 117698 (level 12) took rclone started from cmd, PowerShell or Explorer. Rules 136817 and 136818, which are not in the article, repeat 136807 and 136814 below those two rules and keep their levels, so the alert carries this file's description and is no less severe than before. One existing rule still keeps events these rules would otherwise name: 800202 takes Run values written under HKLM by a program, and its file loads after this one, so it cannot be named as a parent here. Rules 136811, 136812 and 136815 fire on legitimate use and need exceptions for the hosts where that use belongs. Tested on Wazuh 4.14.11 with this whole repository loaded, by replaying Sysmon-shaped events through `wazuh-logtest` and with a live file integrity event for 136816; event channel records cannot be replayed through the stock decoders, so there is no sample file in `tests/`.
 
 ## Severity Levels
 
@@ -607,10 +609,10 @@ Rule levels across all files in `rules/`, using the standard Wazuh level meaning
 | 9 | Error from invalid source | 41 |
 | 10 | Multiple user-generated errors | 1321 |
 | 11 | Integrity checking warning | 20 |
-| 12 | High-importance event | 834 |
+| 12 | High-importance event | 835 |
 | 13 | Unusual error (high importance) | 754 |
 | 14 | High-importance security event | 99 |
-| 15 | Severe attack | 84 |
+| 15 | Severe attack | 85 |
 | 16 | — | 13 |
 
 ## Repository Contents
@@ -732,7 +734,7 @@ Rule counts exclude `overwrite="yes"` rules, which redefine built-in Wazuh rules
 | `rules/136500-air_gapped.xml` | 136500 | 136504 | 5 | 0 |
 | `rules/136600-apt_repository_tampering.xml` | 136600 | 136606 | 7 | 0 |
 | `rules/136700-linux_impact.xml` | 136700 | 136715 | 16 | 0 |
-| `rules/136800-gentlemen_n0n_extortion.xml` | 136800 | 136816 | 16 | 0 |
+| `rules/136800-gentlemen_n0n_extortion.xml` | 136800 | 136818 | 18 | 0 |
 | `rules/136900-android_syslog.xml` | 136900 | 136900 | 1 | 0 |
 | `rules/137000-root_actions_auditd.xml` | 137000 | 137001 | 2 | 0 |
 | `rules/137100-windows_folder_access.xml` | 137100 | 137101 | 2 | 0 |
@@ -935,7 +937,7 @@ Rule counts exclude `overwrite="yes"` rules, which redefine built-in Wazuh rules
 | `rules/local_rules.xml` | 100200 | 100417 | 32 | 0 |
 | `rules/sysmon_sensor_health_rules.xml` | 200600 | 200666 | 25 | 0 |
 
-**Totals:** 313 rule files, 5801 rules, 5 overrides of built-in rules.
+**Totals:** 313 rule files, 5803 rules, 5 overrides of built-in rules.
 
 ### Decoder Files
 

@@ -1,3 +1,28 @@
+<!--
+  Sysmon events 6 and 16 to 25: one level 3 record for each event.
+  Source ......: SOCFortress Wazuh-Rules (Windows_Sysmon), with the changes described here.
+
+  How these rules meet the stock rules (checked on Wazuh 4.14.11, 2026-12-22):
+  Stock file 0595-win-sysmon_rules.xml has a level 0 rule below 61600 for each Sysmon event:
+  61644 (event 16), 61645 (17), 61646 (18), 61647 (19), 61648 (20), 61649 (21), 61650 (22),
+  61651 (23), 61652 (24), 61653 (25), 61654 (26). Level 0 rules are tried first, so a level 3
+  rule below 61600 for the same event never gets the event.
+
+  The three overwrites below were written for an older stock ruleset in which these IDs meant
+  other events. They stay as they are, because rules in several files now depend on them:
+    61644 is the level 3 record for event 22 (DNS query). It keeps the place of the stock rule
+          it replaces, which is before 61650, so it takes every DNS query. Rules for DNS queries
+          therefore name both 61650 and 61644 as parents.
+    61647 is the level 3 record for event 18 (pipe connected), and the parent of 117101 to 117106.
+    61646 never matches: stock 61645 takes event 17 first. Rules for event 17 must name 61645.
+  Sysmon configuration changes (event 16) are recorded by 200620 in sysmon_sensor_health_rules.xml.
+
+  Changed on 2026-12-22: 109204 to 109208 hung from 61600 and never fired, because the stock
+  level 0 rule for the same event took it first. Each now hangs from that stock rule. With
+  109206 alive, its children 117693 and 117694 (117631-Data_Loss_Prevention.xml) fire as well.
+  109211 (event 6) still never fires and is kept only so the ID is not reused: 121201 already
+  records every driver load.
+-->
 <group name="windows,sysmon,">
   <rule id="61646" level="3" overwrite="yes">
     <if_sid>61600</if_sid>
@@ -37,7 +62,7 @@
   </rule>
 
   <rule id="109204" level="3">
-    <if_sid>61600</if_sid>
+    <if_sid>61648</if_sid>
     <field name="win.system.eventID">^20$</field>
     <description>Sysmon - Event 20:  WmiEvent (WmiEventConsumer activity detected) by $(win.eventdata.image)</description>
     <mitre>
@@ -47,7 +72,7 @@
   </rule>
 
   <rule id="109205" level="3">
-    <if_sid>61600</if_sid>
+    <if_sid>61649</if_sid>
     <field name="win.system.eventID">^21$</field>
     <description>Sysmon - Event 21: WmiEvent (WmiEventConsumerToFilter activity detected) by $(win.eventdata.image)</description>
     <mitre>
@@ -57,7 +82,7 @@
   </rule>
 
   <rule id="109206" level="3">
-    <if_sid>61600</if_sid>
+    <if_sid>61651</if_sid>
     <field name="win.system.eventID">^23$</field>
     <description>Sysmon - Event 23: FileDelete (A file delete was detected) by $(win.eventdata.image)</description>
     <mitre>
@@ -68,7 +93,7 @@
   </rule>
 
   <rule id="109207" level="3">
-    <if_sid>61600</if_sid>
+    <if_sid>61652</if_sid>
     <field name="win.system.eventID">^24$</field>
     <description>Sysmon - Event 24: ClipboardChange (New content in the clipboard) by $(win.eventdata.image)</description>
     <mitre>
@@ -78,7 +103,7 @@
   </rule>
 
   <rule id="109208" level="3">
-    <if_sid>61600</if_sid>
+    <if_sid>61653</if_sid>
     <field name="win.system.eventID">^25$</field>
     <description>Sysmon - Event 25: ProcessTampering (Process image change) by $(win.eventdata.image)</description>
     <mitre>
