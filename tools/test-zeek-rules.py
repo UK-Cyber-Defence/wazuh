@@ -13,6 +13,8 @@ tests/zeek-samples.jsonl) is a JSON object:
     location  the log file the sensor's agent read it from; the Zeek rules
               dispatch on it
     log       the record, exactly as Zeek wrote it
+    log_format  optional: how the agent read the record ("json" unless
+              given; "syslog" for a line from the system log)
     repeat    optional: send the record this many times in one session and
               expect the rule from any of them (frequency rules)
     note      what the record is
@@ -85,7 +87,7 @@ def run_sample(sample, token=None):
     which loads the whole ruleset and takes several seconds."""
     raised = []
     for _ in range(int(sample.get("repeat", 1))):
-        parameters = {"event": sample["log"], "log_format": "json", "location": sample["location"]}
+        parameters = {"event": sample["log"], "log_format": sample.get("log_format", "json"), "location": sample["location"]}
         if token:
             parameters["token"] = token
         data = request("log_processing", parameters)
