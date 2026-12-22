@@ -45,3 +45,46 @@ Events were written by hand to look like real Sysmon, Microsoft Defender and Pow
 Maltrail and other CEF lines were tested with `wazuh-logtest`. Maltrail severities 0, 1 and 2 fired 101341, 101342 and 101343, which had never fired before. A generic CEF product fired 101345, 101346 or 101347 according to its severity. UniFi CEF still reached 220000. All the expected fields were decoded. The YARA formats were tested the same way. A plain result and a result with metadata both fired 999901 with the file name, a deletion fired 999902, and the SOCFortress format fired 200103 with the rule and file.
 
 Finally, 1,860 events were generated from the conditions of each changed rule and of every existing rule that shares a parent with one. Under the branch, 1,405 existing rules fired as before, and 11 existing rules fired that had not fired under `main`. Every other change of outcome had one of two causes. Most came from items 7 and 11: the stock rules 61618, 61634, 61638, 61640 and 92055 now take their processes from 100100, and the stock rule 91822 takes `Invoke-Command` from 101433. The rest involved correlation rules (995825 and the REVSTEALER correlation 136316), which fire on whichever matching events reach them first in the run.
+
+# Fault Fixes on 2026-12-22
+
+This section records three sets of faults fixed on 2026-12-22. All three were found during the review of the Wazuh blog that day and are listed as findings in [`WAZUH_BLOG_COVERAGE.md`](WAZUH_BLOG_COVERAGE.md#findings-about-the-existing-ruleset).
+
+## Alerting Changes to Expect After Deployment
+
+Events that the extortion-group rules were written for keep the level they have today but carry those rules' descriptions and groups. An archive written to `C:\Users\Public\n0n\` raises 136805 where it used to raise 117798, 117682 or 900104. `vssadmin delete shadows` raises 136817 (level 15) where it used to raise 133208, and 136807 (level 13) when the program path is quoted, where it used to raise 800002 (level 12). rclone copying data from cmd, PowerShell or Explorer raises 136818 (level 12) where it used to raise 117698.
+
+Rule 117642 (data piped through netcat or socat, level 13) stops firing on commands whose name merely ends in "nc", such as `rclone sync` and `aws s3 sync` with a double-hyphen option. Those events now reach the rules written for them.
+
+Six kinds of Sysmon event are recorded at level 3 for the first time: pipe creation tagged by the Sysmon configuration with one of six techniques (116101 to 116106), WMI consumer and binding events (109204 and 109205), file deletions that Sysmon archives (109206), clipboard changes (109207), and process tampering reported for a browser's own child processes (109208). Where the Sysmon configuration logs event 23, two data loss prevention rules also fire for the first time: 117693 (an archive deleted from a temporary folder, level 10) and 117694 (a secure deletion tool, level 12).
+
+## Faults Fixed
+
+1. **Older rules took the events of three extortion-group rules.** Wazuh gives an event to the matching rule of the highest level, and to the earlier file when levels are equal. Rule 136805 (level 12) lost archives written to the n0n staging folder to 117798 and 117682 (level 12, earlier file) and to stock rule 92212. It now also names those three rules as parents, so it is tried once any of them has matched. Rule 136807 (level 13) lost `vssadmin delete shadows` to 133208 (level 15), and 136814 (level 10) lost rclone to 117698 (level 12). Making them children of those rules would have lowered the level of the alert, so two rules were added instead: 136817 repeats 136807 below 133208 at level 15, and 136818 repeats 136814 below 117698 at level 12. The levels published in the article are unchanged.
+2. **Rule 136807 missed a quoted program path.** Its pattern required white space directly after `vssadmin.exe` or `wmic.exe`, so `"C:\Windows\System32\vssadmin.exe" Delete Shadows` did not match. The pattern now allows the closing quote, as 136814 already did.
+3. **Rule 117642 matched any word ending in "nc".** The pattern for `nc`, `ncat`, `nmap` and `socat` had no word boundary, so `rclone sync --transfers 16` raised a level 13 netcat alert and hid the rclone rules. A word boundary was added.
+4. **Level 3 records below 61600 never fired.** The stock ruleset has a level 0 rule below 61600 for each Sysmon event, and level 0 rules are tried first. The records for events 20, 21, 23, 24 and 25 (109204 to 109208) hung from 61600, so the stock rule always took the event. Each now hangs from the stock rule for its event (61648, 61649, 61651, 61652 and 61653). The data loss prevention rules 117693 and 117694 hang from 109206 and had never fired for the same reason.
+5. **The Sysmon event 17 technique rules hung from a rule that never matches.** Rules 116101 to 116106 hung from 61646, which this ruleset overwrites as an event 17 rule. Stock rule 61645 takes event 17 first, so 61646 never matched. The six rules now hang from 61645.
+6. **Five blog rules fired only by an accident of load order.** Rules 137723, 137903, 139402 (DNS queries), 140000 (PsExec pipes) and 138202 (process tampering) hung from 61600. Testing showed that a rule of level 4 or more below 61600 is tried before the stock rules for events 17 to 26, while a level 3 rule is not. This appears to follow from the three overwritten rules in `109100-win_sysmon_new_events.xml`, which keep their place among the stock level 0 rules while carrying level 3. The five rules therefore depended on those overwrites staying as they are. They now hang from the rules that take their events: 61650 and 61644 for DNS queries, 61645, 61646 and 61647 for pipes, and 61653 for process tampering.
+7. **Rule 138202 raised level 12 for every process tampering event.** Chromium browsers and Firefox replace the image of their own child processes as routine, and Sysmon reports each as event 25. The rule now leaves those events, when they come from the browser's own program in its Program Files folder, to the level 3 record 109208. Tampering reported for any other program, or for a browser binary anywhere else, still raises 138202.
+8. **The `ldapadd` patterns of 700051 and 700052 could run for about 0.2 seconds.** Each pattern chained several open-ended wildcards. On a crafted argument string of about 12,000 characters PCRE2 worked through ten million steps, its limit, before giving up. The patterns now search for each part once, in order. The same strings take under a millisecond.
+
+## Looked At and Not Changed
+
+Rules 132600 (Admin By Request), 700137 (Tetragon) and 800001 (BlackSuit) had been reported as slow. That measurement used Python's regular expression engine on whole log lines. With the PCRE2 library that Wazuh uses, each takes under two milliseconds on input of up to 68,000 characters, so they were left as they are.
+
+Rule 800202 (level 15) still takes Run values written under HKLM by a program before 136802 can name them. Its file loads after the extortion rules, so it cannot be named as a parent there.
+
+The overwrite of 61646 still never matches, and 109211 (event 6) still never fires. The first is kept because removing it would bring back the stock rule for event 18 and disturb the working event 18 rules. The second is kept so that its ID is not reused; 121201 already records every driver load. No record was added for untagged pipe creation.
+
+## Testing
+
+All tests ran on Wazuh 4.14.11 with the public and private rulesets loaded. `wazuh-analysisd -t` gave no warnings, `tools/check-duplicates.py` found no duplicates and `tools/lint-rules.py` reported no new findings.
+
+For the extortion rules, 223 Sysmon events were sent through the manager's event queue: every rule in the file, with several command forms, parent processes and writing programs for each. 221 were named by the file's rules. The other two are the HKLM Run values that 800202 keeps.
+
+For the Sysmon rules, one plain event of each type from 1 to 29 was sent before and after the change. The only differences were the new level 3 records for events 20, 21, 23 and 24. A further 33 events checked each changed rule and its neighbours: the six tagged pipe events reached 116101 to 116106; Cobalt Strike, RoguePlanet and PsExec pipes still reached their own rules; DNS queries reached 137723, 139402, 137904 and 995819; tampering reported for Chrome, Edge, WebView2 and Firefox reached 109208, and for svchost, for Chrome run from a temporary folder and for nslookup reached 138202 and 136307; a scripted WMI consumer still reached stock rule 89502.
+
+The new `ldapadd` patterns gave the same result as the old ones on 1,000,000 generated single-line argument strings, of which 97,625 matched. A line break inside the `-D`, `-w`, `-f` sequence can give a different result; Tetragon reports arguments on one line. Three real command lines still raised 700051 and 700052 through `wazuh-logtest`.
+
+3,113 events built from the conditions of existing rules were run with and without these changes. Ten results changed, all of them the new records for events 20, 21, 23, 24 and 25. The client-application, identity, SaaS and web suites (1,537 events) pass, the 89-event regression set gives the same results as on `main`, and the 45 blog samples still reach their rules.

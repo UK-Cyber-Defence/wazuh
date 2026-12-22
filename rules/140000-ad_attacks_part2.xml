@@ -17,7 +17,9 @@
   <!-- Wazuh blog rule 110004 -->
   <!-- This rule detects when PsExec is launched remotely to perform lateral movement within the domain. The rule uses Sysmon events collected from the domain controller. -->
   <rule id="140000" level="12">
-    <if_sid>61600</if_sid>
+    <!-- On review (2026-12-22): hung from 61600, where it only fired by an accident of load order.
+         It now hangs from the rules that take this Sysmon event (see 109100-win_sysmon_new_events.xml). -->
+    <if_sid>61645,61646,61647</if_sid>
     <field name="win.system.eventID" type="pcre2">17|18</field>
     <field name="win.eventdata.PipeName" type="pcre2">\\PSEXESVC</field>
     <options>no_full_log</options>
