@@ -1,0 +1,71 @@
+<!--
+  STRRAT detection with Wazuh
+  Source ......: Wazuh engineering blog, https://wazuh.com/blog/strrat-detection-with-wazuh/
+  Published ...: 2022-12-22
+  Imported ....: 2026-12-22 (UTC) into the UK Cyber Defence public ruleset
+  Load order ..: loads by its ID-prefixed name. The rules were checked
+                 against every later-loading rule that shares a parent (see
+                 WAZUH_BLOG_COVERAGE.md).
+  Rule IDs ....: 139500 to 139599. Each rule is marked with its original
+                 blog rule ID. Parent references point to the renumbered rules,
+                 to stock Wazuh rules, or to the matching rules already in this
+                 repository. Rules the repository already had are not repeated.
+  Requires ....: the log collection, integration or agent configuration
+                 described in the article above.
+-->
+<group name="syscheck,strrat_detection_rule,">
+  <!-- Wazuh blog rule 100050 -->
+<!-- STRRAT downloads a system-hook Java file for recording keystrokes -->
+  <rule id="139500" level="12">
+    <if_sid>554</if_sid>
+    <field name="file" type="pcre2">(?i)^c:\\users.+lib\\system-hook.+jar$</field>
+    <description>Possible STRRAT malware detected. $(file) was downloaded on the endpoint</description>
+    <mitre>
+      <id>T1056.001</id>
+    </mitre>
+  </rule>
+  <!-- Wazuh blog rule 100051 -->
+<!-- STRRAT poses as ransomware -->
+  <rule id="139501" level="8">
+    <if_sid>550, 554</if_sid>
+    <field name="file" type="pcre2">(?i)c:\\users.+(documents|desktop|downloads).+crimson</field>
+    <description>Possible STRRAT malware detected. The .crimson extension has been appended to $(file)</description>
+    <mitre>
+      <id>T1486</id>
+    </mitre>
+  </rule>
+  <!-- Wazuh blog rule 100052 -->
+<!-- STRRAT creates a lock file -->
+  <rule id="139502" level="12">
+    <if_sid>554</if_sid>
+    <field name="file" type="pcre2">(?i)^c:\\users.+\\\d{1,}lock\.file$</field>
+    <description>Possible STRRAT malware detected. $(file) was created on the endpoint</description>
+  </rule>
+  <!-- Wazuh blog rule 100053 -->
+<!-- STRRAT downloads Java files -->
+  <rule id="139503" level="12">
+    <if_sid>554</if_sid>
+    <field name="file" type="pcre2">(?i)^c:\\users.+lib\\(jna\-platform|sqlite).+jar$</field>
+    <description>Possible STRRAT malware detected. $(file) was downloaded on the endpoint</description>
+    <mitre>
+      <id>T1407</id>
+    </mitre>
+  </rule>
+  <!-- Wazuh blog rule 100054 -->
+<!-- STRRAT creates a scheduled task called Skype -->
+  <rule id="139504" level="0">
+    <if_sid>530</if_sid>
+    <match>^ossec: output: 'finding_skype'</match>
+    <description>A scheduled task called Skype is created</description>
+  </rule>
+  <!-- Wazuh blog rule 100055 -->
+<!-- STRRAT maintains persistence -->
+  <rule id="139505" level="12" ignore="720">
+    <if_sid>139504</if_sid>
+    <match type="pcre2">(?i)Skype.+running</match>
+    <description>Possible STRRAT malware detected. Malware has achieved persistence</description>
+    <mitre>
+      <id>T1547.001</id>
+    </mitre>
+  </rule>
+</group>

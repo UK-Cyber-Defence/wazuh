@@ -1,0 +1,76 @@
+<!--
+  Using Wazuh to detect Raspberry Robin worms
+  Source ......: Wazuh engineering blog, https://wazuh.com/blog/using-wazuh-to-detect-raspberry-robin-worms/
+  Published ...: 2022-11-17
+  Imported ....: 2026-12-22 (UTC) into the UK Cyber Defence public ruleset
+  Load order ..: loads by its ID-prefixed name. The rules were checked
+                 against every later-loading rule that shares a parent (see
+                 WAZUH_BLOG_COVERAGE.md).
+  Rule IDs ....: 139300 to 139399. Each rule is marked with its original
+                 blog rule ID. Parent references point to the renumbered rules,
+                 to stock Wazuh rules, or to the matching rules already in this
+                 repository. Rules the repository already had are not repeated.
+  Requires ....: the log collection, integration or agent configuration
+                 described in the article above.
+-->
+<group name="windows,sysmon,">
+  <!-- Wazuh blog rule 100100 -->
+<!-- Command Prompt reading and executing the contents of a file  -->
+  <rule id="139300" level="12">
+    <if_sid>92004</if_sid>
+    <field name="win.eventdata.image" type="pcre2">(?i)cmd\.exe$</field>
+    <!-- On review: unbounded repeats in this pattern bounded so that a long line cannot stall analysisd (see WAZUH_BLOG_COVERAGE.md). -->
+    <field name="win.eventdata.commandLine" type="pcre2">(?i)cmd\.exe.{1,200}?/[rc].{0,300}?cmd</field>
+    <description>Possible Raspberry Robin execution: Command Prompt reading and executing the contents of a CMD file on $(win.system.computer)</description>
+    <mitre>
+      <id>T1059.003</id>
+    </mitre>
+  </rule>
+  <!-- Wazuh blog rule 100101 -->
+<!-- msiexec.exe downloading and executing packages -->
+  <rule id="139301" level="7">
+    <if_sid>61603</if_sid>
+    <field name="win.eventdata.image" type="pcre2">(?i)msiexec\.exe$</field>
+    <!-- On review: unbounded repeats in this pattern bounded so that a long line cannot stall analysisd (see WAZUH_BLOG_COVERAGE.md). -->
+    <field name="win.eventdata.commandLine" type="pcre2">(?i)msiexec.{0,100}?[-/][qi].{0,100}?[-/][qi].{0,300}?https?://</field>
+    <description>msiexec.exe downloading and executing packages on $(win.system.computer)</description>
+    <mitre>
+      <id>T1218.007</id>
+    </mitre>
+  </rule>
+  <!-- Wazuh blog rule 100102 -->
+<!-- This rule matches connections URLs that match the Raspberry Robin URL format -->
+  <rule id="139302" level="12">
+    <if_sid>139301</if_sid>
+    <!-- On review: the article's pattern spreads msiexec over seven unbounded .* to catch characters
+         inserted between its letters, which backtracks badly on long command lines. The gaps are now
+         bounded (up to four non-letters between letters, as in m^s^i^e^x^e^c). -->
+    <field name="win.eventdata.commandLine" type="pcre2">(?i)m[^a-z]{0,4}s[^a-z]{0,4}i[^a-z]{0,4}e[^a-z]{0,4}x[^a-z]{0,4}e[^a-z]{0,4}c.{0,80}?[-/][^-/]{0,10}?[qi].{0,80}?[-/][^-/]{0,10}?[iq].{0,200}?https?://[a-zA-Z0-9]{2,4}\.[a-zA-Z0-9]{2,6}:8080/[a-zA-Z0-9]+/</field>
+    <description>Possible Raspberry Robin execution: msiexec.exe downloading and executing packages on $(win.system.computer)</description>
+    <mitre>
+      <id>T1218.007</id>
+    </mitre>
+  </rule>
+  <!-- Wazuh blog rule 100104 -->
+<!-- Legitimate Windows utilities used to load DLLs : Execute Arbitrary DLL  -->
+  <rule id="139303" level="12">
+    <if_sid>61603</if_sid>
+    <if_group>sysmon_event1</if_group>
+    <!-- On review: unbounded repeats in this pattern bounded so that a long line cannot stall analysisd (see WAZUH_BLOG_COVERAGE.md). -->
+    <field name="win.eventdata.commandLine" type="pcre2">(?i)odbcconf(?:\.exe)?\s.{0,200}?[-/]a \{regsvr|(?:rundll32\.exe|shell32).{0,200}?shellexec_rundll.{0,200}?(?:odbcconf\.exe|msiexec|control\.exe)</field>
+    <description>Possible Raspberry Robin execution: Legitimate Windows utilities loading DLLs on $(win.system.computer).</description>
+    <mitre>
+      <id>T1218.008</id>
+    </mitre>
+  </rule>
+  <!-- Wazuh blog rule 100105 -->
+<!-- Network connections from the command line with no parameters  -->
+  <rule id="139304" level="10">
+    <if_sid>61603</if_sid>
+    <field name="win.eventdata.commandLine" type="pcre2">(regsvr32\.exe|rundll32\.exe|dllhost\.exe).*\\";document.write\(\);GetObject\(\\"script:.*\).Exec\(\)</field>
+    <description>Possible Raspberry Robin execution: Network connections from the command line with no parameters on $(win.system.computer)</description>
+    <mitre>
+      <id>T1218.011</id>
+    </mitre>
+  </rule>
+</group>

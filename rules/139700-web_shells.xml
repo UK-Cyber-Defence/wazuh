@@ -1,0 +1,120 @@
+<!--
+  Web shell attack detection with Wazuh
+  Source ......: Wazuh engineering blog, https://wazuh.com/blog/web-shell-attack-detection-with-wazuh/
+  Published ...: 2023-01-05
+  Imported ....: 2026-12-22 (UTC) into the UK Cyber Defence public ruleset
+  Load order ..: loads by its ID-prefixed name. The rules were checked
+                 against every later-loading rule that shares a parent (see
+                 WAZUH_BLOG_COVERAGE.md).
+  Rule IDs ....: 139700 to 139799. Each rule is marked with its original
+                 blog rule ID. Parent references point to the renumbered rules,
+                 to stock Wazuh rules, or to the matching rules already in this
+                 repository. Rules the repository already had are not repeated.
+  Requires ....: the log collection, integration or agent configuration
+                 described in the article above.
+-->
+<group name="linux, webshell, windows,">
+  <!-- Wazuh blog rule 100500 -->
+  <!-- This rule detects file creation. -->
+    <!-- Level changed to 7 on review: every new script file in a monitored web root. -->
+<rule id="139700" level="7">
+    <if_sid>554</if_sid>
+    <field name="file" type="pcre2">(?i).php$|.phtml$|.php3$|.php4$|.php5$|.phps$|.phar$|.asp$|.aspx$|.jsp$|.cshtml$|.vbhtml$</field>
+    <description>[File creation]: Possible web shell scripting file ($(file)) created</description>
+    <mitre>
+      <id>T1105</id>
+      <id>T1505</id>
+    </mitre>
+  </rule>
+  <!-- Wazuh blog rule 100501 -->
+  <!-- This rule detects file modification. -->
+    <!-- Level changed to 7 on review: every changed script file in a monitored web root. -->
+<rule id="139701" level="7">
+    <if_sid>550</if_sid>
+    <field name="file" type="pcre2">(?i).php$|.phtml$|.php3$|.php4$|.php5$|.phps$|.phar$|.asp$|.aspx$|.jsp$|.cshtml$|.vbhtml$</field>
+    <description>[File modification]: Possible web shell content added in $(file)</description>
+    <mitre>
+      <id>T1105</id>
+      <id>T1505</id>
+    </mitre>
+  </rule>
+  <!-- Wazuh blog rule 100502 -->
+  <!-- This rule detects files modified with PHP web shell signatures. -->
+  <rule id="139702" level="15">
+    <if_sid>139701</if_sid>
+    <field name="changed_content" type="pcre2">(?i)passthru|exec|eval|shell_exec|assert|str_rot13|system|phpinfo|base64_decode|chmod|mkdir|fopen|fclose|readfile|show_source|proc_open|pcntl_exec|execute|WScript.Shell|WScript.Network|FileSystemObject|Adodb.stream</field>
+    <description>[File Modification]: File $(file) contains a web shell</description>
+    <mitre>
+      <id>T1105</id>
+      <id>T1505.003</id>
+    </mitre>
+  </rule>
+</group>
+
+<group name="auditd, linux, webshell,">
+  <!-- Wazuh blog rule 100520 -->
+  <!-- This rule detects web shell command execution. -->
+  <rule id="139703" level="12">
+    <if_sid>80700</if_sid>
+    <field name="audit.key">webshell_command_exec</field>
+    <description>[Command execution ($(audit.exe))]: Possible web shell attack detected</description>
+    <mitre>
+      <id>T1505.003</id>
+      <id>T1059.004</id>
+    </mitre>
+  </rule>
+  <!-- Wazuh blog rule 100521 -->
+  <!-- This rule detects web shell network connections. -->
+  <rule id="139704" level="12">
+    <if_sid>80700</if_sid>
+    <field name="audit.key">webshell_net_connect</field>
+    <description>[Network connection via $(audit.exe)]: Possible web shell attack detected</description>
+    <mitre>
+      <id>TA0011</id>
+      <id>T1049</id>
+      <id>T1505.003</id>
+    </mitre>
+  </rule>
+</group>
+
+<group name="sysmon, webshell, windows,">
+  <!-- Wazuh blog rule 100530 -->
+  <!-- This rule detects web shell command execution. -->
+  <rule id="139705" level="12">
+    <if_sid>61603</if_sid>
+    <field name="win.eventdata.parentImage" type="pcre2">(?i)w3wp\.exe</field>
+    <field name="win.eventdata.parentUser" type="pcre2">(?i)IIS\sAPPPOOL\\\\DefaultAppPool</field>
+    <description>[Command execution ($(win.eventdata.commandLine))]: Possible web shell attack detected</description>
+    <mitre>
+      <id>T1505.003</id>
+      <id>T1059.004</id>
+    </mitre>
+  </rule>
+  <!-- Wazuh blog rule 100531 -->
+  <!-- This rule detects web shell network connections. -->
+  <rule id="139706" level="12">
+    <if_sid>61605</if_sid>
+    <field name="win.eventdata.image" type="pcre2">(?i)w3wp\.exe</field>
+    <field name="win.eventdata.user" type="pcre2">(?i)IIS\sAPPPOOL\\\\DefaultAppPool</field>
+    <description>[Network connection]: Possible web shell attempting network connection on source port: $(win.eventdata.sourcePort) and destination port: $(win.eventdata.destinationPort)</description>
+    <mitre>
+      <id>TA0011</id>
+      <id>T1049</id>
+      <id>T1505.003</id>
+    </mitre>
+  </rule>
+</group>
+
+<group name="linux, webshell,">
+  <!-- Wazuh blog rule 100510 -->
+  <rule id="139707" level="12">
+    <decoded_as>ossec</decoded_as>
+    <match>ossec: output: 'webshell connections'</match>
+    <description>[Network connection]: Script attempting network connection on source port: $(local_port) and destination port: $(foreign_port)</description>
+    <mitre>
+      <id>TA0011</id>
+      <id>T1049</id>
+      <id>T1505.003</id>
+    </mitre>
+  </rule>
+</group>

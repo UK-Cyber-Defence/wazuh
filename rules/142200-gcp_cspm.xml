@@ -1,0 +1,37 @@
+<!--
+  Cloud Security Posture Management on Google Cloud Platform with Wazuh
+  Source ......: Wazuh engineering blog, https://wazuh.com/blog/cloud-security-posture-management/
+  Published ...: 2023-08-31
+  Imported ....: 2026-12-22 (UTC) into the UK Cyber Defence public ruleset
+  Load order ..: loads by its ID-prefixed name. The rules were checked
+                 against every later-loading rule that shares a parent (see
+                 WAZUH_BLOG_COVERAGE.md).
+  Rule IDs ....: 142200 to 142299. Each rule is marked with its original
+                 blog rule ID. Parent references point to the renumbered rules,
+                 to stock Wazuh rules, or to the matching rules already in this
+                 repository. Rules the repository already had are not repeated.
+  Requires ....: the log collection, integration or agent configuration
+                 described in the article above.
+-->
+<group name="gcp,">
+  <!-- Wazuh blog rule 100200 -->
+  <!-- Misconfiguration detection -->
+    <rule id="142200" level="10">
+        <if_sid>65000</if_sid>
+        <field name="gcp.finding.findingClass">MISCONFIGURATION</field>
+        <description>A $(gcp.finding.findingClass) with $(gcp.finding.severity) severity has been discovered on the GCP project $(gcp.resource.projectDisplayName). $(gcp.finding.description)</description>
+        <mitre>
+          <id>T1562</id>
+        </mitre>
+    </rule>
+  <!-- Wazuh blog rule 100201 -->
+  <!-- Threat detection -->
+    <rule id="142201" level="10">
+        <if_sid>65000</if_sid>
+        <field name="gcp.finding.findingClass">THREAT</field>
+        <description>A $(gcp.finding.findingClass) with $(gcp.finding.severity) severity has been discovered on the GCP project $(gcp.resource.projectDisplayName). $(gcp.finding.category).</description>
+        <mitre>
+          <id>T1562</id>
+        </mitre>
+    </rule>
+</group>

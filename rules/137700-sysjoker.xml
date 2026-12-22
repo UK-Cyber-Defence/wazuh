@@ -1,0 +1,253 @@
+<!--
+  Detecting Sysjoker backdoor malware with Wazuh
+  Source ......: Wazuh engineering blog, https://wazuh.com/blog/detecting-sysjoker-backdoor-malware-with-wazuh/
+  Published ...: 2022-04-21
+  Imported ....: 2026-12-22 (UTC) into the UK Cyber Defence public ruleset
+  Load order ..: loads by its ID-prefixed name. The rules were checked
+                 against every later-loading rule that shares a parent (see
+                 WAZUH_BLOG_COVERAGE.md).
+  Rule IDs ....: 137700 to 137799. Each rule is marked with its original
+                 blog rule ID. Parent references point to the renumbered rules,
+                 to stock Wazuh rules, or to the matching rules already in this
+                 repository. Rules the repository already had are not repeated.
+  Requires ....: the log collection, integration or agent configuration
+                 described in the article above.
+-->
+<group name="sysjoker-linux-auditd,">
+  <!-- Wazuh blog rule 200600 -->
+  <rule id="137700" level="12">
+    <if_sid>80700</if_sid>
+    <field name="audit.file.name" type="pcre2">(?i)\/.Library$</field>
+    <description>Suspicious directory created: $(audit.file.name) - Possible Sysjoker malware infection.</description>
+  </rule>
+  <!-- Wazuh blog rule 200601 -->
+  <rule id="137701" level="12">
+    <if_sid>80700</if_sid>
+    <field name="audit.file.name" type="pcre2">(?i)\/.Library/SystemNetwork$</field>
+    <description>Suspicious directory created: $(audit.file.name) - Possible Sysjoker malware infection.</description>
+  </rule>
+  <!-- Wazuh blog rule 200602 -->
+  <rule id="137702" level="12">
+    <if_sid>80700</if_sid>
+    <field name="audit.file.name" type="pcre2">(?i)\/.Library/SystemServices$</field>
+    <description>Suspicious directory created: $(audit.file.name) - Possible Sysjoker malware infection.</description>
+  </rule>
+  <!-- Wazuh blog rule 200603 -->
+  <rule id="137703" level="1">
+    <if_sid>80700</if_sid>
+    <field name="audit.file.name" type="pcre2">(?i)\/.Library/log.txt</field>
+    <description>Suspicious log file created: $(audit.file.name) - Possible Sysjoker malware infection.</description>
+  </rule>
+  <!-- Wazuh blog rule 200604 -->
+  <rule id="137704" level="12" frequency="6" timeframe="60">
+    <if_matched_sid>137703</if_matched_sid>
+    <field name="audit.file.name" type="pcre2">(?i)\/.Library/log.txt</field>
+    <description>Suspicious log file created: $(audit.file.name) - Possible Sysjoker malware infection.</description>
+  </rule>
+  <!-- Wazuh blog rule 200605 -->
+  <rule id="137705" level="12">
+    <if_sid>80700</if_sid>
+    <if_matched_sid>137700</if_matched_sid>
+    <field name="audit.file.name" type="pcre2">(?i)\/bin/crontab</field>
+    <description>Malicious cronjob executed - Possible Sysjoker malware infection.</description>
+  </rule>
+</group>
+
+<group name="sysjoker-linux-sysmon,">
+  <!-- Wazuh blog rule 200250 -->
+  <rule id="137706" level="12">
+    <if_sid>114132</if_sid>
+    <!-- On review: unbounded repeats in this pattern bounded so that a long line cannot stall analysisd (see WAZUH_BLOG_COVERAGE.md). -->
+    <field name="eventdata.commandLine" type="pcre2">^grep -e @reboot \((?:/[^)]{0,200}?)?/\.Library/[^)]{0,200}\)</field>
+    <description>Malicious cronjob: "$(eventdata.commandLine)" created - Possible Sysjoker malware infection.</description>
+    <mitre>
+      <id>T1053.003</id>
+      <id>T1584.005</id>
+    </mitre>
+  </rule>
+  <!-- Wazuh blog rule 200251 -->
+  <rule id="137707" level="12">
+    <if_sid>114132</if_sid>
+    <!-- On review: unbounded repeats in this pattern bounded so that a long line cannot stall analysisd (see WAZUH_BLOG_COVERAGE.md). -->
+    <field name="eventdata.commandLine" type="pcre2">^(?:sh -c )?cp -rf '?\./[^\n]{0,300}?/\.Library/</field>
+    <description>Malicious file copied and renamed - Possible Sysjoker malware infection.</description>
+    <mitre>
+      <id>T1036.004</id>
+      <id>T1584.005</id>
+    </mitre>
+  </rule>
+  <!-- Wazuh blog rule 200252 -->
+  <rule id="137708" level="12">
+    <if_sid>114132</if_sid>
+    <!-- On review: unbounded repeats in this pattern bounded so that a long line cannot stall analysisd (see WAZUH_BLOG_COVERAGE.md). -->
+    <field name="eventdata.commandLine" type="pcre2">nohup (?:/[^\s]{0,300}?)?/\.Library/</field>
+    <description>Malicious Nohup(no hang up) command executed: $(eventdata.commandLine) - Possible Sysjoker malware infection.</description>
+    <mitre>
+      <id>T1584.005</id>
+    </mitre>
+  </rule>
+  <!-- Wazuh blog rule 200253 -->
+  <rule id="137709" level="12">
+    <if_sid>114133</if_sid>
+    <!-- On review: unbounded repeats in this pattern bounded so that a long line cannot stall analysisd (see WAZUH_BLOG_COVERAGE.md). -->
+    <field name="eventdata.image" type="pcre2">^(?:/[^\n]{0,300}?)?/\.Library/</field>
+    <description>Network connection by malicious file: "$(eventdata.image)" - Possible Sysjoker malware infection.</description>
+    <mitre>
+      <id>T1043</id>
+      <id>T1584.005</id>
+    </mitre>
+    <group>sysmon_event3</group>
+  </rule>
+  <!-- Wazuh blog rule 200254 -->
+  <rule id="137710" level="12">
+    <if_sid>114136</if_sid>
+    <!-- On review: unbounded repeats in this pattern bounded so that a long line cannot stall analysisd (see WAZUH_BLOG_COVERAGE.md). -->
+    <field name="eventdata.targetFilename" type="pcre2">^(?:/[^\n]{0,300}?)?/\.Library/</field>
+    <description>Malicious file: "$(eventdata.targetFilename)" created - Possible Sysjoker malware infection.</description>
+    <mitre>
+      <id>T1584.005</id>
+      <id>T1036.004</id>
+    </mitre>
+    <group>sysmon_event11</group>
+  </rule>
+  <!-- Wazuh blog rule 200255 -->
+  <rule id="137711" level="12">
+    <if_sid>114132</if_sid>
+    <!-- On review: unbounded repeats in this pattern bounded so that a long line cannot stall analysisd (see WAZUH_BLOG_COVERAGE.md). -->
+    <field name="eventdata.commandLine" type="pcre2">^(?:/[^\n]{0,300}?)?/\.Library/</field>
+    <description>Malicious file: "$(eventdata.commandLine)" executed - Possible Sysjoker malware infection.</description>
+    <mitre>
+      <id>T1036.004</id>
+      <id>T1584.005</id>
+    </mitre>
+    <group>sysmon_event11</group>
+  </rule>
+  <!-- Wazuh blog rule 200256 -->
+  <rule id="137712" level="12">
+    <if_sid>114132</if_sid>
+    <field name="eventdata.commandLine" type="pcre2">sh -c whoami|sh -c id -u</field>
+    <!-- On review: unbounded repeats in this pattern bounded so that a long line cannot stall analysisd (see WAZUH_BLOG_COVERAGE.md). -->
+    <field name="eventdata.parentImage" type="pcre2">^(?:/[^\n]{0,300}?)?/\.Library/</field>
+    <description>Living off the Land (LOtL) commands: "$(eventdata.commandLine)" executed by $(eventdata.parentImage) - Possible Sysjoker malware infection.</description>
+    <mitre>
+      <id>T1049</id>
+      <id>T1584.005</id>
+    </mitre>
+  </rule>
+</group>
+
+<group name="sysjoker-windows,">
+  <!-- Wazuh blog rule 200301 -->
+  <!-- On review: the article gave this rule no parent. A Windows event always enters the stock rule tree at 60000, so a rule with no parent never sees one; it now hangs from 61603. -->
+  <rule id="137713" level="12">
+    <if_sid>61603</if_sid>
+    <field name="win.eventdata.commandLine" type="pcre2">(?i)copy+.+\\\\ProgramData\\\\SystemData\\\\</field>
+    <description>File renamed and copied to suspicious path: "$(win.eventdata.parentImage)" - Possible Sysjoker malware infection.</description>
+    <mitre>
+      <id>T1584.005</id>
+    </mitre>
+    <group>sysmon_event_1,</group>
+  </rule>
+  <!-- Wazuh blog rule 200302 -->
+  <rule id="137714" level="12">
+    <if_sid>61613</if_sid>
+    <field name="win.eventdata.targetFilename" type="pcre2">(?i)\\\\ProgramData\\\\SystemData\\\\</field>
+    <description>Malicious file created: "$(win.eventdata.targetFilename)" - Possible Sysjoker malware infection.</description>
+    <mitre>
+      <id>T1584.005</id>
+    </mitre>
+    <group>sysmon_event_11,</group>
+  </rule>
+  <!-- Rule 137715 removed on review: without a parent it never fired; with one it repeats 137714. -->
+  <!-- Rule 137716 removed on review: without a parent it never fired; 137718 is the same rule under 61603. -->
+  <!-- Wazuh blog rule 200305 -->
+  <rule id="137717" level="7">
+    <if_sid>137714</if_sid>
+    <field name="win.eventdata.image" type="pcre2">(?i)\\\\ProgramData\\\\SystemData\\\\</field>
+    <description>Suspicious process was created by $(win.eventdata.image). Sysjoker malware uses this description: "$(win.eventdata.description)" to masquerade a backdoor on an infected endpoint. Possible Sysjoker malware infection.</description>
+    <mitre>
+      <id>T1036</id>
+      <id>T1584.005</id>
+    </mitre>
+    <group>sysmon_event_1,</group>
+  </rule>
+  <!-- Wazuh blog rule 200306 -->
+  <rule id="137718" level="7">
+    <if_sid>61603</if_sid>
+    <field name="win.eventdata.description" type="pcre2">^igfxCUIService Module$</field>
+    <field name="win.eventdata.originalFileName" type="pcre2">^IGFXCUISERVICE.EXE$</field>
+    <description>Suspicious process was created by $(win.eventdata.commandLine). Sysjoker malware uses this description: "$(win.eventdata.description)" to masquerade a backdoor on an infected endpoint. Possible Sysjoker malware infection.</description>
+    <mitre>
+      <id>T1036</id>
+      <id>T1584.005</id>
+    </mitre>
+    <group>sysmon_event_1,</group>
+  </rule>
+  <!-- Wazuh blog rule 200307 -->
+  <rule id="137719" level="7">
+    <if_sid>61605</if_sid>
+    <field name="win.eventdata.image" type="pcre2">(?i)\\\\ProgramData\\\\SystemData\\\\</field>
+    <description>Suspicious network connection made by $(win.eventdata.image) - Possible Sysjoker malware infection.</description>
+    <mitre>
+      <id>T1584.005</id>
+    </mitre>
+    <group>sysmon_event_3,</group>
+  </rule>
+  <!-- Wazuh blog rule 200308 -->
+  <rule id="137720" level="12">
+    <if_sid>61603</if_sid>
+    <field name="win.eventdata.commandLine" type="pcre2">(?i)REG ADD HKCU\\\\SOFTWARE\\\\Microsoft\\\\Windows\\\\CurrentVersion\\\\Run /V igfxCUIService</field>
+    <description>Suspicious Windows registry entry: "$(win.eventdata.commandLine)" by $(win.eventdata.ParentImage) - Possible Sysjoker malware infection.</description>
+    <mitre>
+      <id>T1547.001</id>
+      <id>T1584.005</id>
+    </mitre>
+    <group>sysmon_event_1,</group>
+  </rule>
+  <!-- Wazuh blog rule 200309 -->
+  <rule id="137721" level="12">
+    <if_sid>61614</if_sid>
+    <field name="win.eventdata.image" type="pcre2">(?i)\\\\ProgramData\\\\SystemData\\\\</field>
+    <description>Suspicious Windows registry entry by $(win.eventdata.image) - Possible Sysjoker malware infection.</description>
+    <mitre>
+      <id>T1547.001</id>
+      <id>T1584.005</id>
+    </mitre>
+    <group>sysmon_event_12,</group>
+  </rule>
+  <!-- Wazuh blog rule 200310 -->
+  <rule id="137722" level="12">
+    <if_sid>92302</if_sid>
+    <field name="win.eventdata.details" type="pcre2">(?i)\\\\ProgramData\\\\SystemData\\\\</field>
+    <description>Registry entry to be executed on next logon was modified: $(win.eventdata.targetObject) - Possible Sysjoker malware infection.</description>
+    <mitre>
+      <id>1547.001</id>
+      <id>T1584.005</id>
+    </mitre>
+    <group>sysmon_event_13,</group>
+  </rule>
+  <!-- Wazuh blog rule 200311 -->
+  <rule id="137723" level="12">
+    <if_sid>61600</if_sid>
+    <field name="win.system.eventID" type="pcre2">^22$</field>
+    <field name="win.eventdata.image" type="pcre2">(?i)\\\\ProgramData\\\\SystemData\\\\</field>
+    <description>DNS query to possible C2 server. DNSquery results: "$(win.eventdata.queryResults)" by $(win.eventdata.image) - Possible Sysjoker malware infection.</description>
+    <mitre>
+      <id>T1071.004</id>
+      <id>T1584.005</id>
+    </mitre>
+    <group>sysmon_event_22,</group>
+  </rule>
+  <!-- Wazuh blog rule 200312 -->
+  <rule id="137724" level="12">
+    <if_sid>61603</if_sid>
+    <field name="win.eventdata.ParentImage" type="pcre2">(?i)\\\\ProgramData\\\\SystemData\\\\</field>
+    <field name="win.eventdata.commandLine" type="pcre2">(?i)getmac|get SerialNumber|get ipaddress|OS get Caption, CSDVersion, OSArchitecture</field>
+    <description>Living off the Land (LOtL) commands: "$(win.eventdata.CommandLine)" executed by $(win.eventdata.ParentImage) - Possible Sysjoker malware infection.</description>
+    <mitre>
+      <id>T1049</id>
+      <id>T1584.005</id>
+    </mitre>
+    <group>sysmon_event_1,</group>
+  </rule>
+</group>

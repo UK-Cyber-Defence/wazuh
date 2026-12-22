@@ -1,0 +1,25 @@
+<!--
+  Conducting primary account number scan with Wazuh
+  Source ......: Wazuh engineering blog, https://wazuh.com/blog/conducting-primary-account-number-scan-with-wazuh/
+  Published ...: 2023-05-11
+  Imported ....: 2026-12-22 (UTC) into the UK Cyber Defence public ruleset
+  Load order ..: loads by its ID-prefixed name. The rules were checked
+                 against every later-loading rule that shares a parent (see
+                 WAZUH_BLOG_COVERAGE.md).
+  Rule IDs ....: 141100 to 141199. Each rule is marked with its original
+                 blog rule ID. Parent references point to the renumbered rules,
+                 to stock Wazuh rules, or to the matching rules already in this
+                 repository. Rules the repository already had are not repeated.
+  Requires ....: the log collection, integration or agent configuration
+                 described in the article above.
+-->
+<group name="PCIDSS">
+  <!-- Wazuh blog rule 100010 -->
+  <!-- This rule generates an alert when a file is found to contain unmasked card PAN data. -->
+  <rule id="141100" level="6">
+    <if_sid>530</if_sid>
+    <match>^ossec: output: 'PAN scan'</match>
+    <description>Unmasked Card PAN discovered.</description>
+    <group>pci_dss_3.5.1,</group>
+  </rule>
+</group>

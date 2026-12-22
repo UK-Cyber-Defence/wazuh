@@ -1,0 +1,151 @@
+<!--
+  Monitoring MongoDB database using Wazuh
+  Source ......: Wazuh engineering blog, https://wazuh.com/blog/monitoring-mongodb-database-using-wazuh/
+  Published ...: 2024-06-19
+  Imported ....: 2026-12-22 (UTC) into the UK Cyber Defence public ruleset
+  Load order ..: loads by its ID-prefixed name. The rules were checked
+                 against every later-loading rule that shares a parent (see
+                 WAZUH_BLOG_COVERAGE.md).
+  Rule IDs ....: 144200 to 144299. Each rule is marked with its original
+                 blog rule ID. Parent references point to the renumbered rules,
+                 to stock Wazuh rules, or to the matching rules already in this
+                 repository. Rules the repository already had are not repeated.
+  Requires ....: the log collection, integration or agent configuration
+                 described in the article above.
+-->
+<group name="mongodb,">
+  <!-- Wazuh blog rule 100091 -->
+<!-- This rule detects when a user authenticates to a database -->
+  <rule id="144200" level="1">
+    <field name="atype" type="pcre2">authenticate</field>
+    <field name="result" type="pcre2">^0$</field>
+    <description>The user $(param.user) has successfully authenticated into the $(param.db) database.</description>
+  </rule>
+  <!-- Wazuh blog rule 100092 -->
+  <rule id="144201" level="9" frequency="3" timeframe="60">
+    <if_matched_sid>144200</if_matched_sid>
+    <description>The user $(param.user) has successfully authenticated to the $(param.db) database.</description>
+    <mitre>
+      <id>T1556</id>
+    </mitre>
+  </rule>
+  <!-- Wazuh blog rule 100093 -->
+<!-- This rule will detect when a user authentication failure occurs -->
+  <rule id="144202" level="9">
+    <field name="atype" type="pcre2">authenticate</field>
+    <field name="result" type="pcre2">(?!0\b)\d+</field>
+    <description>Authentication attempt failure from a user named $(param.user) to the $(param.db) database.</description>
+    <mitre>
+      <id>T1110</id>
+    </mitre>
+  </rule>
+  <!-- Wazuh blog rule 100094 -->
+<!-- This rule detects when a database is created.-->
+  <rule id="144203" level="4">
+    <field name="atype" type="pcre2">authCheck</field>
+    <field name="param.command" type="pcre2">listCollections</field>
+    <field name="result" type="pcre2">^0$</field>
+    <description>A database name $(param.args.$db) has been created.</description>
+    <mitre>
+      <id>T1565.001</id>
+    </mitre>
+  </rule>
+  <!-- Wazuh blog rule 100095 -->
+<!-- This rule detects when a collection is created.-->
+  <rule id="144204" level="4">
+    <field name="atype" type="pcre2">authCheck</field>
+    <field name="param.command" type="pcre2">^create$</field>
+    <field name="result" type="pcre2">^0$</field>
+    <description>A collection name $(param.args.create), has been created in the $(param.args.$db) database.</description>
+    <mitre>
+      <id>T1485</id>
+    </mitre>
+   </rule>
+  <!-- Wazuh blog rule 100096 -->
+<!-- This rule detects when a document is being added to a
+collection "C" in the CRUD framework -->
+     <!-- Level changed to 2 on review: every insert. -->
+<rule id="144205" level="2">
+     <field name="atype" type="pcre2">authCheck</field>
+     <field name="param.command" type="pcre2">^insert$</field>
+     <field name="result" type="pcre2">^0$</field>
+     <description>A document has been added to the $(param.args.insert) collection in the $(param.args.$db)
+database.</description>
+     <mitre>
+       <id>T1565</id>
+     </mitre>
+   </rule>
+  <!-- Wazuh blog rule 100097 -->
+<!-- This rule detects when a document is being read from your collection. "R" in the CRUD framework -->
+      <!-- Level changed to 2 on review: every read. -->
+<rule id="144206" level="2">
+      <field name="atype" type="pcre2">authCheck</field>
+      <field name="param.command" type="pcre2">^find$</field>
+      <field name="result" type="pcre2">^0$</field>
+      <description>A document has been read from the $(param.args.find) collection in the $(param.args.$db)
+database.</description>
+    </rule>
+  <!-- Wazuh blog rule 100098 -->
+<!-- This rule detects when an update is being made to the
+collection of the database or a database. "U" in the CRUD
+framework -->
+      <!-- Level changed to 2 on review: every update. -->
+<rule id="144207" level="2">
+      <field name="atype" type="pcre2">authCheck</field>
+      <field name="param.command" type="pcre2">^update$</field>
+      <field name="result" type="pcre2">^0$</field>
+      <description>A document has been updated from the $(param.args.update) collection in the $(param.args.$db)
+database.</description>
+      <mitre>
+        <id>T1485</id>
+        <id>T1565</id>
+      </mitre>
+    </rule>
+  <!-- Wazuh blog rule 100099 -->
+<!-- This rule detects when a delete action is being made to
+the collection of the database. "D" in the CRUD framework -->
+    <rule id="144208" level="7">
+      <field name="atype" type="pcre2">authCheck</field>
+      <field name="param.command" type="pcre2">^delete$</field>
+      <field name="result" type="pcre2">^0$</field>
+      <description>A document has been deleted from the $(param.args.delete) collection in the $(param.args.$db)
+database.</description>
+      <mitre>
+        <id>T1485</id>
+      </mitre>
+    </rule>
+  <!-- Wazuh blog rule 100100 -->
+<!-- This rule detects when a collection is dropped from a
+database -->
+    <rule id="144209" level="7">
+      <field name="atype" type="pcre2">authCheck</field>
+     <field name="param.command" type="pcre2">^drop$</field>
+     <field name="result" type="pcre2">^0$</field>
+      <description>A collection name $(param.args.drop), has been dropped from the $(param.args.$db) database.</description>
+      <mitre>
+        <id>T1485</id>
+      </mitre>
+    </rule>
+  <!-- Wazuh blog rule 100101 -->
+<!-- This rule detects when a database is dropped or deleted -->
+    <rule id="144210" level="7">
+      <field name="atype" type="pcre2">authCheck</field>
+      <field name="param.command" type="pcre2">^dropDatabase$</field>
+      <field name="result" type="pcre2">^0$</field>
+      <description>A database name $(param.args.$db) has been deleted.</description>
+      <mitre>
+        <id>T1485</id>
+      </mitre>
+    </rule>
+  <!-- Wazuh blog rule 100102 -->
+<!-- This rule will detect when a user performs unauthorized CRUD  action -->
+  <rule id="144211" level="9">
+    <field name="atype" type="pcre2">authCheck</field>
+    <field name="param.command" type="pcre2">(listCollections|create|insert|find|update|delete|drop|dropDatabase|createUser)</field>
+    <field name="result" type="pcre2">(?!0\b)\d+</field>
+    <description>An unauthorized user with details $(users) performed a $(param.command) command on the $(param.args.$db) database</description>
+    <mitre>
+      <id>T1565</id>
+    </mitre>
+  </rule>
+</group>

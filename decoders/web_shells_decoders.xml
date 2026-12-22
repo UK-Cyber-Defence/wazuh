@@ -1,0 +1,14 @@
+<!--
+  Web shell attack detection with Wazuh
+  Source ......: Wazuh engineering blog, https://wazuh.com/blog/web-shell-attack-detection-with-wazuh/
+  Published ...: 2023-01-05
+  Imported ....: 2026-12-22 (UTC); used by rules/139700-web_shells.xml
+-->
+
+<!-- Decoder for web shell network connection. -->
+<decoder name="network-traffic-child">
+  <parent>ossec</parent>
+  <prematch offset="after_parent">^output: 'webshell connections':</prematch>
+  <regex offset="after_prematch" type="pcre2">(\d+.\d+.\d+.\d+):(\d+)\|(\d+.\d+.\d+.\d+):(\d+)</regex>
+  <order>local_ip, local_port, foreign_ip, foreign_port</order>
+</decoder>

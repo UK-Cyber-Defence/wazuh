@@ -1,0 +1,35 @@
+<!--
+  How to detect Black Basta malware with Wazuh
+  Source ......: Wazuh engineering blog, https://wazuh.com/blog/how-to-detect-black-basta-malware-with-wazuh/
+  Published ...: 2022-08-25
+  Imported ....: 2026-12-22 (UTC) into the UK Cyber Defence public ruleset
+  Load order ..: loads by its ID-prefixed name. The rules were checked
+                 against every later-loading rule that shares a parent (see
+                 WAZUH_BLOG_COVERAGE.md).
+  Rule IDs ....: 138500 to 138599. Each rule is marked with its original
+                 blog rule ID. Parent references point to the renumbered rules,
+                 to stock Wazuh rules, or to the matching rules already in this
+                 repository. Rules the repository already had are not repeated.
+  Requires ....: the log collection, integration or agent configuration
+                 described in the article above.
+-->
+<group name="blackbasta,">
+  <!-- Wazuh blog rule 100010 -->
+  <rule id="138500" level="3">
+    <if_sid>61613</if_sid>
+    <field name="win.eventdata.targetFilename" type="pcre2">(?i)(\\\\Temp\\\\dlaksjdoiwq.jpg|\\\\Temp\\\\fkdjsadasd.ico)</field>
+    <description>The file $(win.eventdata.targetFilename) which has been associated with black basta malware was created in the TEMP directory. Possible Black basta ransomware activity.</description>
+  </rule>
+  <!-- Wazuh blog rule 100013 -->
+  <!-- Level changed to 2 on review: readme.txt is written to ProgramData by many installers; kept below the alert level and counted by the correlation. -->
+<rule id="138501" level="2">
+    <if_sid>61613</if_sid>
+    <field name="win.eventdata.targetFilename" type="pcre2">(?i)[c-z]:(\\\\programdata\\.+readme\.txt)</field>
+    <description>The file $(win.eventdata.targetFilename) was created.</description>
+</rule>
+  <!-- Wazuh blog rule 100014 -->
+  <rule id="138502" level="15" timeframe="100" frequency="2">
+    <if_matched_sid>138501</if_matched_sid>
+    <description>Readme.txt file has been created in multiple system directories in a short timeframe. Possible ransomware activity.</description>
+  </rule>
+</group>

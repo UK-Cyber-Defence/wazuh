@@ -1,0 +1,47 @@
+<!--
+  Detecting illegitimate crypto miners on Linux endpoints
+  Source ......: Wazuh engineering blog, https://wazuh.com/blog/detecting-illegitimate-crypto-miners-on-linux-endpoints/
+  Published ...: 2022-09-08
+  Imported ....: 2026-12-22 (UTC) into the UK Cyber Defence public ruleset
+  Load order ..: loads by its ID-prefixed name. The rules were checked
+                 against every later-loading rule that shares a parent (see
+                 WAZUH_BLOG_COVERAGE.md).
+  Rule IDs ....: 138700 to 138799. Each rule is marked with its original
+                 blog rule ID. Parent references point to the renumbered rules,
+                 to stock Wazuh rules, or to the matching rules already in this
+                 repository. Rules the repository already had are not repeated.
+  Requires ....: the log collection, integration or agent configuration
+                 described in the article above.
+-->
+<group name="cryptominer,">
+  <!-- Wazuh blog rule 100010 -->
+  <rule id="138700" level="10">
+    <if_sid>554</if_sid>
+    <field name="file"  type="pcre2">\/authorized_keys$</field>
+    <regex type="pcre2">added</regex>
+    <description>SSH authorized_keys file "$(file)" has been added.</description>
+    <mitre>
+      <id>T1098.004</id>
+    </mitre>
+  </rule>
+  <!-- Wazuh blog rule 100011 -->
+  <rule id="138701" level="10">
+    <if_sid>550</if_sid>
+    <field name="file"  type="pcre2">\/authorized_keys$</field>
+    <regex type="pcre2">modified</regex>
+    <description>SSH authorized_keys file "$(file)" has been modified.</description>
+    <mitre>
+      <id>T1098.004</id>
+    </mitre>
+  </rule>
+  <!-- Wazuh blog rule 100013 -->
+  <rule id="138703" level="12" ignore="600">
+  <if_sid>530</if_sid>
+  <match>ossec: output: 'top cpu usage</match>
+  <regex type="pcre2">9\d%|100%</regex>
+  <description>CPU usage higher than 90%.</description>
+  <mitre>
+    <id>T1496</id>
+  </mitre>
+</rule>
+</group>

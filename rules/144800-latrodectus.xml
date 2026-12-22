@@ -1,0 +1,63 @@
+<!--
+  Detecting and responding to Latrodectus malware with Wazuh
+  Source ......: Wazuh engineering blog, https://wazuh.com/blog/detecting-and-responding-to-latrodectus-malware-with-wazuh/
+  Published ...: 2024-10-10
+  Imported ....: 2026-12-22 (UTC) into the UK Cyber Defence public ruleset
+  Load order ..: loads by its ID-prefixed name. The rules were checked
+                 against every later-loading rule that shares a parent (see
+                 WAZUH_BLOG_COVERAGE.md).
+  Rule IDs ....: 144800 to 144899. Each rule is marked with its original
+                 blog rule ID. Parent references point to the renumbered rules,
+                 to stock Wazuh rules, or to the matching rules already in this
+                 repository. Rules the repository already had are not repeated.
+  Requires ....: the log collection, integration or agent configuration
+                 described in the article above.
+-->
+<group name="latrodectus,">
+  <!-- Wazuh blog rule 100900 -->
+<!-- Suspicious file creation -->
+  <rule id="144800" level="12">
+    <if_sid>61613</if_sid>
+    <field name="win.eventdata.image" type="pcre2">(?i)\\\\.+(exe|dll|bat|msi)</field>
+    <field name="win.eventdata.targetFilename" type="pcre2">\\\\Roaming\\\\falsify_steward\\\\.*exe</field>
+    <description>$(win.eventdata.image) created the executable $(win.eventdata.targetFilename). Latrodectus malware activity detected.</description>
+    <mitre>
+      <id>T1204.002</id>
+    </mitre>
+  </rule>
+  <!-- Wazuh blog rule 100901 -->
+<!-- Persistence detection --> 
+  <rule id="144801" level="12">
+    <if_sid>61613</if_sid>
+    <field name="win.eventdata.image" type="pcre2">svchost.exe</field>
+    <field name="win.eventdata.targetFilename" type="pcre2">\\\\Windows\\\\System32\\\\Tasks\\\\anxiety</field>
+    <description>New task creation detected $(win.eventdata.targetFilename). Latrodectus malware detected.</description>
+    <mitre>
+      <id>T1204.002</id>
+      <id>T1547.001</id>
+    </mitre>
+  </rule>
+  <!-- Wazuh blog rule 100902 -->
+<!-- Latrodectus executable Sideloading -->  
+  <rule id="144802" level="12">
+    <if_sid>61609</if_sid>
+    <field name="win.eventdata.image" type="pcre2">(?i)\\\\Roaming\\\\falsify_steward\\\\.*exe</field>
+    <field name="win.eventdata.imageLoaded" type="pcre2">(?i)\\\\Roaming\\\\falsify_steward\\\\.*exe</field>
+    <description>$(win.eventdata.image) executable loaded. Latrodectus malware detected.</description>
+    <mitre>
+      <id>T1073</id>
+      <id>T1204.002</id>
+    </mitre>
+  </rule>
+  <!-- Wazuh blog rule 100903 -->
+<!-- Outbound network connection --> 
+  <rule id="144803" level="12" ignore="600">
+    <if_sid>61605</if_sid>
+    <field name="win.eventdata.image" type="pcre2">(?i)\\\\Roaming\\\\falsify_steward\\\\.*exe</field>
+    <field name="win.eventdata.destinationIp" type="pcre2">\d+.\d+.\d+.\d+</field>
+    <description>Latrodectus malware related activity: Network connection to $(win.eventdata.destinationIp):$(win.eventdata.destinationPort) detected.</description>
+    <mitre>
+      <id>T1071</id>
+    </mitre>
+  </rule>
+</group>

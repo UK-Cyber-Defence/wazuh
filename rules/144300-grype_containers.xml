@@ -1,0 +1,65 @@
+<!--
+  Streamlining container image security with Grype and Wazuh
+  Source ......: Wazuh engineering blog, https://wazuh.com/blog/streamlining-container-image-security-with-grype-and-wazuh/
+  Published ...: 2024-06-27
+  Imported ....: 2026-12-22 (UTC) into the UK Cyber Defence public ruleset
+  Load order ..: loads by its ID-prefixed name. The rules were checked
+                 against every later-loading rule that shares a parent (see
+                 WAZUH_BLOG_COVERAGE.md).
+  Rule IDs ....: 144300 to 144399. Each rule is marked with its original
+                 blog rule ID. Parent references point to the renumbered rules,
+                 to stock Wazuh rules, or to the matching rules already in this
+                 repository. Rules the repository already had are not repeated.
+  Requires ....: the log collection, integration or agent configuration
+                 described in the article above.
+-->
+<group name="grype">
+  <!-- Wazuh blog rule 100101 -->
+  <!-- Parent Rule for Grype alerts -->
+  <rule id="144300" level="0">
+    <decoded_as>grype-decoder</decoded_as>
+    <description>Grype alert detected.</description>
+  </rule>
+  <!-- Wazuh blog rule 100102 -->
+  <!-- This rule detects a critical severity vulnerability in a container image -->
+  <rule id="144301" level="14">
+    <if_sid>144300</if_sid>
+    <field name="severity">Critical</field>
+    <description>Grype alert [Critical]: Vulnerabilty '$(vulnerability_id)' detected in package '$(package)' version '$(version)' on container image '$(image)'.</description>
+  </rule>
+  <!-- Wazuh blog rule 100103 -->
+  <!-- This rule detects a high severity vulnerability in a container image -->
+  <rule id="144302" level="12">
+    <if_sid>144300</if_sid>
+    <field name="severity">High</field>
+    <description>Grype alert [High]: Vulnerabilty '$(vulnerability_id)' detected in package '$(package)' version '$(version)' on container image '$(image)'.</description>
+  </rule>
+  <!-- Wazuh blog rule 100104 -->
+  <!-- This rule detects a medium severity vulnerability in a container image -->
+  <rule id="144303" level="7">
+    <if_sid>144300</if_sid>
+    <field name="severity">Medium</field>
+    <description>Grype alert [Medium]: Vulnerabilty '$(vulnerability_id)' detected in package '$(package)' version '$(version)' on container image '$(image)'.</description>
+  </rule>
+  <!-- Wazuh blog rule 100105 -->
+  <!-- This rule detects a low severity vulnerability in a container image -->
+  <rule id="144304" level="4">
+    <if_sid>144300</if_sid>
+    <field name="severity">Low</field>
+    <description>Grype alert [Low]: Vulnerabilty '$(vulnerability_id)' detected in package '$(package)' version '$(version)' on container image '$(image)'.</description>
+  </rule>
+  <!-- Wazuh blog rule 100106 -->
+  <!-- This rule detects a negligible severity vulnerability in a container image -->
+  <rule id="144305" level="1">
+    <if_sid>144300</if_sid>
+    <field name="severity">Negligible</field>
+    <description>Grype alert [Negligible]: Vulnerabilty '$(vulnerability_id)' detected in package '$(package)' version '$(version)' on container image '$(image)'.</description>
+  </rule>
+  <!-- Wazuh blog rule 100107 -->
+  <!-- This rule detects an unknown severity vulnerability in a container image -->
+  <rule id="144306" level="7">
+    <if_sid>144300</if_sid>
+    <field name="severity">Unknown</field>
+    <description>Grype alert [Unknown]: Vulnerabilty '$(vulnerability_id)' detected in package '$(package)' version '$(version)' on container image '$(image)'.</description>
+  </rule>
+</group>

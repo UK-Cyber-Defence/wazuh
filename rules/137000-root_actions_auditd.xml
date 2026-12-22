@@ -1,0 +1,31 @@
+<!--
+  Monitoring root actions on Linux using Auditd and Wazuh
+  Source ......: Wazuh engineering blog, https://wazuh.com/blog/monitoring-root-actions-on-linux-using-auditd-and-wazuh/
+  Published ...: 2019-11-29
+  Imported ....: 2026-12-22 (UTC) into the UK Cyber Defence public ruleset
+  Load order ..: loads by its ID-prefixed name. The rules were checked
+                 against every later-loading rule that shares a parent (see
+                 WAZUH_BLOG_COVERAGE.md).
+  Rule IDs ....: 137000 to 137099. Each rule is marked with its original
+                 blog rule ID. Parent references point to the renumbered rules,
+                 to stock Wazuh rules, or to the matching rules already in this
+                 repository. Rules the repository already had are not repeated.
+  Requires ....: the log collection, integration or agent configuration
+                 described in the article above.
+-->
+<group name="wazuh_blog,">
+  <!-- Wazuh blog rule 100002 -->
+  <rule id="137000" level="6">
+    <if_sid>80792</if_sid>
+    <field name="audit.euid">0</field>
+    <description>Audit: Root command execution: $(audit.exe) with loginuid user $(audit.auid)</description>
+    <group>audit_command,</group>
+</rule>
+  <!-- Wazuh blog rule 100010 -->
+  <rule id="137001" level="8">
+    <if_sid>137000</if_sid>
+    <list field="audit.command" lookup="match_key">etc/lists/kernel_control_commands</list>
+    <description>Audit: [Kernel modification] ($(audit.command)) Executed with loginuid user $(audit.auid): $(audit.execve.a0) $(audit.execve.a1) $(audit.execve.a2) </description>
+    <group>audit_command,</group>
+</rule>
+</group>

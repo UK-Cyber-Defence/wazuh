@@ -1,0 +1,26 @@
+<!--
+  Monitoring DHCP starvation attack with Suricata and Wazuh
+  Source ......: Wazuh engineering blog, https://wazuh.com/blog/monitoring-dhcp-starvation-attack-with-suricata-and-wazuh/
+  Published ...: 2023-06-01
+  Imported ....: 2026-12-22 (UTC) into the UK Cyber Defence public ruleset
+  Load order ..: loads by its ID-prefixed name. The rules were checked
+                 against every later-loading rule that shares a parent (see
+                 WAZUH_BLOG_COVERAGE.md).
+  Rule IDs ....: 141300 to 141399. Each rule is marked with its original
+                 blog rule ID. Parent references point to the renumbered rules,
+                 to stock Wazuh rules, or to the matching rules already in this
+                 repository. Rules the repository already had are not repeated.
+  Requires ....: the log collection, integration or agent configuration
+                 described in the article above.
+-->
+<group name="detect_dhcp_starvation_attack,">
+  <!-- Wazuh blog rule 100005 -->
+  <rule id="141300" level="12">
+    <if_sid>86601</if_sid>
+    <match>Too many DHCP DISCOVER packets</match>
+    <description>A DHCP starvation attack detected.</description>
+    <mitre>
+      <id>T1498</id>
+    </mitre>
+  </rule>
+</group>

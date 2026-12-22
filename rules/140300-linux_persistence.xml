@@ -1,0 +1,123 @@
+<!--
+  Detecting common Linux persistence techniques with Wazuh
+  Source ......: Wazuh engineering blog, https://wazuh.com/blog/detecting-common-linux-persistence-techniques-with-wazuh/
+  Published ...: 2023-02-23
+  Imported ....: 2026-12-22 (UTC) into the UK Cyber Defence public ruleset
+  Load order ..: loads by its ID-prefixed name. The rules were checked
+                 against every later-loading rule that shares a parent (see
+                 WAZUH_BLOG_COVERAGE.md).
+  Rule IDs ....: 140300 to 140399. Each rule is marked with its original
+                 blog rule ID. Parent references point to the renumbered rules,
+                 to stock Wazuh rules, or to the matching rules already in this
+                 repository. Rules the repository already had are not repeated.
+  Requires ....: the log collection, integration or agent configuration
+                 described in the article above.
+-->
+<group name="common_persistence_techniques,sshd,">
+  <!-- Wazuh blog rule 100102 -->
+  <rule id="140300" level="10">
+    <if_sid>550</if_sid>
+    <field name="file" type="pcre2">\/sshd_config$</field>
+    <description>SSH config file "$(file)" has been modified</description>
+    <mitre>
+      <id>T1098.004</id>
+    </mitre>
+  </rule>
+</group>
+
+<group name="common_persistence_techniques,">
+  <!-- Wazuh blog rule 100105 -->
+  <rule id="140301" level="10">
+    <if_sid>80700</if_sid>
+    <field name="audit.key">possible_rcscript_attack</field>
+    <description>[RC script "$(audit.file.name)" has been added, modified, or deleted]: Possible RC scripts persistence attack</description>
+    <mitre>
+      <id>T1037.004</id>
+    </mitre>
+  </rule>
+  <!-- Wazuh blog rule 100106 -->
+  <rule id="140302" level="10">
+    <if_sid>530</if_sid>
+    <match>'ppid of rc_local': 1$</match>
+    <description>[PPID of rc-local.service is 1]: Possible RC scripts persistence attack</description>
+    <mitre>
+      <id>T1037.004</id>
+    </mitre>
+  </rule>
+  <!-- Wazuh blog rule 100107 -->
+  <rule id="140303" level="10">
+    <if_sid>530</if_sid>
+    <regex type="pcre2">'state of rc_local service': (?!inactive$)</regex>
+    <description>[rc-local.service is not inactive]: Possible RC scripts persistence attack</description>
+    <mitre>
+      <id>T1037.004</id>
+    </mitre>
+  </rule>
+  <!-- Wazuh blog rule 100115 -->
+  <!-- On review: /etc/group and /etc/gshadow removed; 135305 already raises them at level 12. -->
+  <rule id="140304" level="10">
+    <if_sid>550</if_sid>
+    <field name="file" type="pcre2">\/etc\/passwd$|\/etc\/shadow$|\/etc\/login.defs$</field>
+    <description>[File "$(file)" has been modified]: Possible local account manipulation</description>
+    <mitre>
+      <id>T1136.001</id>
+      <id>T1078.003</id>
+    </mitre>
+  </rule>
+  <!-- Wazuh blog rule 100120 -->
+  <rule id="140305" level="10">
+    <if_sid>554</if_sid>
+    <field name="file" type="pcre2">\/etc\/profile$|\/etc/profile.d\/|\/etc\/bash.bashrc$|\/etc\/bash.bash_logout$|.bash_profile$|.bash_login$|.profile$|.bash_profile$|.bashrc$|.bash_logout$</field>
+    <description>Unix shell config "$(file)" has been added</description>
+    <mitre>
+      <id>T1546.004</id>
+    </mitre>
+  </rule>
+  <!-- Wazuh blog rule 100121 -->
+  <rule id="140306" level="10">
+    <if_sid>550</if_sid>
+    <field name="file" type="pcre2">\/etc\/profile$|\/etc/profile.d\/|\/etc\/bash.bashrc$|\/etc\/bash.bash_logout$|.bash_profile$|.bash_login$|.profile$|.bash_profile$|.bashrc$|.bash_logout$</field>
+    <description>Unix shell config "$(file)" has been modified</description>
+    <mitre>
+      <id>T1546.004</id>
+    </mitre>
+  </rule>
+  <!-- Wazuh blog rule 100125 -->
+  <rule id="140307" level="10">
+    <if_sid>80700</if_sid>
+    <field name="audit.key">possible_preload_hijack</field>
+    <description>[Config file "ld.so.preload" has been added, modified, or deleted]: Possible dynamic linker hijacking</description>
+    <mitre>
+  	<id>T1574.006</id>
+    </mitre>
+  </rule>
+  <!-- Wazuh blog rule 100126 -->
+  <rule id="140308" level="10">
+    <if_sid>530</if_sid>
+    <match>'check for LD_PRELOAD envar'</match>
+    <description>[LD_PRELOAD envar has been set]: Possible dynamic linker hijacking</description>
+    <mitre>
+      <id>T1574.006</id>
+    </mitre>
+  </rule>
+  <!-- Wazuh blog rule 100130 -->
+  <!-- Level changed to 7 on review: package installs and upgrades add and change unit files under /usr/lib/systemd/system. -->
+  <rule id="140309" level="7">
+    <if_sid>554</if_sid>
+    <field name="file" type="pcre2">\/systemd\/system\/.*\.timer$|\/systemd\/system\/.*\.service$</field>
+    <description>[Systemd "$(file)" has been added]: Possible task/job scheduling</description>
+    <mitre>
+      <id>T1053.006</id>
+    </mitre>
+  </rule>
+  <!-- Wazuh blog rule 100131 -->
+  <!-- Level changed to 7 on review: package installs and upgrades add and change unit files under /usr/lib/systemd/system. -->
+  <rule id="140310" level="7">
+    <if_sid>550</if_sid>
+    <field name="file" type="pcre2">\/systemd\/system\/.*\.timer$|\/systemd\/system\/.*\.service$</field>
+    <description>[Systemd "$(file)" has been modified]: Possible task/job scheduling</description>
+    <mitre>
+      <id>T1053.006</id>
+    </mitre>
+  </rule>
+</group>

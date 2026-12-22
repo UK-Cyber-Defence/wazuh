@@ -1,0 +1,17 @@
+<!--
+  Detecting and responding to NemesIIS remote code execution with Wazuh
+  Source ......: Wazuh engineering blog, https://wazuh.com/blog/detecting-and-responding-to-nemesiis-remote-code-execution-with-wazuh/
+  Published ...: 2026-12-17
+  Imported ....: 2026-12-22 (UTC); used by rules/145700-nemesiis_iis.xml
+-->
+
+<decoder name="nemesiis-ar">
+  <prematch>wazuh-ar-nemesiis: </prematch>
+</decoder>
+
+<decoder name="nemesiis-ar-remove">
+  <parent>nemesiis-ar</parent>
+  <prematch offset="after_parent">removed webshell: </prematch>
+  <regex offset="after_prematch">(\.+)$</regex>
+  <order>file</order>
+</decoder>

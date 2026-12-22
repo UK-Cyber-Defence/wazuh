@@ -105,7 +105,7 @@ To retire a list, delete its `<list>` line from `ossec.conf` on every node and c
 
 The `rules/`, `decoders/` and `lists/` folders hold the production UK Cyber Defence ruleset. They were last synchronised from the live manager on **2026-11-30** and then cleaned, so deploying them brings the manager up to this clean state. Rules scoped to individual customers (agent labels, host names, user accounts or addresses) are kept in a separate private repository and deployed alongside this one. In public comments, customer and host names appear as `[customer]`, `[host]`, `[account]` and `[address]`. The ruleset contains no duplicate rule IDs, repeated rules, superseded files, or duplicated decoders and list entries; [`RULE_ID_COLLISIONS.md`](RULE_ID_COLLISIONS.md) records what was removed and why, and `tools/check-duplicates.py` checks that it stays that way.
 
-Besides UK Cyber Defence's own detections, the ruleset includes the rules published on the [Wazuh engineering blog](https://wazuh.com/blog/category/engineering/) between December 2024 and November 2026 ([Wazuh Engineering Blog Rules](#wazuh-engineering-blog-rules)), the current [SOCFortress ruleset](#socfortress-rules), and rules for further products from community repositories ([Community Rules](#community-rules)).
+Besides UK Cyber Defence's own detections, the ruleset includes the rules published on the [Wazuh blog](https://wazuh.com/blog/) from 2016 to December 2026 ([Wazuh Engineering Blog Rules](#wazuh-engineering-blog-rules)), the current [SOCFortress ruleset](#socfortress-rules), and rules for further products from community repositories ([Community Rules](#community-rules)).
 
 ### Forcepoint Rules
 
@@ -441,7 +441,11 @@ Absence of the heartbeat (110501) is how a stopped or disconnected sensor shows;
 
 ### Wazuh Engineering Blog Rules
 
-All 97 Wazuh engineering blog articles published between 2024-12-01 and 2026-11-30 were reviewed against this ruleset, the private client rules and the stock Wazuh 4.14 ruleset on 2026-12-01. 63 articles had rules this ruleset lacked. Their 465 missing rules are in `rules/<ID>-<topic>.xml`, one file per article, with IDs 130000 to 136799 (the one Yeti rule is 942008 in `900000-cyber_defence_rules.xml`). Supporting decoders are in `decoders/<topic>_decoders.xml`. [`WAZUH_BLOG_COVERAGE.md`](WAZUH_BLOG_COVERAGE.md) lists every article, what was already covered, the load-order checks and the corrections made to article code.
+All 97 Wazuh engineering blog articles published between 2024-12-01 and 2026-11-30 were reviewed against this ruleset, the private client rules and the stock Wazuh 4.14 ruleset on 2026-12-01. 63 articles had rules this ruleset lacked. Their 465 missing rules are in `rules/<ID>-<topic>.xml`, one file per article, with IDs 130000 to 136799 (the one Yeti rule is 942008 in `900000-cyber_defence_rules.xml`). Supporting decoders are in `decoders/<topic>_decoders.xml`.
+
+On 2026-12-22 the review was extended to every article on the blog. The remaining 127 articles that contain Wazuh rules (published from 2016 to November 2024, in December 2026, and one filed under news) were compared with this ruleset, the private client rules and the stock Wazuh 4.14 ruleset in the same way and then read rule by rule. 88 articles had rules this ruleset lacked; their 450 rules are in IDs 136900 to 145799, one file per article (145200 to 145299 is unused). 33 articles were left out because the ruleset already detects the same thing, because the rules are tutorial examples or operational monitoring rather than detections, or because they were written for log formats Wazuh no longer uses; six more were already covered rule for rule. Where testing showed a fault, the article code was changed: rules that would never fire, rules that fired on every event of a kind, regular expressions that could stall `wazuh-analysisd`, and decoders that clashed with existing ones. The 28 known-malware hashes in these articles are in `lists/malicious-ioc/malware-hashes`, and the BYOVD rules use driver hash lists built from the [LOLDrivers](https://github.com/magicsword-io/LOLDrivers) project (Apache-2.0).
+
+[`WAZUH_BLOG_COVERAGE.md`](WAZUH_BLOG_COVERAGE.md) lists every article, what was already covered, the load-order checks and the corrections made to article code.
 
 Each rule needs the log source or agent configuration its article describes. Rules that alert when something is not on an allowlist (AWS console logins and access keys, USB disks on controlled hosts, Zeek DNS answers) are opt-in. They fire only for AWS accounts, hosts or client networks listed in the matching enrolment list in `seed-lists/`, so they stay silent until each allowlist has been filled in and the account, host or network has been enrolled.
 
@@ -591,22 +595,22 @@ Rule levels across all files in `rules/`, using the standard Wazuh level meaning
 
 | Level | Meaning | Count |
 |-------|---------|-------|
-| 0 | Ignored / base rule | 208 |
-| 1 | None | 246 |
-| 2 | System low priority notification | 44 |
-| 3 | Successful or authorised event | 798 |
-| 4 | System low priority error | 55 |
-| 5 | User-generated error | 320 |
-| 6 | Low-relevance attack | 156 |
-| 7 | "Bad word" match | 280 |
-| 8 | First-time seen event | 328 |
-| 9 | Error from invalid source | 33 |
-| 10 | Multiple user-generated errors | 1239 |
-| 11 | Integrity checking warning | 17 |
-| 12 | High-importance event | 672 |
-| 13 | Unusual error (high importance) | 750 |
-| 14 | High-importance security event | 90 |
-| 15 | Severe attack | 60 |
+| 0 | Ignored / base rule | 229 |
+| 1 | None | 249 |
+| 2 | System low priority notification | 62 |
+| 3 | Successful or authorised event | 813 |
+| 4 | System low priority error | 65 |
+| 5 | User-generated error | 346 |
+| 6 | Low-relevance attack | 165 |
+| 7 | "Bad word" match | 310 |
+| 8 | First-time seen event | 354 |
+| 9 | Error from invalid source | 41 |
+| 10 | Multiple user-generated errors | 1321 |
+| 11 | Integrity checking warning | 20 |
+| 12 | High-importance event | 834 |
+| 13 | Unusual error (high importance) | 754 |
+| 14 | High-importance security event | 99 |
+| 15 | Severe attack | 84 |
 | 16 | — | 13 |
 
 ## Repository Contents
@@ -729,6 +733,94 @@ Rule counts exclude `overwrite="yes"` rules, which redefine built-in Wazuh rules
 | `rules/136600-apt_repository_tampering.xml` | 136600 | 136606 | 7 | 0 |
 | `rules/136700-linux_impact.xml` | 136700 | 136715 | 16 | 0 |
 | `rules/136800-gentlemen_n0n_extortion.xml` | 136800 | 136816 | 16 | 0 |
+| `rules/136900-android_syslog.xml` | 136900 | 136900 | 1 | 0 |
+| `rules/137000-root_actions_auditd.xml` | 137000 | 137001 | 2 | 0 |
+| `rules/137100-windows_folder_access.xml` | 137100 | 137101 | 2 | 0 |
+| `rules/137200-metasploit.xml` | 137200 | 137201 | 2 | 0 |
+| `rules/137300-gke_audit_logs.xml` | 137300 | 137302 | 3 | 0 |
+| `rules/137400-log4shell.xml` | 137400 | 137401 | 2 | 0 |
+| `rules/137500-pwnkit.xml` | 137500 | 137501 | 2 | 0 |
+| `rules/137600-spring4shell.xml` | 137600 | 137601 | 2 | 0 |
+| `rules/137700-sysjoker.xml` | 137700 | 137724 | 23 | 0 |
+| `rules/137800-caldera_emulation.xml` | 137800 | 137800 | 1 | 0 |
+| `rules/137900-fin7_jssloader_xll.xml` | 137900 | 137907 | 8 | 0 |
+| `rules/138000-cobalt_strike.xml` | 138000 | 138002 | 3 | 0 |
+| `rules/138100-follina.xml` | 138100 | 138101 | 2 | 0 |
+| `rules/138200-process_injection.xml` | 138200 | 138202 | 3 | 0 |
+| `rules/138300-bpfdoor.xml` | 138300 | 138300 | 1 | 0 |
+| `rules/138400-dirty_pipe.xml` | 138400 | 138400 | 1 | 0 |
+| `rules/138500-black_basta.xml` | 138500 | 138502 | 3 | 0 |
+| `rules/138600-screensaver_persistence.xml` | 138600 | 138601 | 2 | 0 |
+| `rules/138700-linux_crypto_miners.xml` | 138700 | 138703 | 3 | 0 |
+| `rules/138800-panchan_botnet.xml` | 138800 | 138805 | 6 | 0 |
+| `rules/138900-rapperbot_botnet.xml` | 138900 | 138904 | 5 | 0 |
+| `rules/139000-remcos_rat.xml` | 139000 | 139002 | 3 | 0 |
+| `rules/139100-teler_web_attacks.xml` | 139100 | 139102 | 3 | 0 |
+| `rules/139200-suricata_network_response.xml` | 139200 | 139201 | 2 | 0 |
+| `rules/139300-raspberry_robin.xml` | 139300 | 139304 | 5 | 0 |
+| `rules/139400-chaos_malware.xml` | 139400 | 139403 | 4 | 0 |
+| `rules/139500-strrat.xml` | 139500 | 139505 | 6 | 0 |
+| `rules/139600-text4shell.xml` | 139600 | 139600 | 1 | 0 |
+| `rules/139700-web_shells.xml` | 139700 | 139707 | 8 | 0 |
+| `rules/139800-ad_attacks_part1.xml` | 139800 | 139801 | 2 | 0 |
+| `rules/139900-openvpn_geoip.xml` | 139900 | 139901 | 2 | 0 |
+| `rules/140000-ad_attacks_part2.xml` | 140000 | 140001 | 2 | 0 |
+| `rules/140100-aws_stratus_red_team.xml` | 140100 | 140104 | 5 | 0 |
+| `rules/140200-redline_stealer.xml` | 140200 | 140203 | 4 | 0 |
+| `rules/140300-linux_persistence.xml` | 140300 | 140310 | 11 | 0 |
+| `rules/140400-vidar_stealer.xml` | 140400 | 140402 | 3 | 0 |
+| `rules/140500-cacti_cve_2022_46169.xml` | 140500 | 140501 | 2 | 0 |
+| `rules/140600-blackcat_ransomware.xml` | 140600 | 140602 | 3 | 0 |
+| `rules/140700-venom_rat.xml` | 140700 | 140703 | 4 | 0 |
+| `rules/140800-sliver_c2.xml` | 140800 | 140802 | 3 | 0 |
+| `rules/140900-windows_lnk_files.xml` | 140900 | 140904 | 5 | 0 |
+| `rules/141000-meshagent.xml` | 141000 | 141005 | 6 | 0 |
+| `rules/141100-pan_scan.xml` | 141100 | 141100 | 1 | 0 |
+| `rules/141200-vmware_esxi.xml` | 141200 | 141219 | 20 | 0 |
+| `rules/141300-suricata_dhcp_starvation.xml` | 141300 | 141300 | 1 | 0 |
+| `rules/141400-sfx_archives.xml` | 141400 | 141406 | 7 | 0 |
+| `rules/141500-limerat.xml` | 141500 | 141504 | 5 | 0 |
+| `rules/141600-sharphound.xml` | 141600 | 141604 | 5 | 0 |
+| `rules/141700-gcp_stratus_red_team.xml` | 141700 | 141704 | 5 | 0 |
+| `rules/141800-crosslock_ransomware.xml` | 141800 | 141805 | 6 | 0 |
+| `rules/141900-darkwatchman_rat.xml` | 141900 | 141905 | 6 | 0 |
+| `rules/142000-njrat.xml` | 142000 | 142007 | 8 | 0 |
+| `rules/142100-amadey.xml` | 142100 | 142104 | 5 | 0 |
+| `rules/142200-gcp_cspm.xml` | 142200 | 142201 | 2 | 0 |
+| `rules/142300-windows_credential_access.xml` | 142300 | 142303 | 4 | 0 |
+| `rules/142400-azure_cspm.xml` | 142400 | 142405 | 6 | 0 |
+| `rules/142500-cisco_secure_endpoint_api.xml` | 142500 | 142504 | 5 | 0 |
+| `rules/142600-snyk_containers.xml` | 142600 | 142604 | 5 | 0 |
+| `rules/142700-linux_usb_drives.xml` | 142700 | 142702 | 2 | 0 |
+| `rules/142800-aws_ecr_vulnerabilities.xml` | 142800 | 142803 | 4 | 0 |
+| `rules/142900-meduza_stealer.xml` | 142900 | 142904 | 5 | 0 |
+| `rules/143000-macos_usb_drives.xml` | 143000 | 143005 | 4 | 0 |
+| `rules/143100-asyncrat.xml` | 143100 | 143101 | 2 | 0 |
+| `rules/143200-sentinelone_api.xml` | 143200 | 143204 | 5 | 0 |
+| `rules/143300-aws_managed_ad.xml` | 143300 | 143304 | 5 | 0 |
+| `rules/143400-phobos_ransomware.xml` | 143400 | 143401 | 2 | 0 |
+| `rules/143500-postgresql.xml` | 143500 | 143506 | 7 | 0 |
+| `rules/143600-kuiper_ransomware.xml` | 143600 | 143608 | 9 | 0 |
+| `rules/143700-mimecast.xml` | 143700 | 143715 | 16 | 0 |
+| `rules/143800-inventory_threats.xml` | 143800 | 143805 | 6 | 0 |
+| `rules/143900-xz_utils_cve_2024_3094.xml` | 143900 | 143900 | 1 | 0 |
+| `rules/144000-chavecloak.xml` | 144000 | 144004 | 5 | 0 |
+| `rules/144100-linux_credential_access.xml` | 144100 | 144105 | 6 | 0 |
+| `rules/144200-mongodb.xml` | 144200 | 144211 | 12 | 0 |
+| `rules/144300-grype_containers.xml` | 144300 | 144306 | 7 | 0 |
+| `rules/144400-imperva_waf.xml` | 144400 | 144409 | 10 | 0 |
+| `rules/144500-daolpu_stealer.xml` | 144500 | 144502 | 3 | 0 |
+| `rules/144600-purehvnc.xml` | 144600 | 144606 | 7 | 0 |
+| `rules/144700-mint_stealer.xml` | 144700 | 144703 | 4 | 0 |
+| `rules/144800-latrodectus.xml` | 144800 | 144803 | 4 | 0 |
+| `rules/144900-windows_ransomware_protection.xml` | 144900 | 144913 | 14 | 0 |
+| `rules/145000-lumma_stealer.xml` | 145000 | 145002 | 3 | 0 |
+| `rules/145100-urlhaus.xml` | 145100 | 145100 | 1 | 0 |
+| `rules/145300-powershell_exploitation.xml` | 145300 | 145304 | 5 | 0 |
+| `rules/145400-apos.xml` | 145400 | 145405 | 6 | 0 |
+| `rules/145500-byovd_drivers.xml` | 145500 | 145508 | 9 | 0 |
+| `rules/145600-cilium_hubble.xml` | 145600 | 145617 | 18 | 0 |
+| `rules/145700-nemesiis_iis.xml` | 145700 | 145715 | 16 | 0 |
 | `rules/150000-zeek_sensor.xml` | 150000 | 150142 | 103 | 0 |
 | `rules/150200-zeek_ics.xml` | 150200 | 150256 | 44 | 0 |
 | `rules/152140-cisco_asa_vpn_web_server.xml` | 152140 | 152147 | 8 | 0 |
@@ -843,21 +935,29 @@ Rule counts exclude `overwrite="yes"` rules, which redefine built-in Wazuh rules
 | `rules/local_rules.xml` | 100200 | 100417 | 32 | 0 |
 | `rules/sysmon_sensor_health_rules.xml` | 200600 | 200666 | 25 | 0 |
 
-**Totals:** 225 rule files, 5351 rules, 5 overrides of built-in rules.
+**Totals:** 313 rule files, 5801 rules, 5 overrides of built-in rules.
 
 ### Decoder Files
 
 - `decoders/00-fail2ban_decoders.xml`
+- `decoders/00-imperva_waf_decoders.xml`
 - `decoders/00-jamf_pro_decoders.xml`
 - `decoders/00-keycloak_decoders.xml`
 - `decoders/00-rspamd_decoders.xml`
 - `decoders/00-unifi_decoders.xml`
 - `decoders/0026-infoblox_decoders.xml`
+- `decoders/android_syslog_decoders.xml`
+- `decoders/aws_managed_ad_decoders.xml`
 - `decoders/CEF_decoders.xml`
 - `decoders/CIsco-Meraki.xml`
 - `decoders/cef_raw_decoders.xml`
 - `decoders/Forcepoint.xml`
+- `decoders/grype_containers_decoders.xml`
 - `decoders/Microsoft_Purview.xml`
+- `decoders/mimecast_decoders.xml`
+- `decoders/nemesiis_iis_decoders.xml`
+- `decoders/openvpn_geoip_decoders.xml`
+- `decoders/postgresql_decoders.xml`
 - `decoders/Proofpoint.xml`
 - `decoders/apt_repository_tampering_decoders.xml`
 - `decoders/aruba_clearpass_decoders.xml`
@@ -910,7 +1010,10 @@ Rule counts exclude `overwrite="yes"` rules, which redefine built-in Wazuh rules
 - `decoders/tomcat_decoders.xml`
 - `decoders/trivy_container_images_decoders.xml`
 - `decoders/tuwunel_decoders.xml`
+- `decoders/vmware_esxi_decoders.xml`
 - `decoders/watchguard_decoders.xml`
+- `decoders/web_shells_decoders.xml`
+- `decoders/windows_lnk_files_decoders.xml`
 - `decoders/yara_decoders.xml`
 - `decoders/zz_json_catchall_decoders.xml`
 
@@ -918,7 +1021,7 @@ Rule counts exclude `overwrite="yes"` rules, which redefine built-in Wazuh rules
 
 - `lists/amazon/aws-eventnames` (347 entries)
 - `lists/amazon/aws-sources` (1 entries)
-- `lists/audit-keys` (5 entries)
+- `lists/audit-keys` (9 entries)
 - `lists/bash_profile` (9 entries)
 - `lists/blacklist-alienvault` (1 entries)
 - `lists/cloudflare` (15 entries)
@@ -930,15 +1033,18 @@ Rule counts exclude `overwrite="yes"` rules, which redefine built-in Wazuh rules
 - `lists/hive/hive-malware-sha256` (4 entries)
 - `lists/hive/hive-payload-hosts` (12 entries)
 - `lists/hive/hive-tollfraud-numbers` (19 entries)
+- `lists/kernel_control_commands` (3 entries)
 - `lists/known-scanners` (31370 entries)
 - `lists/lynx-malware-hashes` (1 entries)
+- `lists/malicious-drivers` (319 entries)
 - `lists/malicious-ioc/malicious-domains` (200 entries)
 - `lists/malicious-ioc/malicious-ip` (199 entries)
-- `lists/malicious-ioc/malware-hashes` (254 entries)
+- `lists/malicious-ioc/malware-hashes` (282 entries)
 - `lists/malicious-powershell` (20 entries)
 - `lists/revstealer-domains` (5 entries)
 - `lists/revstealer-polygon-rpc` (12 entries)
 - `lists/security-eventchannel` (160 entries)
+- `lists/vulnerable-drivers` (1918 entries)
 
 Seed lists, installed only when missing (see [Deployment](#deployment)):
 
@@ -977,7 +1083,7 @@ Seed lists, installed only when missing (see [Deployment](#deployment)):
 | `.github/workflows/ci.yml` | Runs the checks above on every push and pull request |
 | `seed-lists/` | Allowlists and feed-filled lists that `deploy.sh` installs only when missing |
 | `SOCFORTRESS_SYNC.md` | Comparison with the SOCFortress ruleset on 2026-12-01: what was imported, changed and fixed, and how it was tested |
-| `WAZUH_BLOG_COVERAGE.md` | Review of the Wazuh engineering blog (December 2024 to November 2026) against this ruleset |
+| `WAZUH_BLOG_COVERAGE.md` | Review of every Wazuh blog article that contains rules (2016 to December 2026) against this ruleset |
 | `LICENSE` | MIT licence for UK Cyber Defence's own content; see [Licence](#licence) for the parts it does not cover |
 | `COMMUNITY_RULES.md` | GitHub search of 2026-12-04: community rules imported, corrected and rejected, and how they were tested |
 | `licenses/` | Licences of the community and third-party sources imported into this ruleset |
@@ -1020,7 +1126,7 @@ Before committing, run the duplicate check against both repositories. It must re
 python3 tools/check-duplicates.py . ../wazuh-private
 ```
 
-IDs 110500 to 110599 are reserved for the Pulse Decoy honeypot sensor rules (110500 to 110560 in use). IDs 130000 to 136799 are used by the Wazuh blog files, 100 per article; 136800 to 136899 hold the extortion-group rules published with our Insights article of 22 December 2026, which were first issued under those numbers; 136900 to 149999 are free for future blog articles. 150000 to 150999 are reserved for the UK Cyber Defence Zeek sensor rules (150000 to 150142 and 150200 to 150256 in use), except 150100 to 150103 and 150150, which belong to Wazuh's own FireEye rules (`0780-fireeye_rules.xml`) and must never be reused. IDs 152000 to 152999 are for rules published with UK Cyber Defence's Insights articles on cyber-defence.io, 10 per article (152140 to 152149 hold the Cisco ASA and FTD rules for CVE-2026-131524). IDs 210000 to 219999 are reserved for the SOCFortress Agentic AI Attacks files and 220000 to 229999 for community imports, 100 per technology (221400 onwards are free). IDs 230000 to 230999 are for rules about UK Cyber Defence's own estate (230700 onwards are free) and 231000 to 239999 for applications common in client estates (235300 onwards are free), 100 per technology, 200600 to 200699 for Sysmon sensor health, and 101400 to 101458 hold the renumbered SOCFortress PowerShell script-block rules.
+IDs 110500 to 110599 are reserved for the Pulse Decoy honeypot sensor rules (110500 to 110560 in use). IDs 130000 to 136799 and 136900 to 145799 are used by the Wazuh blog files, 100 per article (145200 to 145299 is unused); 136800 to 136899 hold the extortion-group rules published with our Insights article of 22 December 2026, which were first issued under those numbers; 145800 to 149999 are free for future blog articles. 150000 to 150999 are reserved for the UK Cyber Defence Zeek sensor rules (150000 to 150142 and 150200 to 150256 in use), except 150100 to 150103 and 150150, which belong to Wazuh's own FireEye rules (`0780-fireeye_rules.xml`) and must never be reused. IDs 152000 to 152999 are for rules published with UK Cyber Defence's Insights articles on cyber-defence.io, 10 per article (152140 to 152149 hold the Cisco ASA and FTD rules for CVE-2026-131524). IDs 210000 to 219999 are reserved for the SOCFortress Agentic AI Attacks files and 220000 to 229999 for community imports, 100 per technology (221400 onwards are free). IDs 230000 to 230999 are for rules about UK Cyber Defence's own estate (230700 onwards are free) and 231000 to 239999 for applications common in client estates (235300 onwards are free), 100 per technology, 200600 to 200699 for Sysmon sensor health, and 101400 to 101458 hold the renumbered SOCFortress PowerShell script-block rules.
 
 Wazuh reads rule files in name order, and a rule can only name a parent that has already loaded. When an event matches a rule, Wazuh tries that rule's children with the level-0 children first, then the others from the highest level down; load order only decides between children of the same level. A new rule can therefore take events from an existing rule in any file if its level is higher, and from a rule in a later file if the levels are equal. A frequency rule (`if_matched_sid`) never fires over a level-0 rule, because Wazuh does not record an event whose final rule is level 0; give the counted rule level 1, which is still below the alert threshold. New parent decoders load after the stock decoders but can take lines from this repository's decoders whose file names sort later, so a prematch must be specific to its product. Before adding rules, test them against every existing rule that shares a parent, as described in [`SOCFORTRESS_SYNC.md`](SOCFORTRESS_SYNC.md#testing). In Wazuh's default regex syntax (OS_Regex) an unescaped `.` is a literal dot: use `\.+` or PCRE2 to mean any characters. Windows event channel fields under `win.eventdata` hold each backslash twice (`C:\\Windows\\System32`), while `win.system.message` holds it once; in PCRE2, separate path components with `\\+`, which matches either form. Inside analysisd fields have no `data.` prefix (that exists only in `alerts.json`), so write `win.eventdata.hashes`, not `data.win.eventdata.hashes`. To silence a stock rule for known-good activity, add a child rule rather than an `overwrite="yes"` copy: an overwrite keeps the stock parent but replaces all of the stock conditions. [`FAULT_FIXES.md`](FAULT_FIXES.md) records what each of these mistakes had broken. FIM rules that check a file's hash against a malware list belong in `100001-fim_malware_hash_checks.xml`, so they load before every path-based FIM rule. Decoder files from Wazuh's own directory and this repository are also loaded together in file-name order, so a decoder that must be tried before a stock one, or a child that needs a stock parent, takes a name that sorts in the right place (`00-` before everything, `0026-infoblox_decoders.xml` between the stock Apache and named decoders). Wazuh does not decode XML entities such as `&amp;` and `&lt;` in rule and decoder files; write `\x26` and `\x3c` in patterns instead. Rules cannot name a JSON key that shares a name with one of Wazuh's own fields, such as `status`, `action`, `user`, `srcip`, `url`, `protocol`, `id` or `data`, in any capitalisation; a collector that meets one adds a copy under another name. A correlation that counts events by group (`if_matched_group`) fires early on Windows events (in testing, a threshold of six fired on the fourth event and fifteen on the eighth), so correlations over Windows events count with `if_matched_sid`.
 
@@ -1047,6 +1153,7 @@ UK Cyber Defence's own rules, decoders, lists, scripts and documentation in this
 - **Third-party rules.** The rules imported from [socfortress/Wazuh-Rules](https://github.com/socfortress/Wazuh-Rules) are used under the MIT licence stated in that project's README, and the Agentic AI Attacks rules derive from [ThreatDefence agentic-attack-detections](https://github.com/ThreatDefence/agentic-attack-detections), also MIT licensed. The community rules listed in [`COMMUNITY_RULES.md`](COMMUNITY_RULES.md) are used under the MIT or BSD-3-Clause licences of their source repositories; the copyright notice and licence of each are in `licenses/`, and each imported file names its source in its header.
 - **Changes to the stock Wazuh ruleset.** The rules marked `overwrite="yes"` (in `rules/109100-win_sysmon_new_events.xml` and `rules/900000-cyber_defence_rules.xml`) and the template header of `decoders/local_decoder.xml` modify parts of the Wazuh ruleset, copyright Wazuh, Inc. They remain under Wazuh's licence, the [GNU General Public License version 2](https://github.com/wazuh/wazuh/blob/main/LICENSE).
 - **CEF and Maltrail.** `decoders/CEF_decoders.xml` and `rules/101340-maltrail.xml` derive from the Maltrail integration published by Wazuh, Inc. and keep its GPLv2 header and credit. They remain under the GNU General Public License version 2.
+- **LOLDrivers.** `lists/vulnerable-drivers` and `lists/malicious-drivers` are built from the driver hash lists of [magicsword-io/LOLDrivers](https://github.com/magicsword-io/LOLDrivers), used under the Apache License 2.0 (`licenses/magicsword-io__LOLDrivers.txt`).
 - **Wazuh blog rules.** The rules adapted from articles on the [Wazuh engineering blog](https://wazuh.com/blog/category/engineering/) (see [`WAZUH_BLOG_COVERAGE.md`](WAZUH_BLOG_COVERAGE.md)) are Wazuh, Inc.'s work, used here with credit to the article each one comes from.
 
 ## Author

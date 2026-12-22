@@ -1,0 +1,86 @@
+<!--
+  DarkWatchman RAT detection with Wazuh
+  Source ......: Wazuh engineering blog, https://wazuh.com/blog/darkwatchman-rat-detection/
+  Published ...: 2023-08-09
+  Imported ....: 2026-12-22 (UTC) into the UK Cyber Defence public ruleset
+  Load order ..: loads by its ID-prefixed name. The rules were checked
+                 against every later-loading rule that shares a parent (see
+                 WAZUH_BLOG_COVERAGE.md).
+  Rule IDs ....: 141900 to 141999. Each rule is marked with its original
+                 blog rule ID. Parent references point to the renumbered rules,
+                 to stock Wazuh rules, or to the matching rules already in this
+                 repository. Rules the repository already had are not repeated.
+  Requires ....: the log collection, integration or agent configuration
+                 described in the article above.
+-->
+<group name="darkwatchman_rat,">
+  <!-- Wazuh blog rule 100801 -->
+  <!-- C Drive Defender Exclusion -->
+  <rule id="141900" level="12">
+    	<if_sid>61603</if_sid>
+    	<field name="win.eventdata.image" type="pcre2">powershell.exe</field>
+    	<field name="win.eventdata.parentImage" type="pcre2">cmd.exe</field>
+    	<field name="win.eventdata.commandLine" type="pcre2">-ExclusionPath</field>
+    	<field name="win.eventdata.commandLine" type="pcre2">C:</field>
+    	<description>Suspicious activity detected. The 'C' drive was added to the Windows Defender exclusion list.</description>
+    	<mitre>
+    	<id>T1562.001</id>
+  	<id>T1059.001</id>
+    	</mitre>
+  </rule>
+  <!-- Wazuh blog rule 100802 -->
+  <!-- wscript.exe spawned from command shell -->
+  <rule id="141901" level="12">
+    	<if_sid>61603</if_sid>
+    	<field name="win.eventdata.parentImage" type="pcre2">cmd.exe</field>
+    	<field name="win.eventdata.image" type="pcre2">wscript.exe</field>
+    	<field name="win.eventdata.commandLine" type="pcre2">jscript</field>
+    	<description>Possible DarkWatchman RAT activity detected. wscript.exe spawned from command shell (cmd.exe).</description>
+    	<mitre>
+    	<id>T1059.007 </id>
+    	</mitre>
+  </rule>
+  <!-- Wazuh blog rule 100803 -->
+  <!-- js file created -->
+  <rule id="141902" level="12">
+    	<if_group>sysmon_event_11</if_group>
+    	<field name="win.eventdata.image" type="pcre2">(?i)\\wscript\.exe</field>
+    	<field name="win.eventdata.targetFilename" type="pcre2">(?i)[c-z]:\\\\(Windows\\\\Temp|Users).+\.js</field>
+    	<description>Possible DarkWatchman RAT activity detected. A suspicious .js file $(win.eventdata.targetFilename) was created in Windows Temp or Users folder by wsript.exe.</description>
+    	<mitre>
+    	<id>T1059.007</id>
+    	</mitre>
+  </rule>
+  <!-- Wazuh blog rule 100804 -->
+  <!-- DLL side-loading through the execution of "regsvr32.exe" as a child process of "wscript.exe. -->
+  <rule id="141903" level="12">
+    	<if_group>sysmon_event1</if_group>
+    	<field name="win.eventdata.parentImage" type="pcre2">(?i)\\wscript\.exe</field>
+    	<field name="win.eventdata.image" type="pcre2">(?i)\\regsvr32\.exe</field>
+    	<field name="win.eventdata.commandLine" type="pcre2">.dll</field>
+    	<field name="win.eventdata.parentCommandLine" type="pcre2">jscript</field>
+    	<description>Possible DarkWatchman RAT activity detected. DLL side-loading with regsvr32.exe</description>
+    	<mitre>
+    	<id>T1059.005</id>
+    	</mitre>
+  </rule>
+  <!-- Wazuh blog rule 100805 -->
+  <!-- js file execution-->
+  <rule id="141904" level="4">
+    	<if_group>sysmon_event1</if_group>
+    	<if_sid>92069</if_sid>
+    	<field name="win.eventdata.image" type="pcre2">(?i)\\wscript\.exe</field>
+    	<field name="win.eventdata.commandLine" type="pcre2">.js</field>
+    	<description>Possible DarkWatchman RAT activity detected. Suspicious .js file executed.</description>
+    	<mitre>
+    	<id>T1059.001</id>
+    	</mitre>
+  </rule>
+  <!-- Wazuh blog rule 100806 -->
+  <!-- data written to DWM registry-->
+  <rule id="141905" level="15" ignore="120">
+    	<if_sid>61615</if_sid>
+    	<field name="win.eventdata.targetObject" type="pcre2">Microsoft\\\\Windows\\\\DWM</field>
+    	<description>DarkWatchman RAT activity detected. Data written to DWM registry path</description>
+  </rule>
+</group>

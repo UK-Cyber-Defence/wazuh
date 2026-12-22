@@ -1,7 +1,7 @@
 # Wazuh Engineering Blog Coverage
 
-**Reviewed:** 2026-12-01 (UTC)
-**Scope:** every article in the [Wazuh engineering blog](https://wazuh.com/blog/category/engineering/) published between 2024-12-01 and 2026-11-30 (97 articles)
+**Reviewed:** 2026-12-01 and 2026-12-22 (UTC)
+**Scope:** every article on the [Wazuh blog](https://wazuh.com/blog/) that contains Wazuh rules. The first review covered the 97 engineering articles published between 2024-12-01 and 2026-11-30. The second, [below](#review-of-2026-12-22), covered the other 127 articles with rules: those published from 2016 to November 2024, the three published in December 2026 up to the review date, and one rule-bearing article filed under news.
 
 ## Summary
 
@@ -161,3 +161,183 @@ The lists in `seed-lists/` hold values each environment maintains itself. `deplo
 | 2024-12-18 | [Detecting DeerStealer malware with Wazuh / Wazuh](https://wazuh.com/blog/detecting-deerstealer-malware-with-wazuh/) | `rules/130100-deerstealer.xml` | 7 | — |
 | 2024-12-11 | [BLX stealer detection and response using Wazuh / Wazuh](https://wazuh.com/blog/blx-stealer-detection-and-response-using-wazuh/) | `rules/130000-blx_stealer.xml` | 4 | — |
 | 2024-12-05 | [How Wazuh provides endpoint security without kernel-level access / Wazuh](https://wazuh.com/blog/how-wazuh-provides-endpoint-security-without-kernel-level-access/) | — | 0 | No Wazuh rules in the article. |
+
+## Review of 2026-12-22
+
+### How the Review Was Done
+
+All 409 posts on the blog were downloaded through its WordPress API. 224 contain Wazuh rules; 97 had been reviewed on 2026-12-01, which left 127. Their rule, decoder and list blocks were extracted and compared with this ruleset, the private client rules and the stock Wazuh 4.14 ruleset, first by exact conditions and then by reading each article's rules against the existing detections. The exact comparison now also compares the attributes of CDB list lookups (`lookup`, `check_value`). Without that, three article rules that check different audit keys were taken for stock rule 80780 and mapped to it, which would have hung later rules from the wrong parent; the 2026-12-01 import has no rules of that kind and was not affected.
+
+88 articles had rules this ruleset lacked. Their 450 rules are in `rules/<ID>-<topic>.xml`, one file per article, with IDs 136900 to 145799 (145200 to 145299 is unused, see the GravityZone entry below). 11 decoder files support them. 39 articles needed nothing: 6 were already covered rule for rule, and 33 were left out for the reasons in the table.
+
+### What Was Left Out
+
+- **Rules this ruleset already has in another form.** The SOCFortress MITRE technique files, the stock Sysmon rules (`0800-sysmon_id_1.xml` and the other `08xx`/`09xx` files), the ransomware behaviour rules 910105 to 910109 and 800201 to 800209, the Downloads and /home FIM rules 999800 to 999803, and the client-application files (AbuseIPDB, SentinelOne, MikroTik, GravityZone, Snake keylogger, BlackSuit) already detect what these articles detect. Each case is named in the table.
+- **Obsolete rules.** Four articles from 2016 and 2017 were written for the Windows and Sysmon log formats Wazuh used before eventchannel decoding; their parent rules either no longer exist or never see current events.
+- **Tutorial examples and demonstrations.** Rules that show how a feature works (e-mail alerts, writing a decoder, rsyslog, a scan script, an IoC-building script) and raise every event of a kind.
+- **Operational monitoring.** CPU, memory, disk, container health and Windows performance counters. These belong in the monitoring platform, not in the security alert stream.
+- **Known-hash rules.** As on 2026-12-01, the article hashes (28 in total, including the Pandora and WhisperGate rules) are in `lists/malicious-ioc/malware-hashes`, which stock rule 99901 checks.
+
+### Changes to Article Code
+
+Each change is also marked in the file it was made in.
+
+1. **Regular expressions that could stall analysisd.** The Log4Shell rules (137400, 137401) chained five unbounded `\S*` and a nested repeat; in testing, the article's pattern ran for more than two minutes on one 400-character line. The Raspberry Robin rule 139302 spread `msiexec` over seven unbounded `.*`. All three now use bounded gaps and still match the obfuscated forms the articles describe.
+2. **Rules that could never fire.** A Windows event always enters the stock rule tree at 60000, so a rule with no parent never sees one. 137713, 144908 and 144909 now hang from 61603, 60003 and 61612; 137715 and 137716 were removed because, once given a parent, they repeated 137714 and 137718. The ransomware correlation 144913 listed shadow-copy rules that load after it, which Wazuh ignores, so it hangs from the two FIM rules in its own file. The Cobalt Strike pipe rules hang from stock 61645, the level-0 rule that takes every Sysmon event 17 first.
+3. **Rules that fired on every event of a kind.** 138202 raised level 12 for every Sysmon event; it now requires event 25 (process tampering), which is what the article tests. 139700 (every named pipe), 139705 to 139709 (every `sc.exe` run and generic curl use), the SharpHound article's rules for every LDAP connection and every zip file, the AsyncRAT and Lumma Stealer rules that match every .NET process loading the runtime, and the Amadey article's level-0 suppression of Suricata stream alerts were left out.
+4. **Levels.** Lowered where a rule raised every routine event: readme.txt in ProgramData (138501), new and changed web scripts (139700, 139701), shortcut files (140900, 140901), systemd unit files (140309, 140310), PostgreSQL inserts and updates (143505, 143506), MongoDB inserts, reads and updates (144205 to 144207), Cilium per-flow events (145601 to 145605, 145611), and CreateRemoteThread outside System32 and Chrome (138200, now level 8). The two USB articles each show their base rules twice; the duplicates were removed and the base rules kept at level 5.
+5. **Overlaps with this ruleset.** The crontab rule from the crypto-miner article repeats 135306 and 135307, and the Linux persistence rule no longer checks `/etc/group` and `/etc/gshadow`, which 135305 already raises.
+6. **Decoders.** The Suricata article redefined Wazuh's `json` decoder to copy `src_ip` into `srcip`; it was not imported, because a second `json` decoder would add fields to every JSON event. The PostgreSQL decoder matched `statement:` anywhere in any log; it now requires the PostgreSQL log line shape its children already expect. The Imperva decoder never saw Imperva lines, because the generic CEF decoders claim them first; its file now starts with `00-` and a second parent handles the syslog form. The GravityZone article was dropped for the same reason, as `231900-gravityzone.xml` already covers GravityZone.
+7. **Markup.** The PwnKit article's regex ended in a stray `</span>` from the page.
+
+### Lists
+
+`lists/kernel_control_commands` (root actions article), `lists/vulnerable-drivers` and `lists/malicious-drivers` (BYOVD article) are managed by this repository. The driver lists are the SHA-256 lists of the [LOLDrivers](https://github.com/magicsword-io/LOLDrivers) project (Apache-2.0, `licenses/magicsword-io__LOLDrivers.txt`) in the article's `SHA256=<HASH>:loldrivers` format, and should be refreshed from that project from time to time. They match only where Sysmon records SHA-256 alone (`<HashAlgorithms>sha256</HashAlgorithms>`); with several algorithms in the Hashes field, a whole-value lookup cannot match. The article's audit keys (`passwd_access`, `shadow_access`, `history_access`, `ssh_access`) were added to `lists/audit-keys`. `seed-lists/security-services` (BYOVD) and `seed-lists/usb-drives` (Linux and macOS USB) are seed lists that each environment fills in; the USB rules raise every drive not on the list, but only on hosts where the article's collector has been installed.
+
+### Testing
+
+- `wazuh-analysisd -t` reports no warnings, and `tools/check-duplicates.py` and `tools/lint-rules.py` find nothing new.
+- **Existing rules.** 2,210 events built from the conditions of every existing rule that shares a parent with a new rule were run on the manager with and without the new files. Two results changed, both intended: Sysmon event 25 and event 8 (CreateRemoteThread) now raise 138202 and 138200, where before no alert was raised.
+- **New rules.** Generated events reached 196 of the 300 new rules that can be generated from their conditions. The rest use log formats the generator cannot build (audit, FIM, command output, syslog lines) or repeat conditions on one field. Hand-written samples cover the decoders, the audit, command-output and web rules, and the riskiest Windows rules: all 45 logtest samples reach their rules, and 13 of 14 injected Windows events (BYOVD, Cobalt Strike pipes, process tampering, Sliver, njRAT, Meduza, CrossLock, Kuiper) reach the new rules; the fourteenth, a Defender exclusion from the DarkWatchman article, is raised by the existing rule 995813 instead. A GravityZone CEF line, an sshd failure and a MariaDB line still reach their usual rules.
+- The earlier client-application, identity, SaaS and web suites (1,537 events) all pass, and the 89-event regression set gives identical results on main and on this branch.
+- Every PCRE2 pattern in both repositories was timed against those events and against long generated lines. The new patterns are all fast after the changes above. Five existing rules are slow on very long lines (12,000 characters): 132600 (Admin By Request), 700051, 700052 and 700137 (Tetragon) and 800001 (BlackSuit). They are listed under findings and not changed here.
+
+### Findings About the Existing Ruleset
+
+These were found while testing and are not changed here.
+
+- **Sysmon event 17.** `109100-win_sysmon_new_events.xml` overwrites stock 61646 to handle event 17, but stock 61645 (event 17, level 0) loads first and takes every event 17. The six SOCFortress event-17 rules (116101 to 116106), which hang from 61646, therefore never fire. The same applies to 109208 for event 25, which stock 61653 takes first.
+- **Slow patterns.** 132600, 700051, 700052, 700137 and 800001 backtrack heavily on very long lines; on a busy manager one such line can hold up analysis.
+- **Extortion-group rules.** Three of the n0n and The Gentlemen rules added on 22 December are taken first by existing rules, with or without the blog files loaded: 117798 takes an archive written to the n0n staging folder (136805), 133208 takes `vssadmin delete shadows` (136807) and 117698 takes rclone (136814). Each event still raises an alert, but under the older rule's name and group.
+
+### Articles Reviewed on 2026-12-22
+
+| Published | Article | File | Rules added | Notes |
+|---|---|---|---:|---|
+| 2026-12-17 | [Detecting and responding to NemesIIS remote code execution with Wazuh](https://wazuh.com/blog/detecting-and-responding-to-nemesiis-remote-code-execution-with-wazuh/) | `rules/145700-nemesiis_iis.xml` | 16 | — |
+| 2026-12-10 | [Monitoring Kubernetes network traffic with Wazuh and Cilium](https://wazuh.com/blog/monitoring-kubernetes-network-traffic-with-wazuh-and-cilium/) | `rules/145600-cilium_hubble.xml` | 18 | — |
+| 2026-12-03 | [Detecting BYOVD attacks on Windows endpoints with Wazuh](https://wazuh.com/blog/detecting-byovd-attacks-on-windows-endpoints-with-wazuh/) | `rules/145500-byovd_drivers.xml` | 9 | — |
+| 2025-09-09 | [Detecting and responding to Apos malware with Wazuh](https://wazuh.com/blog/detecting-and-responding-to-apos-malware-with-wazuh/) | `rules/145400-apos.xml` | 6 | — |
+| 2024-11-27 | [Snake keylogger detection with Wazuh](https://wazuh.com/blog/snake-keylogger-detection-with-wazuh/) | — | 0 | Already covered by 100300 to 100304 in 900000-cyber_defence_rules.xml. |
+| 2024-11-22 | [Detecting PowerShell exploitation techniques in Windows using Wazuh](https://wazuh.com/blog/detecting-powershell-exploitation-techniques-in-windows-using-wazuh/) | `rules/145300-powershell_exploitation.xml` | 5 | — |
+| 2024-11-13 | [Detect and respond to BlackSuit ransomware with Wazuh](https://wazuh.com/blog/detect-and-respond-to-blacksuit-ransomware-with-wazuh/) | — | 0 | Already covered by 800001 in 800000-malware.xml. |
+| 2024-11-06 | [Integrating Bitdefender GravityZone with Wazuh](https://wazuh.com/blog/integrating-bitdefender-gravityzone-with-wazuh/) | — | 0 | Already covered by `231900-gravityzone.xml`. The article's decoder never saw GravityZone CEF lines, because the generic CEF decoders claim them first. |
+| 2024-10-31 | [Detecting malicious URLs using Wazuh and URLhaus](https://wazuh.com/blog/detecting-malicious-urls-using-wazuh-and-urlhaus/) | `rules/145100-urlhaus.xml` | 1 | — |
+| 2024-10-23 | [Detecting and responding to Lumma Stealer with Wazuh](https://wazuh.com/blog/detecting-and-responding-to-lumma-stealer-with-wazuh/) | `rules/145000-lumma_stealer.xml` | 3 | Left out: matches every .NET process loading clrjit.dll; matches every .NET process loading mscorlib.ni.dll. |
+| 2024-10-17 | [Ransomware protection on Windows with Wazuh](https://wazuh.com/blog/ransomware-protection-on-windows-with-wazuh/) | `rules/144900-windows_ransomware_protection.xml` | 14 | Left out: lowers stock 63104 (log cleared) to level 7; repeats 800205 (shadow copy deletion); repeats 910105 (shadow copy deletion); repeats 910106 (shadowcopy delete). |
+| 2024-10-10 | [Detecting and responding to Latrodectus malware with Wazuh](https://wazuh.com/blog/detecting-and-responding-to-latrodectus-malware-with-wazuh/) | `rules/144800-latrodectus.xml` | 4 | — |
+| 2024-09-26 | [How Wazuh detects and responds to Mint Stealer](https://wazuh.com/blog/how-wazuh-detects-and-responds-to-mint-stealer/) | `rules/144700-mint_stealer.xml` | 4 | — |
+| 2024-09-19 | [Detecting PureHVNC malware with Wazuh](https://wazuh.com/blog/detecting-purehvnc-malware-with-wazuh/) | `rules/144600-purehvnc.xml` | 7 | — |
+| 2024-08-22 | [Daolpu infostealer detection and response with Wazuh](https://wazuh.com/blog/daolpu-infostealer-detection-and-response-with-wazuh/) | `rules/144500-daolpu_stealer.xml` | 3 | — |
+| 2024-08-15 | [How to configure Rsyslog client to send events to Wazuh](https://wazuh.com/blog/how-to-configure-rsyslog-client-to-send-events-to-wazuh/) | — | 0 | Tutorial example: raises every Apache access at level 5. |
+| 2024-07-31 | [Integrating Imperva cloud web application firewall (CWAF) with Wazuh](https://wazuh.com/blog/integrating-imperva-cloud-web-application-firewall-cwaf/) | `rules/144400-imperva_waf.xml` | 10 | — |
+| 2024-07-04 | [Monitoring Windows resources with Performance Counters](https://wazuh.com/blog/monitoring-windows-resources-with-performance-counters/) | — | 0 | Operational monitoring (Windows performance counters), not a security detection. |
+| 2024-06-27 | [Streamlining container image security with Grype and Wazuh](https://wazuh.com/blog/streamlining-container-image-security-with-grype-and-wazuh/) | `rules/144300-grype_containers.xml` | 7 | — |
+| 2024-06-19 | [Monitoring MongoDB database using Wazuh](https://wazuh.com/blog/monitoring-mongodb-database-using-wazuh/) | `rules/144200-mongodb.xml` | 12 | — |
+| 2024-06-14 | [Hunting for Linux credential access attacks with Wazuh](https://wazuh.com/blog/hunting-for-linux-credential-access-attacks-with-wazuh/) | `rules/144100-linux_credential_access.xml` | 6 | — |
+| 2024-05-21 | [CHAVECLOAK malware detection and response with Wazuh](https://wazuh.com/blog/chavecloak-malware-detection-and-response-with-wazuh/) | `rules/144000-chavecloak.xml` | 5 | Left out: repeats 999602 (active response removed threat). |
+| 2024-05-16 | [Detecting exploitation of XZ Utils vulnerability (CVE-2024-3094) with Wazuh](https://wazuh.com/blog/detecting-exploitation-of-xz-utils-vulnerability-cve-2024-3094-with-wazuh/) | `rules/143900-xz_utils_cve_2024_3094.xml` | 1 | — |
+| 2024-05-09 | [Threat hunting using inventory data collected by Wazuh](https://wazuh.com/blog/detecting-threats-using-inventory-data/) | `rules/143800-inventory_threats.xml` | 6 | — |
+| 2024-05-02 | [Integrating Mimecast with Wazuh](https://wazuh.com/blog/integrating-mimecast-with-wazuh/) | `rules/143700-mimecast.xml` | 16 | — |
+| 2024-04-11 | [Kuiper ransomware detection and response with Wazuh](https://wazuh.com/blog/kuiper-ransomware-detection-and-response/) | `rules/143600-kuiper_ransomware.xml` | 9 | — |
+| 2024-04-04 | [Monitoring PostgreSQL database with Wazuh](https://wazuh.com/blog/monitoring-postgresql-database-with-wazuh/) | `rules/143500-postgresql.xml` | 7 | — |
+| 2024-03-27 | [Detecting and responding to Phobos ransomware using Wazuh](https://wazuh.com/blog/detecting-and-responding-to-phobos-ransomware-using-wazuh/) | `rules/143400-phobos_ransomware.xml` | 2 | — |
+| 2024-03-01 | [Wazuh agent groups and centralized configuration](https://wazuh.com/blog/agent-groups-and-centralized-configuration/) | — | 0 | Operational monitoring (disk usage), not a security detection. |
+| 2024-02-22 | [Monitoring AWS Managed Microsoft Active Directory with Wazuh](https://wazuh.com/blog/monitoring-aws-managed-microsoft-active-directory/) | `rules/143300-aws_managed_ad.xml` | 5 | — |
+| 2024-02-15 | [Integrating SentinelOne XDR with Wazuh](https://wazuh.com/blog/integrating-sentinelone-xdr-with-wazuh/) | `rules/143200-sentinelone_api.xml` | 5 | Left out: repeats 232000-sentinelone.xml; repeats the SentinelOne syslog rules in 232000-sentinelone.xml. |
+| 2024-02-08 | [Detecting AsyncRAT with Wazuh](https://wazuh.com/blog/detecting-asyncrat-with-wazuh/) | `rules/143100-asyncrat.xml` | 2 | Left out: matches every .NET process; matches every .NET process loading mscoree.dll. |
+| 2024-02-02 | [Monitoring USB drives in macOS using Wazuh](https://wazuh.com/blog/monitoring-usb-drives-in-macos-using-wazuh/) | `rules/143000-macos_usb_drives.xml` | 4 | — |
+| 2024-01-19 | [Monitoring network devices with Wazuh](https://wazuh.com/blog/monitoring-network-devices/) | — | 0 | Already covered by rules/220100-mikrotik.xml and its decoders; the article's decoder would compete with them. |
+| 2024-01-11 | [Meduza Stealer detection and mitigation with Wazuh](https://wazuh.com/blog/meduza-stealer-detection-and-mitigation/) | `rules/142900-meduza_stealer.xml` | 5 | — |
+| 2024-01-04 | [Detecting vulnerabilities in container images using Amazon ECR and Wazuh](https://wazuh.com/blog/detecting-vulnerabilities-in-container-images-using-amazon-ecr/) | `rules/142800-aws_ecr_vulnerabilities.xml` | 4 | — |
+| 2023-12-13 | [Monitoring USB drives in Linux using Wazuh](https://wazuh.com/blog/monitoring-usb-drives-in-linux-using-wazuh/) | `rules/142700-linux_usb_drives.xml` | 2 | — |
+| 2023-11-30 | [Empowering threat visibility with Wazuh and Maltiverse](https://wazuh.com/blog/maltiverse-empowering-threat-visibility/) | — | 0 | The rules alert on every DNS query and every proxied URL to feed the Maltiverse integration, and on every /tmp change; no detection of their own. |
+| 2023-11-22 | [Container vulnerability scanning with Wazuh and Snyk](https://wazuh.com/blog/container-vulnerability-scanning-with-wazuh-and-snyk/) | `rules/142600-snyk_containers.xml` | 5 | — |
+| 2023-11-15 | [Blackbit ransomware detection with Wazuh](https://wazuh.com/blog/blackbit-ransomware-detection-with-wazuh/) | — | 0 | Already covered: every rule is already present. |
+| 2023-11-08 | [Integrating Cisco Secure Endpoint with Wazuh](https://wazuh.com/blog/integrating-cisco-secure-endpoint/) | `rules/142500-cisco_secure_endpoint_api.xml` | 5 | — |
+| 2023-10-18 | [Cloud Security Posture Management on Microsoft Azure with Wazuh](https://wazuh.com/blog/cloud-security-posture-management-on-microsoft-azure/) | `rules/142400-azure_cspm.xml` | 6 | — |
+| 2023-09-27 | [Extending Wazuh detection with Elastic Stack integration](https://wazuh.com/blog/detection-with-elastic-stack-integration/) | — | 0 | Already covered: every rule is already present. |
+| 2023-09-07 | [Hunting for Windows credential access attacks with Wazuh](https://wazuh.com/blog/hunting-for-windows-credential-access-attacks/) | `rules/142300-windows_credential_access.xml` | 4 | — |
+| 2023-08-31 | [Cloud Security Posture Management on Google Cloud Platform with Wazuh](https://wazuh.com/blog/cloud-security-posture-management/) | `rules/142200-gcp_cspm.xml` | 2 | — |
+| 2023-08-25 | [Detecting Amadey malware with Wazuh](https://wazuh.com/blog/detecting-amadey-malware/) | `rules/142100-amadey.xml` | 5 | Left out: level-0 suppression of Suricata stream and app-layer alerts for every client. |
+| 2023-08-17 | [Detecting njRAT malware with Wazuh](https://wazuh.com/blog/detecting-njrat-malware/) | `rules/142000-njrat.xml` | 8 | — |
+| 2023-08-09 | [DarkWatchman RAT detection with Wazuh](https://wazuh.com/blog/darkwatchman-rat-detection/) | `rules/141900-darkwatchman_rat.xml` | 6 | — |
+| 2023-07-28 | [CrossLock ransomware detection with Wazuh](https://wazuh.com/blog/crosslock-ransomware-detection/) | `rules/141800-crosslock_ransomware.xml` | 6 | Left out: repeats 910105 (shadow copy deletion); repeats 910107 (boot status policy); repeats 910108 (recovery disabled); repeats 910109 (backup catalog deleted). |
+| 2023-07-21 | [Adversary emulation on GCP with Stratus Red Team and Wazuh](https://wazuh.com/blog/adversary-emulation-on-gcp-with-stratus-red-team-and-wazuh/) | `rules/141700-gcp_stratus_red_team.xml` | 5 | — |
+| 2023-07-13 | [Nmap and ChatGPT security auditing with Wazuh](https://wazuh.com/blog/nmap-and-chatgpt-security-auditing/) | — | 0 | Demonstration of a custom scan script; reports every open port at level 3 to 6. |
+| 2023-07-07 | [Detecting SharpHound Active Directory activities with Wazuh](https://wazuh.com/blog/detecting-sharphound-active-directory-activities/) | `rules/141600-sharphound.xml` | 5 | Left out: level-3 alert for every LDAP connection; level-3 alert for every zip file created. |
+| 2023-06-29 | [Monitoring macOS resources with Wazuh](https://wazuh.com/blog/monitoring-macos-resources/) | — | 0 | Operational monitoring (CPU, memory, disk and network on macOS), not a security detection. |
+| 2023-06-15 | [LimeRAT detection and response with Wazuh](https://wazuh.com/blog/limerat-detection/) | `rules/141500-limerat.xml` | 5 | — |
+| 2023-06-08 | [Monitoring SFX archives with Wazuh](https://wazuh.com/blog/monitoring-sfx-archives-with-wazuh/) | `rules/141400-sfx_archives.xml` | 7 | — |
+| 2023-06-01 | [Monitoring DHCP starvation attack with Suricata and Wazuh](https://wazuh.com/blog/monitoring-dhcp-starvation-attack-with-suricata-and-wazuh/) | `rules/141300-suricata_dhcp_starvation.xml` | 1 | — |
+| 2023-05-24 | [Building IoC files for threat intelligence with Wazuh XDR](https://wazuh.com/blog/building-ioc-files-for-threat-intelligence-with-wazuh-xdr/) | — | 0 | Bookkeeping for an IoC-building script; no detection. |
+| 2023-05-18 | [Monitoring VMware ESXi with Wazuh](https://wazuh.com/blog/monitoring-vmware-esxi-with-wazuh/) | `rules/141200-vmware_esxi.xml` | 20 | — |
+| 2023-05-11 | [Conducting primary account number scan with Wazuh](https://wazuh.com/blog/conducting-primary-account-number-scan-with-wazuh/) | `rules/141100-pan_scan.xml` | 1 | — |
+| 2023-05-04 | [Monitoring Linux resource usage with Wazuh](https://wazuh.com/blog/monitoring-linux-resource-usage-with-wazuh/) | — | 0 | Operational monitoring (CPU, memory and disk), not a security detection. |
+| 2023-04-20 | [How to detect MeshAgent with Wazuh](https://wazuh.com/blog/how-to-detect-meshagent-with-wazuh/) | `rules/141000-meshagent.xml` | 6 | — |
+| 2023-04-14 | [Hunting for suspicious Windows LNK files with Wazuh XDR](https://wazuh.com/blog/hunting-for-suspicious-windows-lnk-files-with-wazuh-xdr/) | `rules/140900-windows_lnk_files.xml` | 5 | — |
+| 2023-04-05 | [Detecting Sliver C2 framework with Wazuh](https://wazuh.com/blog/detecting-sliver-c2-framework-with-wazuh/) | `rules/140800-sliver_c2.xml` | 3 | Left out: repeats 999802 (Downloads FIM); repeats 999803 (Downloads FIM). |
+| 2023-03-30 | [Venom RAT detection with Wazuh](https://wazuh.com/blog/venom-rat-detection-with-wazuh/) | `rules/140700-venom_rat.xml` | 4 | — |
+| 2023-03-23 | [Detecting BlackCat ransomware with Wazuh](https://wazuh.com/blog/detecting-blackcat-ransomware-with-wazuh/) | `rules/140600-blackcat_ransomware.xml` | 3 | Left out: repeats 910106 (wmic shadowcopy delete); repeats 910108 (recovery disabled). |
+| 2023-03-16 | [Detecting and blocking Cacti remote code execution vulnerability (CVE-2022-46169) with Wazuh](https://wazuh.com/blog/detecting-and-blocking-cacti-remote-code-execution-vulnerability-cve-2022-46169-with-wazuh/) | `rules/140500-cacti_cve_2022_46169.xml` | 2 | — |
+| 2023-03-09 | [Detecting Vidar infostealer with Wazuh](https://wazuh.com/blog/detecting-vidar-infostealer-with-wazuh/) | `rules/140400-vidar_stealer.xml` | 3 | — |
+| 2023-03-02 | [Monitoring USB drives in Windows using Wazuh](https://wazuh.com/blog/monitoring-usb-drives-in-windows-using-wazuh/) | — | 0 | Already covered by the opt-in USB rule 136501 (air-gapped article) and the DLP USB storage rules. |
+| 2023-02-23 | [Detecting common Linux persistence techniques with Wazuh](https://wazuh.com/blog/detecting-common-linux-persistence-techniques-with-wazuh/) | `rules/140300-linux_persistence.xml` | 11 | Left out: repeats 140600 (authorized_keys added) from the crypto-miner article; repeats 140601 (authorized_keys modified) from the crypto-miner article. |
+| 2023-02-16 | [How to detect RedLine Infostealer with Wazuh](https://wazuh.com/blog/how-to-detect-redline-infostealer-with-wazuh/) | `rules/140200-redline_stealer.xml` | 4 | Left out: repeats stock 92204. |
+| 2023-02-09 | [Adversary emulation on AWS with Stratus Red Team and Wazuh](https://wazuh.com/blog/adversary-emulation-on-aws-with-stratus-red-team-and-wazuh/) | `rules/140100-aws_stratus_red_team.xml` | 5 | — |
+| 2023-02-02 | [How to detect Active Directory attacks with Wazuh [Part 2 of 2]](https://wazuh.com/blog/how-to-detect-active-directory-attacks-with-wazuh-part-2/) | `rules/140000-ad_attacks_part2.xml` | 2 | Left out: LSASS access with 0x1010 is detected by stock 0945-sysmon_id_10.xml; repeats the ntdsutil rule in the 100100 MITRE file. |
+| 2023-01-26 | [Monitoring remote OpenVPN connections with GeoIP and Wazuh XDR](https://wazuh.com/blog/monitoring-remote-openvpn-connections-with-geoip-and-wazuh-xdr/) | `rules/139900-openvpn_geoip.xml` | 2 | — |
+| 2023-01-19 | [How to detect Active Directory attacks with Wazuh [Part 1 of 2]](https://wazuh.com/blog/how-to-detect-active-directory-attacks-with-wazuh-part-1-of-2/) | `rules/139800-ad_attacks_part1.xml` | 2 | Left out: DCSync is already detected by 300001-win_sigma_rules_builtin.xml; suppression for 142000. |
+| 2023-01-12 | [Detecting hoaxshell with Wazuh](https://wazuh.com/blog/detecting-hoaxshell-with-wazuh/) | — | 0 | Already covered by the PowerShell rules in 101300-win_powershell_rules.xml (101304, 101311). |
+| 2023-01-05 | [Web shell attack detection with Wazuh](https://wazuh.com/blog/web-shell-attack-detection-with-wazuh/) | `rules/139700-web_shells.xml` | 8 | — |
+| 2022-12-28 | [Detecting Apache Text4Shell (CVE-2022-42889) with Wazuh](https://wazuh.com/blog/detecting-apache-text4shell-cve-2022-42889-with-wazuh/) | `rules/139600-text4shell.xml` | 1 | — |
+| 2022-12-22 | [STRRAT detection with Wazuh](https://wazuh.com/blog/strrat-detection-with-wazuh/) | `rules/139500-strrat.xml` | 6 | — |
+| 2022-12-19 | [Chaos malware: Detecting using Wazuh](https://wazuh.com/blog/chaos-malware-detecting-using-wazuh/) | `rules/139400-chaos_malware.xml` | 4 | — |
+| 2022-11-24 | [Docker container security monitoring with Wazuh](https://wazuh.com/blog/docker-container-security-monitoring-with-wazuh/) | — | 0 | Operational monitoring (container CPU, memory and health), not a security detection. |
+| 2022-11-17 | [Using Wazuh to detect Raspberry Robin worms](https://wazuh.com/blog/using-wazuh-to-detect-raspberry-robin-worms/) | `rules/139300-raspberry_robin.xml` | 5 | Left out: repeats stock 92046 (fodhelper UAC bypass). |
+| 2022-11-11 | [Responding to network attacks with Suricata and Wazuh XDR](https://wazuh.com/blog/responding-to-network-attacks-with-suricata-and-wazuh-xdr/) | `rules/139200-suricata_network_response.xml` | 2 | — |
+| 2022-10-28 | [Detecting web attacks using Wazuh and teler](https://wazuh.com/blog/detecting-web-attacks-using-wazuh-and-teler/) | `rules/139100-teler_web_attacks.xml` | 3 | — |
+| 2022-10-19 | [Using Wazuh to detect Remcos RAT](https://wazuh.com/blog/using-wazuh-to-detect-remcos-rat/) | `rules/139000-remcos_rat.xml` | 3 | — |
+| 2022-09-29 | [RapperBot botnet detection and mitigation with Wazuh](https://wazuh.com/blog/rapperbot-botnet-detection-and-mitigation-with-wazuh/) | `rules/138900-rapperbot_botnet.xml` | 5 | Left out: repeats 999800 (/home FIM); repeats 999801 (/home FIM). |
+| 2022-09-23 | [Detecting Lockbit 3.0 ransomware with Wazuh](https://wazuh.com/blog/detecting-lockbit-3-0-ransomware-with-wazuh/) | — | 0 | Already covered by the copies of this article's rules in the MITRE files (100520, 110118, 111141 to 111144) and the Downloads FIM rules (999802, 999803). |
+| 2022-09-15 | [How to detect and mitigate Panchan botnet using Wazuh](https://wazuh.com/blog/how-to-detect-and-mitigate-panchan-botnet-using-wazuh/) | `rules/138800-panchan_botnet.xml` | 6 | — |
+| 2022-09-08 | [Detecting illegitimate crypto miners on Linux endpoints](https://wazuh.com/blog/detecting-illegitimate-crypto-miners-on-linux-endpoints/) | `rules/138700-linux_crypto_miners.xml` | 3 | — |
+| 2022-09-01 | [Detecting Windows Screensaver persistence attack with Wazuh](https://wazuh.com/blog/detecting-windows-screensaver-persistence-attack-with-wazuh/) | `rules/138600-screensaver_persistence.xml` | 2 | — |
+| 2022-08-25 | [How to detect Black Basta malware with Wazuh](https://wazuh.com/blog/how-to-detect-black-basta-malware-with-wazuh/) | `rules/138500-black_basta.xml` | 3 | Left out: repeats 910105 (shadow copy deletion). |
+| 2022-08-18 | [Detecting Dirty Pipe vulnerability with Wazuh (CVE-2022-0847)](https://wazuh.com/blog/detecting-dirty-pipe-vulnerability-with-wazuh-cve-2022-0847/) | `rules/138400-dirty_pipe.xml` | 1 | — |
+| 2022-08-04 | [Using Wazuh to detect BPFDoor malware](https://wazuh.com/blog/using-wazuh-to-detect-bpfdoor-malware/) | `rules/138300-bpfdoor.xml` | 1 | — |
+| 2022-07-29 | [Detecting and removing WhisperGate malware](https://wazuh.com/blog/detecting-and-removing-whispergate-malware/) | — | 0 | The hash rules are replaced by entries in `lists/malicious-ioc/malware-hashes` (stock rule 99901); the FIM rules repeat 999802 and 999803. |
+| 2022-07-22 | [Detecting process injection attacks with Wazuh](https://wazuh.com/blog/detecting-process-injection-attacks-with-wazuh/) | `rules/138200-process_injection.xml` | 3 | — |
+| 2022-07-14 | [Detecting Follina (CVE-2022-30190) attack with Wazuh](https://wazuh.com/blog/detecting-follina-cve-2022-30190-attack-with-wazuh/) | `rules/138100-follina.xml` | 2 | — |
+| 2022-07-07 | [Detecting PsExec usage with Wazuh](https://wazuh.com/blog/detecting-psexec-usage-with-wazuh/) | — | 0 | Already covered: PsExec EULA acceptance (900000), the stock PsExec rules and the PSEXESVC pipe rule added from the Active Directory part 2 article. |
+| 2022-06-15 | [Detecting Cobalt Strike beacons using Wazuh](https://wazuh.com/blog/detecting-cobalt-strike-beacons-using-wazuh/) | `rules/138000-cobalt_strike.xml` | 3 | Left out: depends on 139705; generic curl rule; level-0 rule for every sc.exe run would hide other sc.exe detections; level-3 alert for every named pipe; the Cobalt Strike pipe rules hang from 61646 instead; repeats stock 92218. |
+| 2022-06-09 | [Monitoring commonly abused Windows utilities](https://wazuh.com/blog/monitoring-commonly-abused-windows-utilities/) | — | 0 | Already covered by the MITRE technique rules (nltest, bcdedit, vssadmin, attrib and schtasks in the 100100 file). |
+| 2022-06-02 | [Monitoring Windows task scheduler to detect attack persistence](https://wazuh.com/blog/monitoring-windows-task-scheduler-to-detect-attack-persistence/) | — | 0 | Already covered by the MITRE scheduled-task rules and the stock Windows event 4698 rules; the remaining rules read the output of a demonstration script. |
+| 2022-05-24 | [Detecting XLL files used for dropping FIN7 JSSLoader with Wazuh](https://wazuh.com/blog/detecting-xll-files-used-for-dropping-fin7-jssloader-with-wazuh/) | `rules/137900-fin7_jssloader_xll.xml` | 8 | — |
+| 2022-05-20 | [Detecting Pandora Ransomware with Wazuh](https://wazuh.com/blog/detecting-pandora-ransomware-with-wazuh/) | — | 0 | The hash rules are replaced by entries in `lists/malicious-ioc/malware-hashes` (stock rule 99901); the shadow-copy rule repeats 910105. |
+| 2022-04-29 | [Adversary emulation with CALDERA and Wazuh](https://wazuh.com/blog/adversary-emulation-with-caldera-and-wazuh/) | `rules/137800-caldera_emulation.xml` | 1 | Left out: repeats 100734 (Tshark packet capture); repeats 132500 (BITS download and execution). |
+| 2022-04-21 | [Detecting Sysjoker backdoor malware with Wazuh](https://wazuh.com/blog/detecting-sysjoker-backdoor-malware-with-wazuh/) | `rules/137700-sysjoker.xml` | 23 | — |
+| 2022-04-13 | [Detecting Spring4Shell (CVE-2022-22965) with Wazuh](https://wazuh.com/blog/detecting-spring4shell-cve-2022-22965-with-wazuh/) | `rules/137600-spring4shell.xml` | 2 | — |
+| 2022-03-29 | [Detecting and responding to malicious files using CDB lists and active response](https://wazuh.com/blog/detecting-and-responding-to-malicious-files-using-cdb-lists-and-active-response/) | — | 0 | Already covered by stock rule 99901 and the active-response rules 999602 and 999603. |
+| 2022-03-07 | [Emulation of ATT&CK techniques and detection with Wazuh](https://wazuh.com/blog/emulation-of-attck-techniques-and-detection-with-wazuh/) | — | 0 | Already covered: the rules match sysmon-modular technique tags; the same techniques are detected by the MITRE technique files (100100 to 121101). |
+| 2022-03-02 | [Detecting PwnKit (CVE-2021-4034) with Wazuh](https://wazuh.com/blog/detecting-pwnkit-cve-2021-4034-with-wazuh/) | `rules/137500-pwnkit.xml` | 2 | — |
+| 2022-02-17 | [Monitoring Docker container logs with Wazuh](https://wazuh.com/blog/monitoring-docker-container-logs-with-wazuh/) | — | 0 | Demonstration only: raises every successful HTTP GET from a container at level 5. |
+| 2022-02-04 | [Detecting known bad actors with Wazuh and AbuseIPDB](https://wazuh.com/blog/detecting-known-bad-actors-with-wazuh-and-abuseipdb/) | — | 0 | Already covered by rules/101350-abuseipdb.xml for the AbuseIPDB integration. |
+| 2021-12-17 | [Detecting Log4Shell with Wazuh](https://wazuh.com/blog/detecting-log4shell-with-wazuh/) | `rules/137400-log4shell.xml` | 2 | — |
+| 2020-11-13 | [Monitoring GKE audit logs](https://wazuh.com/blog/monitoring-gke-audit-logs/) | `rules/137300-gke_audit_logs.xml` | 3 | — |
+| 2020-07-09 | [Emotet malware detection with Wazuh](https://wazuh.com/blog/emotet-malware-detection/) | — | 0 | Already covered: encoded PowerShell is detected by 101408 and the MITRE PowerShell rules; the article relies on sysmon-modular rule names. |
+| 2020-06-25 | [Detecting Metasploit attacks](https://wazuh.com/blog/detecting-metasploit-attacks/) | `rules/137200-metasploit.xml` | 2 | — |
+| 2020-04-30 | [Creating decoders and rules from scratch](https://wazuh.com/blog/creating-decoders-and-rules-from-scratch/) | — | 0 | Tutorial example: the stock FortiGate decoders and rules already cover FortiGate logins. |
+| 2020-03-20 | [Monitor Office 365 with Wazuh](https://wazuh.com/blog/monitor-office-365-with-wazuh/) | — | 0 | Already covered: every rule is already present. |
+| 2020-03-05 | [How to monitor folder access on Windows](https://wazuh.com/blog/how-to-monitor-folder-access-on-windows/) | `rules/137100-windows_folder_access.xml` | 2 | — |
+| 2019-11-29 | [Monitoring root actions on Linux using Auditd and Wazuh](https://wazuh.com/blog/monitoring-root-actions-on-linux-using-auditd-and-wazuh/) | `rules/137000-root_actions_auditd.xml` | 2 | — |
+| 2019-10-24 | [How to Send Email Notifications](https://wazuh.com/blog/how-to-send-email-notifications-with-wazuh/) | — | 0 | Tutorial example: repeats stock rule 5710 and escalates 30310 without conditions. |
+| 2019-10-10 | [How to forward Android syslog to Wazuh](https://wazuh.com/blog/how-to-forward-android-syslog-to-wazuh/) | `rules/136900-android_syslog.xml` | 1 | — |
+| 2019-05-16 | [Learn to detect threats on Windows by monitoring Sysmon events](https://wazuh.com/blog/learn-to-detect-threats-on-windows-by-monitoring-sysmon-events/) | — | 0 | Already covered: mimikatz is detected by the MITRE credential-dumping rules (100100 file) and the stock LSASS-access rules (0945-sysmon_id_10.xml), which do not depend on the file name. |
+| 2018-12-14 | [Scheduling remote commands for Wazuh agents](https://wazuh.com/blog/scheduling-remote-commands-for-wazuh-agents/) | — | 0 | Operational monitoring (disk usage), not a security detection; resource monitoring belongs in the monitoring platform. |
+| 2018-09-28 | [Monitoring AWS environments with Wazuh](https://wazuh.com/blog/monitoring-aws-environments-with-wazuh/) | — | 0 | Already covered: the stock GuardDuty rules raise every finding by its severity. |
+| 2017-06-22 | [Using OSINT to create CDB lists and block malicious IPs](https://wazuh.com/blog/using-osint-to-create-cdb-lists/) | — | 0 | Already covered: every rule is already present. |
+| 2017-05-30 | [Using Wazuh to monitor Sysmon events](https://wazuh.com/blog/using-wazuh-to-monitor-sysmon-events/) | — | 0 | Obsolete: uses the sysmon.* fields of a Sysmon decoder that Wazuh replaced with eventchannel decoding. |
+| 2016-05-12 | [Report Windows Firewall events through Event Channel](https://wazuh.com/blog/report-windows-firewall-status-event-channel/) | — | 0 | Obsolete: hangs from rule 18101, which only matches the pre-eventchannel Windows log format. |
+| 2016-05-03 | [File Integrity Monitoring and Windows security policies](https://wazuh.com/blog/file-integrity-monitoring-windows-user-groups/) | — | 0 | Obsolete: written for the pre-eventchannel Windows log format; its parent rule 90000 no longer exists. |
+| 2016-04-11 | [Root user access monitoring with OSSEC](https://wazuh.com/blog/root-user-access-monitoring-with-ossec/) | — | 0 | Obsolete: an OSSEC-era rule with no conditions that raised level 9 for every audit event (516). |

@@ -1,0 +1,69 @@
+<!--
+  Hunting for suspicious Windows LNK files with Wazuh XDR
+  Source ......: Wazuh engineering blog, https://wazuh.com/blog/hunting-for-suspicious-windows-lnk-files-with-wazuh-xdr/
+  Published ...: 2023-04-14
+  Imported ....: 2026-12-22 (UTC) into the UK Cyber Defence public ruleset
+  Load order ..: loads by its ID-prefixed name. The rules were checked
+                 against every later-loading rule that shares a parent (see
+                 WAZUH_BLOG_COVERAGE.md).
+  Rule IDs ....: 140900 to 140999. Each rule is marked with its original
+                 blog rule ID. Parent references point to the renumbered rules,
+                 to stock Wazuh rules, or to the matching rules already in this
+                 repository. Rules the repository already had are not repeated.
+  Requires ....: the log collection, integration or agent configuration
+                 described in the article above.
+-->
+<group name="syscheck,">
+  <!-- Wazuh blog rule 110000 -->
+  <!-- Rule that detects .lnk file intrusion into endpoint. -->
+  <!-- Level changed to 3 on review: every shortcut created or changed in a monitored folder. -->
+  <rule id="140900" level="3">
+    <if_sid>554</if_sid>
+    <field name="file" type="pcre2">(?i).lnk$</field>
+    <description>Windows shortcut "$(file)" has been added.</description>
+    <mitre>
+      <id>T1492</id>
+    </mitre>
+  </rule>
+  <!-- Wazuh blog rule 110001 -->
+  <!-- Rule that detects .lnk file modification on endpoint. -->
+  <!-- Level changed to 3 on review: every shortcut created or changed in a monitored folder. -->
+  <rule id="140901" level="3">
+    <if_sid>550</if_sid>
+    <field name="file" type="pcre2">(?i).lnk$</field>
+    <description>Windows shortcut "$(file)" has been modified.</description>
+  </rule>
+</group>
+
+<group name="windows_shortcut,">
+  <!-- Wazuh blog rule 110003 -->
+  <rule id="140902" level="12">
+    <decoded_as>raw_json</decoded_as>
+    <field name="lnk_data.command_line_arguments" type="pcre2">(?i)cmd|powershell|psexec|MSHTA|bitsadmin|certutil|vbc|csc|del|echo|tasklist|rundll32|regsvr32|%COMSPEC%|Assembly\.Load|\[Reflection\.Assembly\]::Load|\.dll|\.scr|\.pif|http|https|ftp|ServerXMLHTTP|\.url|cdn.|\b\d{1,3}\.\d{1,3}\.\d{1,3}\.\d{1,3}\b|\.ps1|invoke|\[Convert\]|FromBase|-exex|-nop|-noprofile|-noni|-enc|-decode|-accepteula|hidden|bypass|javascript|jscript|vbscript|wscript|cscript|\.js|\.vb|\.wsc|\.wsh|\.wsf|\.sct|\.cmd|\.hta|\.bat|ActiveXObject|eval|\.7z|\.zip|\.cab|\.iso|\.rar|\.tar|\.bz2|\.lzh|\.dat|expand|makecab|winword|exel|powerpnt|\.rtf|\.doc|\.dot|\.xls|\.xla|\.csv|\.ppt|\.pps|\.xml|\.pdf|%PDF|\.swf|\.fws|setlocal|EnableExtensions|DisableDelayedExpansion|process call</field>
+    <description>Suspicious Windows shortcut "$(lnk_data.file_path)" with malicious artifacts. Possible LNK file abuse.</description>
+    <mitre>
+      <id>T1547.009</id>
+      <id>T1036</id>
+    </mitre>
+  </rule>
+  <!-- Wazuh blog rule 110004 -->
+  <rule id="140903" level="12">
+    <decoded_as>raw_json</decoded_as>
+    <field name="header.link_flags" type="pcre2">(?i)HasRelativePath</field>
+    <field name="lnk_data.relative_path" type="pcre2">(?i)cmd|powershell|psexec|MSHTA|bitsadmin|certutil|vbc|csc|del|echo|tasklist|rundll32|regsvr32|%COMSPEC%|Assembly\.Load|\[Reflection\.Assembly\]::Load|\.dll|\.scr|\.pif|http|https|ftp|ServerXMLHTTP|\.url|cdn.|\b\d{1,3}\.\d{1,3}\.\d{1,3}\.\d{1,3}\b|\.ps1|invoke|\[Convert\]|FromBase|-exex|-nop|-noprofile|-noni|-enc|-decode|-accepteula|hidden|bypass|javascript|jscript|vbscript|wscript|cscript|\.js|\.vb|\.wsc|\.wsh|\.wsf|\.sct|\.cmd|\.hta|\.bat|ActiveXObject|eval|\.7z|\.zip|\.cab|\.iso|\.rar|\.tar|\.bz2|\.lzh|\.dat|expand|makecab|winword|exel|powerpnt|\.rtf|\.doc|\.dot|\.xls|\.xla|\.csv|\.ppt|\.pps|\.xml|\.pdf|%PDF|\.swf|\.fws|setlocal|EnableExtensions|DisableDelayedExpansion|process call</field>
+    <description>Suspicious Windows shortcut "$(lnk_data.file_path)" with malicious artifacts. Possible LNK file abuse.</description>
+    <mitre>
+      <id>T1547.009</id>
+      <id>T1036</id>
+    </mitre>
+  </rule>
+  <!-- Wazuh blog rule 110005 -->
+  <rule id="140904" level="12">
+    <if_sid>140902, 140903</if_sid>
+    <description>Suspicious Windows shortcut "$(lnk_data.file_path)" with malicious artifacts. Possible LNK file abuse.</description>
+    <mitre>
+      <id>T1547.009</id>
+      <id>T1036</id>
+    </mitre>
+  </rule>
+</group>

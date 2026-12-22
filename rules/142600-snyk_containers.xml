@@ -1,0 +1,54 @@
+<!--
+  Container vulnerability scanning with Wazuh and Snyk
+  Source ......: Wazuh engineering blog, https://wazuh.com/blog/container-vulnerability-scanning-with-wazuh-and-snyk/
+  Published ...: 2023-11-22
+  Imported ....: 2026-12-22 (UTC) into the UK Cyber Defence public ruleset
+  Load order ..: loads by its ID-prefixed name. The rules were checked
+                 against every later-loading rule that shares a parent (see
+                 WAZUH_BLOG_COVERAGE.md).
+  Rule IDs ....: 142600 to 142699. Each rule is marked with its original
+                 blog rule ID. Parent references point to the renumbered rules,
+                 to stock Wazuh rules, or to the matching rules already in this
+                 repository. Rules the repository already had are not repeated.
+  Requires ....: the log collection, integration or agent configuration
+                 described in the article above.
+-->
+<group name="containers, snyk-vulnerabilities,">
+  <!-- Wazuh blog rule 111160 -->
+<!-- This rule detects the json output of snyk vulnerability scan.-->
+  <rule id="142600" level="0">
+    <decoded_as>json</decoded_as>
+    <field name="packageName">\.+</field>
+    <field name="cvssScore">\.+</field>
+    <field name="dockerBaseImage">\.+</field>
+    <description>Snyk: Alert</description>
+  </rule>
+  <!-- Wazuh blog rule 111161 -->
+<!-- This rule detects the critical severity vulnerability for the Snyk scan.-->
+  <rule id="142601" level="14">
+    <if_sid>142600</if_sid>
+    <field name="severity">critical</field>
+    <description>Snyk Critical Alert: Vulnerable Package $(packageName) $(version) Detected in $(from) Container</description>
+  </rule>
+  <!-- Wazuh blog rule 111162 -->
+<!-- This rule detects the high severity vulnerability for the Snyk scan.-->
+  <rule id="142602" level="12">
+    <if_sid>142600</if_sid>
+    <field name="severity">high</field> 
+    <description>Snyk High Alert: Vulnerable Package $(packageName) $(version) Detected in $(from) Container</description>
+  </rule>
+  <!-- Wazuh blog rule 111163 -->
+<!-- This rule detects the medium severity vulnerability for the Snyk scan.-->
+  <rule id="142603" level="10">
+    <if_sid>142600</if_sid>
+    <field name="severity">medium</field>
+    <description>Snyk Medium Alert: Vulnerable Package $(packageName) $(version) Detected in $(from) Container</description>
+  </rule>
+  <!-- Wazuh blog rule 111164 -->
+<!-- This rule detects the low severity vulnerability for the Snyk scan.-->
+  <rule id="142604" level="7">
+    <if_sid>142600</if_sid>
+    <field name="severity">low</field>
+    <description>Snyk Low Alert: Vulnerable Package $(packageName) $(version) Detected in $(from) Container</description>
+  </rule>
+</group>

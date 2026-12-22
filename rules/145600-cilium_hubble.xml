@@ -1,0 +1,184 @@
+<!--
+  Monitoring Kubernetes network traffic with Wazuh and Cilium
+  Source ......: Wazuh engineering blog, https://wazuh.com/blog/monitoring-kubernetes-network-traffic-with-wazuh-and-cilium/
+  Published ...: 2026-12-10
+  Imported ....: 2026-12-22 (UTC) into the UK Cyber Defence public ruleset
+  Load order ..: loads by its ID-prefixed name. The rules were checked
+                 against every later-loading rule that shares a parent (see
+                 WAZUH_BLOG_COVERAGE.md).
+  Rule IDs ....: 145600 to 145699. Each rule is marked with its original
+                 blog rule ID. Parent references point to the renumbered rules,
+                 to stock Wazuh rules, or to the matching rules already in this
+                 repository. Rules the repository already had are not repeated.
+  Requires ....: the log collection, integration or agent configuration
+                 described in the article above.
+-->
+<group name="cilium,hubble,kubernetes,">
+  <!-- Wazuh blog rule 102100 -->
+  <!-- Base: any flow exported by Hubble -->
+  <rule id="145600" level="0">
+    <decoded_as>json</decoded_as>
+    <field name="flow.verdict">\.+</field>
+    <field name="flow.traffic_direction">\.+</field>
+    <field name="node_name">\.+</field>
+    <description>Cilium Hubble flow event.</description>
+  </rule>
+  <!-- Wazuh blog rule 102101 -->
+  <!-- Connections initiated by pods (one EGRESS verdict per new connection) -->
+    <!-- Level changed to 2 on review: every forwarded egress flow. -->
+<rule id="145601" level="2">
+    <if_sid>145600</if_sid>
+    <field name="flow.event_type.type">^5$</field>
+    <field name="flow.verdict">^FORWARDED$</field>
+    <field name="flow.traffic_direction">^EGRESS$</field>
+    <description>Pod $(flow.source.namespace)/$(flow.source.pod_name) initiated a connection to $(flow.IP.destination).</description>
+    <group>cilium_egress,</group>
+  </rule>
+  <!-- Wazuh blog rule 102102 -->
+    <!-- Level changed to 2 on review: every forwarded flow. -->
+<rule id="145602" level="2">
+    <if_sid>145601</if_sid>
+    <field name="flow.destination.pod_name">\.+</field>
+    <field name="flow.l4.TCP.destination_port">\.+</field>
+    <description>Pod $(flow.source.namespace)/$(flow.source.pod_name) initiated a connection to pod $(flow.destination.namespace)/$(flow.destination.pod_name) on TCP port $(flow.l4.TCP.destination_port).</description>
+    <group>cilium_east_west,</group>
+  </rule>
+  <!-- Wazuh blog rule 102103 -->
+    <!-- Level changed to 2 on review: every flow to the internet. -->
+<rule id="145603" level="2">
+    <if_sid>145601</if_sid>
+    <field name="flow.destination.labels">reserved:world</field>
+    <description>Pod $(flow.source.namespace)/$(flow.source.pod_name) initiated a connection to external address $(flow.IP.destination).</description>
+    <group>cilium_north_south,</group>
+  </rule>
+  <!-- Wazuh blog rule 102104 -->
+    <!-- Level changed to 2 on review: every named flow. -->
+<rule id="145604" level="2">
+    <if_sid>145603</if_sid>
+    <field name="flow.destination_names">\.+</field>
+    <description>Pod $(flow.source.namespace)/$(flow.source.pod_name) initiated a connection to external domain $(flow.destination_names) ($(flow.IP.destination)).</description>
+    <group>cilium_north_south,</group>
+  </rule>
+  <!-- Wazuh blog rule 102105 -->
+  <!-- Allowed connections from outside the cluster into a pod -->
+    <!-- Level changed to 2 on review: every inbound flow. -->
+<rule id="145605" level="2">
+    <if_sid>145600</if_sid>
+    <field name="flow.event_type.type">^5$</field>
+    <field name="flow.verdict">^FORWARDED$</field>
+    <field name="flow.traffic_direction">^INGRESS$</field>
+    <field name="flow.source.labels">reserved:world</field>
+    <description>External client $(flow.IP.source) connected to pod $(flow.destination.namespace)/$(flow.destination.pod_name) on TCP port $(flow.l4.TCP.destination_port).</description>
+    <group>cilium_north_south,</group>
+  </rule>
+  <!-- Wazuh blog rule 102106 -->
+  <!-- Traffic denied by a Cilium network policy -->
+  <rule id="145606" level="5">
+    <if_sid>145600</if_sid>
+    <field name="flow.event_type.type">^5$</field>
+    <field name="flow.verdict">^DROPPED$</field>
+    <field name="flow.drop_reason_desc">^POLICY_DENIED$</field>
+    <description>Cilium network policy denied $(flow.traffic_direction) traffic from $(flow.IP.source) to $(flow.IP.destination).</description>
+    <group>cilium_policy_denied,</group>
+  </rule>
+  <!-- Wazuh blog rule 102107 -->
+  <rule id="145607" level="5">
+    <if_sid>145606</if_sid>
+    <field name="flow.source.pod_name">\.+</field>
+    <field name="flow.destination.pod_name">\.+</field>
+    <field name="flow.l4.TCP.destination_port">\.+</field>
+    <description>Cilium network policy denied traffic from pod $(flow.source.namespace)/$(flow.source.pod_name) to pod $(flow.destination.namespace)/$(flow.destination.pod_name) on TCP port $(flow.l4.TCP.destination_port).</description>
+    <group>cilium_policy_denied,cilium_east_west,</group>
+  </rule>
+  <!-- Wazuh blog rule 102108 -->
+  <rule id="145608" level="5">
+    <if_sid>145606</if_sid>
+    <field name="flow.traffic_direction">^EGRESS$</field>
+    <field name="flow.destination.labels">reserved:world</field>
+    <description>Cilium network policy blocked pod $(flow.source.namespace)/$(flow.source.pod_name) from connecting to external address $(flow.IP.destination).</description>
+    <group>cilium_policy_denied,cilium_north_south,</group>
+  </rule>
+  <!-- Wazuh blog rule 102109 -->
+  <rule id="145609" level="5">
+    <if_sid>145608</if_sid>
+    <field name="flow.destination_names">\.+</field>
+    <description>Cilium network policy blocked pod $(flow.source.namespace)/$(flow.source.pod_name) from connecting to external domain $(flow.destination_names) ($(flow.IP.destination)).</description>
+    <group>cilium_policy_denied,cilium_north_south,</group>
+  </rule>
+  <!-- Wazuh blog rule 102110 -->
+  <rule id="145610" level="10" frequency="12" timeframe="60" ignore="120">
+    <if_matched_sid>145607</if_matched_sid>
+    <same_field>flow.source.namespace</same_field>
+    <same_field>flow.source.pod_name</same_field>
+    <description>Multiple connections from pod $(flow.source.namespace)/$(flow.source.pod_name) denied by Cilium network policies. Possible network service discovery.</description>
+    <mitre>
+      <id>T1046</id>
+    </mitre>
+    <group>cilium_policy_denied,cilium_east_west,</group>
+  </rule>
+  <!-- Wazuh blog rule 102111 -->
+  <!-- Layer 7: HTTP responses observed by the Cilium proxy -->
+    <!-- Level changed to 2 on review: every HTTP response. -->
+<rule id="145611" level="2">
+    <if_sid>145600</if_sid>
+    <field name="flow.event_type.type">^129$</field>
+    <field name="flow.l7.type">^RESPONSE$</field>
+    <field name="flow.l7.http.code">\.+</field>
+    <description>Pod $(flow.source.namespace)/$(flow.source.pod_name) answered $(flow.l7.http.method) $(flow.l7.http.url) from $(flow.destination.namespace)/$(flow.destination.pod_name) with HTTP $(flow.l7.http.code).</description>
+    <group>cilium_http,</group>
+  </rule>
+  <!-- Wazuh blog rule 102112 -->
+  <rule id="145612" level="5">
+    <if_sid>145611</if_sid>
+    <field name="flow.l7.http.code">^5\d\d$</field>
+    <description>Pod $(flow.source.namespace)/$(flow.source.pod_name) returned HTTP $(flow.l7.http.code) to $(flow.destination.namespace)/$(flow.destination.pod_name) for $(flow.l7.http.method) $(flow.l7.http.url).</description>
+    <group>cilium_http,</group>
+  </rule>
+  <!-- Wazuh blog rule 102113 -->
+  <rule id="145613" level="5">
+    <if_sid>145611</if_sid>
+    <field name="flow.l7.http.code">^401$</field>
+    <description>Pod $(flow.source.namespace)/$(flow.source.pod_name) rejected an unauthenticated request from $(flow.destination.namespace)/$(flow.destination.pod_name) for $(flow.l7.http.method) $(flow.l7.http.url) (HTTP 401).</description>
+    <group>cilium_http,authentication_failed,</group>
+  </rule>
+  <!-- Wazuh blog rule 102114 -->
+  <rule id="145614" level="10" frequency="10" timeframe="60" ignore="120">
+    <if_matched_sid>145613</if_matched_sid>
+    <same_field>flow.destination.namespace</same_field>
+    <same_field>flow.destination.pod_name</same_field>
+    <description>Multiple HTTP 401 responses to pod $(flow.destination.namespace)/$(flow.destination.pod_name). Possible brute force attack against $(flow.source.namespace)/$(flow.source.pod_name).</description>
+    <mitre>
+      <id>T1110</id>
+    </mitre>
+    <group>cilium_http,authentication_failures,</group>
+  </rule>
+  <!-- Wazuh blog rule 102115 -->
+  <!-- Layer 7: DNS responses observed by the Cilium DNS proxy -->
+  <rule id="145615" level="0">
+    <if_sid>145600</if_sid>
+    <field name="flow.event_type.type">^129$</field>
+    <field name="flow.l7.type">^RESPONSE$</field>
+    <field name="flow.l7.dns.query">\.+</field>
+    <description>Cilium Hubble DNS response.</description>
+    <group>cilium_dns,</group>
+  </rule>
+  <!-- Wazuh blog rule 102116 -->
+  <rule id="145616" level="3">
+    <if_sid>145615</if_sid>
+    <field name="flow.l7.dns.rcode">^3$</field>
+    <field name="flow.l7.dns.query" type="pcre2" negate="yes">\.cluster\.local\.$</field>
+    <description>Pod $(flow.destination.namespace)/$(flow.destination.pod_name) failed to resolve $(flow.l7.dns.query) (NXDOMAIN).</description>
+    <group>cilium_dns,</group>
+  </rule>
+  <!-- Wazuh blog rule 102117 -->
+  <rule id="145617" level="10" frequency="20" timeframe="60" ignore="120">
+    <if_matched_sid>145616</if_matched_sid>
+    <same_field>flow.destination.namespace</same_field>
+    <same_field>flow.destination.pod_name</same_field>
+    <description>Pod $(flow.destination.namespace)/$(flow.destination.pod_name) received multiple NXDOMAIN responses. Possible domain generation algorithm (DGA) activity.</description>
+    <mitre>
+      <id>T1568.002</id>
+    </mitre>
+    <group>cilium_dns,</group>
+  </rule>
+</group>

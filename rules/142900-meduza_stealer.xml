@@ -1,0 +1,70 @@
+<!--
+  Meduza Stealer detection and mitigation with Wazuh
+  Source ......: Wazuh engineering blog, https://wazuh.com/blog/meduza-stealer-detection-and-mitigation/
+  Published ...: 2024-01-11
+  Imported ....: 2026-12-22 (UTC) into the UK Cyber Defence public ruleset
+  Load order ..: loads by its ID-prefixed name. The rules were checked
+                 against every later-loading rule that shares a parent (see
+                 WAZUH_BLOG_COVERAGE.md).
+  Rule IDs ....: 142900 to 142999. Each rule is marked with its original
+                 blog rule ID. Parent references point to the renumbered rules,
+                 to stock Wazuh rules, or to the matching rules already in this
+                 repository. Rules the repository already had are not repeated.
+  Requires ....: the log collection, integration or agent configuration
+                 described in the article above.
+-->
+<group name="meduza_stealer,sysmon,">
+  <!-- Wazuh blog rule 100020 -->
+  <!-- Rogue a.exe file creation -->
+  <rule id="142900" level="12">
+	<if_sid>61617</if_sid>
+	<field name="win.eventdata.image" type="pcre2">\.exe</field>
+	<field name="win.eventdata.targetFilename" type="pcre2">(?i)([\\]+?)(a\.exe$)</field>
+	<description>Potential Meduza Stealer activity detected: a.exe created at $(win.eventdata.targetFilename) by $(win.eventdata.image).</description>
+	<mitre>
+  	  <id>T1036</id>
+	</mitre>
+  </rule>
+  <!-- Wazuh blog rule 100021 -->
+  <!-- Rogue a.exe:extractor.dll file creation -->
+  <rule id="142901" level="12">
+	<if_sid>61613</if_sid>
+	<field name="win.eventdata.image" type="pcre2">\.exe</field>
+	<field name="win.eventdata.targetFilename" type="pcre2">(?i)([\\]+?)(a\.exe\:extractor\.dll$)</field>
+	<description>Potential Meduza Stealer activity detected: DLL $(win.eventdata.targetFilename) created by a.exe and injected on $(win.system.computer).</description>
+  </rule>
+  <!-- Wazuh blog rule 100023 -->
+  <!-- Registry object created -->
+  <rule id="142902" level="12">
+	<if_sid>61614</if_sid>
+	<field name="win.eventdata.image" type="pcre2">(?i)[c-z]:\\\\Windows\\\\system32\\\\(consent\.exe$|svchost\.exe$)</field>
+	<field name="win.eventdata.targetObject" type="pcre2" >HKU\\\\.+\\\\Software\\\\Microsoft\\\\SystemCertificates\\\\CA\\\\Certificates</field>
+	<field name="win.eventdata.eventType" type="pcre2" >^CreateKey$</field>
+	<description>Potential Meduza Stealer activity detected:  $(win.eventdata.image) dumps credentials to $(win.eventdata.targetObject).</description>
+	<mitre>
+  	  <id>T1130</id>
+	</mitre>
+  </rule>
+  <!-- Wazuh blog rule 100024 -->
+  <!-- File system permission weakness -->
+  <rule id="142903" level="12">
+	<if_sid>61613</if_sid>
+	<field name="win.eventdata.image" type="pcre2">(?i)[c-z]:\\\\Windows\\\\system32\\\\svchost\.exe</field>
+	<field name="win.eventdata.targetFilename" type="pcre2">(?i)[c-z]:\\\\Windows\\\\Prefetch\\\\(EBD41D486952EDDAA670358497F33)(-.+\.pf$)</field>
+	<description>Potential Meduza Stealer activity detected:$(win.eventdata.targetFilename) created by $(win.eventdata.image).</description>
+	<mitre>
+  	  <id>T1047</id>
+	</mitre>
+  </rule>
+  <!-- Wazuh blog rule 100025 -->
+ <!-- Suspicious command execution -->
+ <rule id="142904" level="12" >
+	<if_sid>61603</if_sid>
+	<field name="win.eventdata.parentCommandLine" type="pcre2">(?i)[c-z]:\\\\Windows\\\\System32\\\\svchost\.exe\s-k\sWerSvcGroup</field>
+	<field name="win.eventdata.commandLine" type="pcre2">(?i)[c-z]:\\\\Windows\\\\system32\\\\WerFault\.exe\s-pss\s-s\s\d+\s-p\s\d+\s-ip\s\d+</field>
+	<description>Potential Meduza Stealer activity detected: suspicious command execution $(win.eventdata.commandLine).</description>
+	<mitre>
+  	  <id>T1546.008</id>
+ 	</mitre>
+ </rule>
+</group>

@@ -1,0 +1,11 @@
+<!--
+  Hunting for suspicious Windows LNK files with Wazuh XDR
+  Source ......: Wazuh engineering blog, https://wazuh.com/blog/hunting-for-suspicious-windows-lnk-files-with-wazuh-xdr/
+  Published ...: 2023-04-14
+  Imported ....: 2026-12-22 (UTC); used by rules/140900-windows_lnk_files.xml
+-->
+
+<decoder name="raw_json">
+  <prematch>wazuh-lnkparse: INFO - Scan result: </prematch>
+  <plugin_decoder offset="after_prematch">JSON_Decoder</plugin_decoder>
+</decoder>

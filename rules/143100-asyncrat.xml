@@ -1,0 +1,40 @@
+<!--
+  Detecting AsyncRAT with Wazuh
+  Source ......: Wazuh engineering blog, https://wazuh.com/blog/detecting-asyncrat-with-wazuh/
+  Published ...: 2024-02-08
+  Imported ....: 2026-12-22 (UTC) into the UK Cyber Defence public ruleset
+  Load order ..: loads by its ID-prefixed name. The rules were checked
+                 against every later-loading rule that shares a parent (see
+                 WAZUH_BLOG_COVERAGE.md).
+  Rule IDs ....: 143100 to 143199. Each rule is marked with its original
+                 blog rule ID. Parent references point to the renumbered rules,
+                 to stock Wazuh rules, or to the matching rules already in this
+                 repository. Rules the repository already had are not repeated.
+  Requires ....: the log collection, integration or agent configuration
+                 described in the article above.
+-->
+<group name="asyncrat,">
+  <!-- Wazuh blog rule 100401 -->
+<!-- AsyncRAT execution -->
+<rule id="143100" level="12">
+    <if_sid>61603</if_sid>
+    <field name="win.eventdata.Image" type="pcre2">\.exe</field>
+    <field name="win.eventdata.OriginalFileName" type="pcre2">Stub\.exe</field>
+    <description>AsyncRAT executed.</description>
+    <mitre>
+        <id>T1204</id>
+    </mitre>
+</rule>
+  <!-- Wazuh blog rule 100405 -->
+<!-- Registry creation for persistent -->
+<rule id="143101" level="15">
+    <if_sid>61614</if_sid>
+    <field name="win.eventdata.EventType" type="pcre2">^CreateKey$</field>
+    <field name="win.eventdata.Image" type="pcre2">(?i)[c-z]:\\\\Windows\\\\System32\\\\svchost\.exe</field>
+    <field name="win.eventdata.TargetObject" type="pcre2">HKLM\\\\System\\\\CurrentControlSet\\\\Services\\\\[A-Za-z0-9]+</field>
+    <description>Suspicious registry key creation detected on $(win.system.computer).</description>
+    <mitre>
+        <id>T1543</id>
+    </mitre>
+</rule>
+</group>

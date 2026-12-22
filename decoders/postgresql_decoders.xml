@@ -1,0 +1,72 @@
+<!--
+  Monitoring PostgreSQL database with Wazuh
+  Source ......: Wazuh engineering blog, https://wazuh.com/blog/monitoring-postgresql-database-with-wazuh/
+  Published ...: 2024-04-04
+  Imported ....: 2026-12-22 (UTC); used by rules/143500-postgresql.xml
+  On review (2026-12-22): the parent prematch was narrowed from "statement:" anywhere in any log
+  to the PostgreSQL log line shape the child decoders already require.
+-->
+
+<decoder name="postgresql">
+  <prematch type="pcre2">(?i)\[\d+\]\s+\S+.*@\S+\s+LOG:\s+statement:\s</prematch>
+</decoder>
+<decoder name="postgresql_child">
+  <parent>postgresql</parent>
+  <regex type="pcre2">(?i)\d+-\d+-\d+\s+\d+:\d+:\d+.\d+\s+\S+\s+\[\d+\]\s+(\S+\s*\S+)@\S+\s+LOG:\s+statement:\s+create\s+database\s+([^"\s;]+)</regex>
+  <order>db_user,database</order>
+</decoder>
+<decoder name="postgresql_child">
+  <parent>postgresql</parent>
+  <regex type="pcre2">(?i)\d+-\d+-\d+\s+\d+:\d+:\d+.\d+\s+\S+\s+\[\d+\]\s+(\S+\s*\S+)@\S+\s+LOG:\s+statement:\s+create\s+database\s+"([^;]+)"</regex>
+  <order>db_user,database</order>
+</decoder>
+<decoder name="postgresql_child">
+  <parent>postgresql</parent>
+  <regex type="pcre2">(?i)\d+-\d+-\d+\s+\d+:\d+:\d+.\d+\s+\S+\s+\[\d+\]\s+(\S+\s*\S*)@\S+\s+LOG:\s+statement:\s+drop\s+database\s+([^"\s;]+)</regex>
+  <order>db_user,database</order>
+</decoder>
+<decoder name="postgresql_child">
+  <parent>postgresql</parent>
+  <regex type="pcre2">(?i)\d+-\d+-\d+\s+\d+:\d+:\d+.\d+\s+\S+\s+\[\d+\]\s+(\S+\s*\S*)@\S+\s+LOG:\s+statement:\s+drop\s+database\s+"([^;]+)"</regex>
+  <order>db_user,database</order>
+</decoder>
+<decoder name="postgresql_child">
+  <parent>postgresql</parent>
+  <regex type="pcre2">(?i)\d+-\d+-\d+\s+\d+:\d+:\d+.\d+\s+\S+\s+\[\d+\]\s+(\S+\s*\S*)@\S+\s+LOG:\s+statement:\s+create\s+table\s+([^"\s;]+)</regex>
+  <order>db_user,db_table</order>
+</decoder>
+<decoder name="postgresql_child">
+  <parent>postgresql</parent>
+  <regex type="pcre2">(?i)\d+-\d+-\d+\s+\d+:\d+:\d+.\d+\s+\S+\s+\[\d+\]\s+(\S+\s*\S*)@\S+\s+LOG:\s+statement:\s+create\s+table\s+"([^;]+)"</regex>
+       <order>db_user,db_table</order>
+</decoder>
+<decoder name="postgresql_child">
+  <parent>postgresql</parent>
+  <regex type="pcre2">(?i)\d+-\d+-\d+\s+\d+:\d+:\d+.\d+\s+\S+\s+\[\d+\]\s+(\S+\s*\S*)@\S+\s+LOG:\s+statement:\s+drop\s+table\s+([^"\s;]+)</regex>
+  <order>db_user,db_table</order>
+</decoder>
+<decoder name="postgresql_child">
+  <parent>postgresql</parent>
+  <regex type="pcre2">(?i)\d+-\d+-\d+\s+\d+:\d+:\d+.\d+\s+\S+\s+\[\d+\]\s+(\S+\s*\S*)@\S+\s+LOG:\s+statement:\s+drop\s+table\s+"([^;]+)"</regex>
+  <order>db_user,db_table</order>
+</decoder>
+<decoder name="postgresql_child">
+  <parent>postgresql</parent>
+  <regex type="pcre2">(?i)\d+-\d+-\d+\s+\d+:\d+:\d+.\d+\s+\S+\s+\[\d+\]\s+(\S+\s*\S*)@\S+\s+LOG:\s+statement:\s+insert\s+into\s+([^"\s;]+)</regex>
+       <order>db_user,db_table</order>
+</decoder>
+<decoder name="postgresql_child">
+  <parent>postgresql</parent>
+  <regex type="pcre2">(?i)\d+-\d+-\d+\s+\d+:\d+:\d+.\d+\s+\S+\s+\[\d+\]\s+(\S+\s*\S*)@\S+\s+LOG:\s+statement:\s+insert\s+into\s+"([^;]+)"</regex>
+  <order>db_user,db_table</order>
+</decoder>
+<decoder name="postgresql_child">
+  <parent>postgresql</parent>
+  <regex type="pcre2">(?i)\d+-\d+-\d+\s+\d+:\d+:\d+.\d+\s+\S+\s+\[\d+\]\s+(\S+\s*\S*)@\S+\s+LOG:\s+statement:\s+update\s+([^"\s;]+)</regex>
+  <order>db_user,db_table</order>
+</decoder>
+<decoder name="postgresql_child">
+  <parent>postgresql</parent>
+  <regex type="pcre2">(?i)\d+-\d+-\d+\s+\d+:\d+:\d+.\d+\s+\S+\s+\[\d+\]\s+(\S+\s*\S*)@\S+\s+LOG:\s+statement:\s+update\s+"([^;]+)"</regex>
+  <order>db_user,db_table</order>
+</decoder>

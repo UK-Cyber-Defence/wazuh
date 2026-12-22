@@ -1,0 +1,30 @@
+<!--
+  Detecting Apache Text4Shell (CVE-2022-42889) with Wazuh
+  Source ......: Wazuh engineering blog, https://wazuh.com/blog/detecting-apache-text4shell-cve-2022-42889-with-wazuh/
+  Published ...: 2022-12-28
+  Imported ....: 2026-12-22 (UTC) into the UK Cyber Defence public ruleset
+  Load order ..: loads by its ID-prefixed name. The rules were checked
+                 against every later-loading rule that shares a parent (see
+                 WAZUH_BLOG_COVERAGE.md).
+  Rule IDs ....: 139600 to 139699. Each rule is marked with its original
+                 blog rule ID. Parent references point to the renumbered rules,
+                 to stock Wazuh rules, or to the matching rules already in this
+                 repository. Rules the repository already had are not repeated.
+  Requires ....: the log collection, integration or agent configuration
+                 described in the article above.
+-->
+<group name="accesslog,text4shell,">
+  <!-- Wazuh blog rule 100002 -->
+<!-- This rule matches arbitrary controlled input for exploitation using script, dns or url prefixes -->
+
+  <rule id="139600" level="12">
+     <if_sid>31100</if_sid>
+     <url type="pcre2">%24%7B(script%3A(javascript|JEXL)%3A|url%3AUTF-8%3A|dns%3A(address|canonical-name|name)%7C)</url>
+     <description>Possible Text4Shell (CVE-2022-42889) exploitation attempt detected from $(srcip)</description>
+     <mitre>
+      <id>T1190</id>
+      <id>T1203</id>
+     <id>T1210</id>
+   </mitre>
+  </rule>
+</group>

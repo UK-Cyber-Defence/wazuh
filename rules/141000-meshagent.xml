@@ -1,0 +1,93 @@
+<!--
+  How to detect MeshAgent with Wazuh
+  Source ......: Wazuh engineering blog, https://wazuh.com/blog/how-to-detect-meshagent-with-wazuh/
+  Published ...: 2023-04-20
+  Imported ....: 2026-12-22 (UTC) into the UK Cyber Defence public ruleset
+  Load order ..: loads by its ID-prefixed name. The rules were checked
+                 against every later-loading rule that shares a parent (see
+                 WAZUH_BLOG_COVERAGE.md).
+  Rule IDs ....: 141000 to 141099. Each rule is marked with its original
+                 blog rule ID. Parent references point to the renumbered rules,
+                 to stock Wazuh rules, or to the matching rules already in this
+                 repository. Rules the repository already had are not repeated.
+  Requires ....: the log collection, integration or agent configuration
+                 described in the article above.
+-->
+<group name="meshagent,windows,sysmon">
+  <!-- Wazuh blog rule 100011 -->
+<!-- MeshAgent installation -->
+<rule id="141000" level="12">
+    <if_sid>61603</if_sid>
+    <field name="win.eventdata.image" type="pcre2">\.exe</field>
+    <field name="win.eventdata.CommandLine" type="pcre2">(meshagent|mesh).*\.exe.*-fullinstall</field>
+    <description>MeshAgent installation</description>
+    <mitre>
+     <id>T1204.002</id>
+      <id>T1036</id>
+      <id>T1219</id>
+    </mitre>
+  </rule>
+  <!-- Wazuh blog rule 100012 -->
+<!-- MeshAgent creates file -->
+<rule id="141001" level="12">
+    <if_sid>61613</if_sid>
+    <field name="win.eventdata.image" type="pcre2">\.exe</field>
+    <field name="win.eventdata.targetFilename" type="pcre2">(?i)[c-z]:\\\\Program\sFiles\\\\Mesh\sAgent\\\\MeshAgent\.exe</field>
+    <description>Possible MeshAgent folder has been created</description>
+    <mitre>
+      <id>T1219</id>
+    </mitre>
+  </rule>
+  <!-- Wazuh blog rule 100013 -->
+<!-- MeshAgent service registry key detection-->
+<rule id="141002" level="10">
+    <if_sid>61614</if_sid>
+    <field name="win.eventdata.targetObject" type="pcre2" >HKLM\\\\System\\\\CurrentControlSet\\\\Services\\\\Mesh\sAgent</field>
+    <field name="win.eventdata.eventType" type="pcre2" >^CreateKey$</field>
+    <field name="win.eventdata.user" type="pcre2" >NT AUTHORITY\\\\SYSTEM</field>
+    <description>Registry key created for MeshAgent service</description>
+    <mitre>
+      <id>T1112</id>
+      <id>T1219</id>
+    </mitre>
+  </rule>
+  <!-- Wazuh blog rule 100014 -->
+<!-- MeshAgent registry Value detection-->
+<rule id="141003" level="10">
+    <if_sid>61615</if_sid>
+    <field name="win.eventdata.targetObject" type="pcre2" >HKLM\\\\System\\\\CurrentControlSet\\\\Services\\\\Mesh\sAgent\\\\Type</field>
+    <field name="win.eventdata.eventType" type="pcre2" >^SetValue$</field>
+    <field name="win.eventdata.user" type="pcre2" >NT AUTHORITY\\\\SYSTEM</field>
+    <description>MeshAgent registry modified</description>
+    <mitre>
+      <id>T1112</id>
+      <id>T1219</id>
+    </mitre>
+  </rule>
+  <!-- Wazuh blog rule 100015 -->
+<!-- MeshAgent registry key for safe booting detection-->
+<rule id="141004" level="10">
+    <if_sid>61614</if_sid>
+    <field name="win.eventdata.targetObject" type="pcre2" >HKLM\\\\System\\\\CurrentControlSet\\\\Control\\\\SafeBoot\\\\Network\\\\Mesh\sAgent</field>
+    <field name="win.eventdata.eventType" type="pcre2" >^CreateKey$</field>
+    <field name="win.eventdata.user" type="pcre2" >.</field>
+    <description>Registry key created for MeshAgent booting</description>
+    <mitre>
+      <id>T1534</id>
+      <id>T1219</id>
+    </mitre>
+  </rule>
+  <!-- Wazuh blog rule 100016 -->
+<!-- MeshAgent firewall rule detection-->
+<rule id="141005" level="12">
+    <if_sid>61615</if_sid>
+    <field name="win.eventdata.targetObject" type="pcre2" >HKLM\\\\System\\\\CurrentControlSet\\\\Services\\\\SharedAccess\\\\Parameters\\\\FirewallPolicy\\\\FirewallRules</field>
+    <field name="win.eventdata.eventType" type="pcre2" >^SetValue$</field>
+    <field name="win.eventdata.details" type="pcre2" >\|Action=Allow\|Active=TRUE.*MeshAgent\.exe</field>
+    <description>Firewall rule created for MeshAgent service</description>
+    <mitre>
+      <id>T1543</id>
+      <id>T1219</id>
+    </mitre>
+  </rule>
+</group>

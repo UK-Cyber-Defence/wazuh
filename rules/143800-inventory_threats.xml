@@ -1,0 +1,62 @@
+<!--
+  Threat hunting using inventory data collected by Wazuh
+  Source ......: Wazuh engineering blog, https://wazuh.com/blog/detecting-threats-using-inventory-data/
+  Published ...: 2024-05-09
+  Imported ....: 2026-12-22 (UTC) into the UK Cyber Defence public ruleset
+  Load order ..: loads by its ID-prefixed name. The rules were checked
+                 against every later-loading rule that shares a parent (see
+                 WAZUH_BLOG_COVERAGE.md).
+  Rule IDs ....: 143800 to 143899. Each rule is marked with its original
+                 blog rule ID. Parent references point to the renumbered rules,
+                 to stock Wazuh rules, or to the matching rules already in this
+                 repository. Rules the repository already had are not repeated.
+  Requires ....: the log collection, integration or agent configuration
+                 described in the article above.
+-->
+<group name="syscollector,">
+  <!-- Wazuh blog rule 100310 -->
+  <!-- ports -->
+  <rule id="143800" level="3">
+    <if_sid>221</if_sid>
+    <field name="type">dbsync_ports</field>
+    <description>Syscollector ports event.</description>
+  </rule>
+  <!-- Wazuh blog rule 100311 -->
+  <rule id="143801" level="3">
+    <if_sid>143800</if_sid>
+    <field name="operation_type">INSERTED</field>
+    <description>The port: $(port.local_port), with local ip: $(port.local_ip) has been opened. Syscollector creation event detected.</description>
+  </rule>
+  <!-- Wazuh blog rule 100300 -->
+  <!-- ports -->
+  <rule id="143802" level="2">
+      <if_sid>221</if_sid>
+      <field name="type">dbsync_ports</field>
+      <description>Syscollector ports event.</description>
+  </rule>
+  <!-- Wazuh blog rule 100370 -->
+<!-- Abnormal Destination Port Detected -->
+  <rule id="143803" level="9">
+    <if_sid>143802</if_sid>
+    <field name="operation_type">INSERTED</field>
+    <field name="port.process" negate="yes">wazuh-agentd</field>
+    <list field="port.local_port" lookup="not_match_key">etc/lists/common-ports</list>
+    <description>Network connection to Uncommon Port $(port.local_port) from $(port.remote_ip)</description>
+  </rule>
+</group>
+
+<group name="syscollector2,">
+  <!-- Wazuh blog rule 100371 -->
+<!-- New network interface -->
+  <rule id="143804" level="2">
+    <if_sid>221</if_sid>
+    <field name="type">dbsync_network_iface</field>
+    <description>Syscollector network interface event.</description>
+  </rule>
+  <!-- Wazuh blog rule 100372 -->
+  <rule id="143805" level="9">
+   <if_sid>143804</if_sid>
+   <field name="operation_type">INSERTED</field>
+   <description>New network interface $(netinfo.iface.name) detected.</description>
+  </rule>
+</group>

@@ -1,0 +1,74 @@
+<!--
+  CrossLock ransomware detection with Wazuh
+  Source ......: Wazuh engineering blog, https://wazuh.com/blog/crosslock-ransomware-detection/
+  Published ...: 2023-07-28
+  Imported ....: 2026-12-22 (UTC) into the UK Cyber Defence public ruleset
+  Load order ..: loads by its ID-prefixed name. The rules were checked
+                 against every later-loading rule that shares a parent (see
+                 WAZUH_BLOG_COVERAGE.md).
+  Rule IDs ....: 141800 to 141899. Each rule is marked with its original
+                 blog rule ID. Parent references point to the renumbered rules,
+                 to stock Wazuh rules, or to the matching rules already in this
+                 repository. Rules the repository already had are not repeated.
+  Requires ....: the log collection, integration or agent configuration
+                 described in the article above.
+-->
+<group name="crosslock,">
+  <!-- Wazuh blog rule 100201 -->
+<!-- Detects when CrossLock ransomware creates ransom notes. -->
+  <rule id="141800" level="12" timeframe="50" frequency="2">
+    <if_sid>61613</if_sid>
+    <field name="win.eventdata.targetFilename" type="pcre2">(?i)[C-Z]:.*.CrossLock.*---.txt</field>
+    <description>The file $(win.eventdata.targetFilename) has been created in multiple directories. CrossLock ransomware detected.</description>
+    <mitre>
+      <id>T1486</id>
+    </mitre>
+  </rule>
+  <!-- Wazuh blog rule 100202 -->
+<!-- Detects when CrossLock deletes the oldest system state backup on the system. -->
+  <rule id="141801" level="12">
+     <if_sid>92032</if_sid>
+     <field name="win.eventdata.CommandLine" type="pcre2">(?i)wbadmin\s\sDELETE\sSYSTEMSTATEBACKUP\s-deleteOldest</field>
+     <description>Suspicious command to delete the oldest system state backup executed. Possible ransomware activity.</description>
+     <mitre>
+       <id>T1490</id>
+     </mitre>
+  </rule>
+  <!-- Wazuh blog rule 100203 -->
+<!-- Detects when CrossLock deletes the system state backup on the system. -->
+  <rule id="141802" level="12">
+     <if_sid>92032</if_sid>
+     <field name="win.eventdata.CommandLine" type="pcre2">(?i)wbadmin\s\sDELETE\sSYSTEMSTATEBACKUP</field>
+     <description>Suspicious command to delete system state backup executed. Possible ransomware activity.</description>
+     <mitre>
+       <id>T1490</id>
+     </mitre>
+  </rule>
+  <!-- Wazuh blog rule 100204 -->
+  <rule id="141803" level="12">
+     <if_sid>92032</if_sid>
+     <field name="win.eventdata.CommandLine" type="pcre2">(?i)wevtutil\s\scl\sapplication</field>
+     <description>Windows application event deleted. Possible ransomware activity detected.</description>
+     <mitre>
+       <id>T1070.001</id>
+     </mitre>
+  </rule>
+  <!-- Wazuh blog rule 100205 -->
+  <rule id="141804" level="12">
+     <if_sid>92032</if_sid>
+     <field name="win.eventdata.CommandLine" type="pcre2">(?i)wevtutil\s\scl\ssecurity</field>
+     <description>Windows security event logs deleted. Possible ransomware activity detected.</description>
+     <mitre>
+       <id>T1070.001</id>
+     </mitre>
+  </rule>
+  <!-- Wazuh blog rule 100207 -->
+  <rule id="141805" level="12">
+     <if_sid>92032</if_sid>
+     <field name="win.eventdata.CommandLine" type="pcre2">(?i)wevtutil\s\scl\ssystem</field>
+     <description>Windows system event logs deleted. Possible ransomware activity detected.</description>
+     <mitre>
+       <id>T1070.001</id>
+     </mitre>
+  </rule>
+</group>

@@ -1,0 +1,29 @@
+<!--
+  Detecting exploitation of XZ Utils vulnerability (CVE-2024-3094) with Wazuh
+  Source ......: Wazuh engineering blog, https://wazuh.com/blog/detecting-exploitation-of-xz-utils-vulnerability-cve-2024-3094-with-wazuh/
+  Published ...: 2024-05-16
+  Imported ....: 2026-12-22 (UTC) into the UK Cyber Defence public ruleset
+  Load order ..: loads by its ID-prefixed name. The rules were checked
+                 against every later-loading rule that shares a parent (see
+                 WAZUH_BLOG_COVERAGE.md).
+  Rule IDs ....: 143900 to 143999. Each rule is marked with its original
+                 blog rule ID. Parent references point to the renumbered rules,
+                 to stock Wazuh rules, or to the matching rules already in this
+                 repository. Rules the repository already had are not repeated.
+  Requires ....: the log collection, integration or agent configuration
+                 described in the article above.
+-->
+<group name="sshd_child_process_monitor,">
+  <!-- Wazuh blog rule 100010 -->
+  <rule id="143900" level="12" ignore="60">
+    <if_sid>530</if_sid>
+    <match>^ossec: output: 'sshd_child_processes'</match>
+    <regex type="pcre2">\S+\s+\d+\s+\d+\s+\d+\s+\S+\s+\S+\s+\S+\s+(?!sshd:|unix_chkpwd)</regex>
+    <description>sshd started a suspicious child process. Potential CVE-2024-3094 vulnerability exploited.</description>
+    <mitre>
+      <id>T1210</id>
+      <id>T1190</id>
+      <id>T1195</id>
+    </mitre>
+  </rule>
+</group>

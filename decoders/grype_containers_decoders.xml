@@ -1,0 +1,15 @@
+<!--
+  Streamlining container image security with Grype and Wazuh
+  Source ......: Wazuh engineering blog, https://wazuh.com/blog/streamlining-container-image-security-with-grype-and-wazuh/
+  Published ...: 2024-06-27
+  Imported ....: 2026-12-22 (UTC); used by rules/144300-grype_containers.xml
+-->
+
+<decoder name="grype-decoder">
+  <prematch>^Grype:</prematch>
+</decoder>
+<decoder name="grype-decoder-fields">
+  <parent>grype-decoder</parent>
+  <regex offset="after_parent">"(\.+)","(\.+)","(\.+)","(\.+)","(\.+)"</regex>
+  <order>image, package, version, vulnerability_id, severity</order>
+</decoder>
