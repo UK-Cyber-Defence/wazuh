@@ -1,0 +1,195 @@
+<!--
+  The Gentlemen (Storm-2697) and n0n extortion activity
+  Source ......: UK Cyber Defence Insights, "n0n ransomware, The Gentlemen and the December extortion surge",
+                 https://www.cyber-defence.io/insights/december-2026-extortion-surge-n0n-the-gentlemen
+                 Built from Microsoft Threat Intelligence (28 May 2026), ESET Research (June 2026),
+                 Check Point Research (2026), Unit 42 (10 July 2026) and SOCRadar (12 November 2026).
+  Published ...: 2026-12-22
+  Added .......: 2026-12-22 (UTC) to the UK Cyber Defence public ruleset
+  Rule IDs ....: 136800 to 136816 (range reserved to 136899). 136806 is not used here: the article's
+                 rule for a Defender exclusion of a whole drive is already covered by rule 995813 in
+                 900000-cyber_defence_rules.xml, which detects every Defender exclusion at level 13.
+  Parents .....: stock Sysmon rules 61603 (Event 1, process creation), 61608 (Event 6, driver loaded),
+                 61613 (Event 11, file created) and 61615 (Event 13, registry value set).
+                 136802 also chains to stock rule 92300, which claims every Run-key write at level 0,
+                 and 136805 to stock rule 92207, which claims programs and scripts written under
+                 Users\Public. 136816 chains to stock rule 550 (file integrity change).
+  Load order ..: tested on Wazuh 4.14.11 with the whole of this repository loaded. Two existing rules
+                 keep events these rules would otherwise name, and are left to do so:
+                 800202 (800000-malware.xml, level 15) takes Run values written under HKLM by a
+                 program, so 136802 names the HKCU values and any other writer;
+                 117682 (117631-Data_Loss_Prevention.xml) takes archives created in the n0n staging
+                 folder by a scripting engine, so 136805 names everything else written there.
+  Requires ....: Sysmon on Windows endpoints. 136816 needs file integrity monitoring with
+                 report_changes="yes" on authorized_keys. Rules 136811, 136812 and 136815 fire on
+                 legitimate use (browser debugging, products that ship a listed driver, approved
+                 Cloudflare tunnels): add exceptions for the hosts where those belong.
+-->
+<group name="ransomware,extortion,gentlemen,n0n,">
+
+  <!-- The Gentlemen: persistence and self-propagation scheduled tasks named by Microsoft -->
+  <rule id="136800" level="12">
+    <if_sid>61603</if_sid>
+    <field name="win.eventdata.commandLine" type="pcre2">(?i)schtasks(\.exe)?.*/create.*/tn\s+\\?"?(gentlemen_system|UpdateSystem|UpdateUser|UpdateGU2?|DefU|SafeSync)\b</field>
+    <description>Scheduled task $(win.eventdata.commandLine) matches a task name used by The Gentlemen ransomware. Possible pre-encryption activity.</description>
+    <mitre>
+      <id>T1053.005</id>
+    </mitre>
+  </rule>
+
+  <!-- The Gentlemen: remote services created by the spread module -->
+  <rule id="136801" level="12">
+    <if_sid>61603</if_sid>
+    <field name="win.eventdata.commandLine" type="pcre2">(?i)sc(\.exe)?\s+\\\\\\\\\S+\s+create\s+(DefSvc|UpdateSvc2?)\b</field>
+    <description>Remote service $(win.eventdata.commandLine) matches a service name used by The Gentlemen ransomware to spread. Possible lateral movement.</description>
+    <mitre>
+      <id>T1569.002</id>
+      <id>T1021.002</id>
+    </mitre>
+  </rule>
+
+  <!-- Both groups: Run key values that launch the locker or the ransom note -->
+  <rule id="136802" level="13">
+    <if_sid>61615,92300</if_sid>
+    <field name="win.eventdata.targetObject" type="pcre2">(?i)\\\\CurrentVersion\\\\Run\\\\(GupdateS|GupdateU|n0nNote)$</field>
+    <description>Registry Run value $(win.eventdata.targetObject) matches one used by The Gentlemen or n0n. Ransomware persistence suspected.</description>
+    <mitre>
+      <id>T1547.001</id>
+    </mitre>
+  </rule>
+
+  <!-- The Gentlemen: ransom note -->
+  <rule id="136803" level="15">
+    <if_sid>61613</if_sid>
+    <field name="win.eventdata.targetFilename" type="pcre2">(?i)\\\\README-GENTLEMEN\.txt$</field>
+    <description>The Gentlemen ransom note $(win.eventdata.targetFilename) was written by $(win.eventdata.image). Encryption is probably under way.</description>
+    <mitre>
+      <id>T1486</id>
+    </mitre>
+  </rule>
+
+  <!-- n0n: ransom note and encrypted file extensions -->
+  <rule id="136804" level="15">
+    <if_sid>61613</if_sid>
+    <field name="win.eventdata.targetFilename" type="pcre2">(?i)(\\\\n0n_READ_ME\.txt|\.n0n(\.tmp)?)$</field>
+    <description>n0n ransom note or encrypted file $(win.eventdata.targetFilename) was written by $(win.eventdata.image). Encryption is probably under way.</description>
+    <mitre>
+      <id>T1486</id>
+    </mitre>
+  </rule>
+
+  <!-- n0n: toolkit staging folder -->
+  <rule id="136805" level="12">
+    <if_sid>61613,92207</if_sid>
+    <field name="win.eventdata.targetFilename" type="pcre2">(?i)^[A-Z]:\\\\Users\\\\Public\\\\n0n\\\\</field>
+    <description>File $(win.eventdata.targetFilename) was written to the folder n0n uses to stage its toolkit.</description>
+    <mitre>
+      <id>T1074.001</id>
+    </mitre>
+  </rule>
+
+  <!-- Both groups: shadow copy deletion -->
+  <rule id="136807" level="13">
+    <if_sid>61603</if_sid>
+    <field name="win.eventdata.commandLine" type="pcre2">(?i)(vssadmin(\.exe)?\s+delete\s+shadows|wmic(\.exe)?\s+shadowcopy\s+delete|Win32_ShadowCopy.*Delete)</field>
+    <description>Volume shadow copies were deleted: $(win.eventdata.commandLine). Both The Gentlemen and n0n do this before encryption or data destruction.</description>
+    <mitre>
+      <id>T1490</id>
+    </mitre>
+  </rule>
+
+  <!-- The Gentlemen: clearing of the main event logs -->
+  <rule id="136808" level="12">
+    <if_sid>61603</if_sid>
+    <field name="win.eventdata.commandLine" type="pcre2">(?i)wevtutil(\.exe)?\s+(cl|clear-log)\s+\\?"?(System|Security|Application)\b</field>
+    <description>A Windows event log was cleared: $(win.eventdata.commandLine).</description>
+    <mitre>
+      <id>T1070.001</id>
+    </mitre>
+  </rule>
+
+  <!-- n0n: hidden local administrator accounts named like services -->
+  <rule id="136809" level="12">
+    <if_sid>61603</if_sid>
+    <field name="win.eventdata.commandLine" type="pcre2">(?i)net1?(\.exe)?\s+user\s+(svc_upd|svc_reg)\b.*/add</field>
+    <description>Local account created with a name n0n uses for hidden administrator accounts: $(win.eventdata.commandLine).</description>
+    <mitre>
+      <id>T1136.001</id>
+    </mitre>
+  </rule>
+
+  <!-- The Gentlemen: host weakened before the payload runs -->
+  <rule id="136810" level="10">
+    <if_sid>61603</if_sid>
+    <field name="win.eventdata.commandLine" type="pcre2">(?i)(netsh(\.exe)?\s+advfirewall\s+set\s+\w+\s+state\s+off|netsh(\.exe)?\s+firewall\s+set\s+opmode\s+(mode=)?disable|Set-SmbServerConfiguration.*EnableSMB1Protocol\s+\$?true|netsh(\.exe)?\s+advfirewall\s+firewall\s+set\s+rule\s+group=\\?"?Network Discovery\\?"?\s+new\s+enable=yes)</field>
+    <description>Host firewall disabled, SMB1 enabled or Network Discovery opened: $(win.eventdata.commandLine). The Gentlemen prepares hosts this way before spreading.</description>
+    <mitre>
+      <id>T1562.004</id>
+    </mitre>
+  </rule>
+
+  <!-- n0n: a logged-in browser session driven through remote debugging -->
+  <rule id="136811" level="8">
+    <if_sid>61603</if_sid>
+    <field name="win.eventdata.image" type="pcre2">(?i)\\\\(chrome|msedge)\.exe$</field>
+    <field name="win.eventdata.commandLine" type="pcre2">(?i)--remote-debugging-port=\d+.*--user-data-dir=|--user-data-dir=.*--remote-debugging-port=\d+</field>
+    <description>Browser started with remote debugging against a named profile folder: $(win.eventdata.commandLine). n0n uses this to take over signed-in sessions. Expected on developer machines only.</description>
+    <mitre>
+      <id>T1539</id>
+      <id>T1185</id>
+    </mitre>
+  </rule>
+
+  <!-- The Gentlemen: drivers abused by the GentleKiller EDR killers (ESET) -->
+  <rule id="136812" level="12">
+    <if_sid>61608</if_sid>
+    <field name="win.eventdata.imageLoaded" type="pcre2">(?i)\\\\(eb|nseckrnl|GameDriverX64|stpm_old|stpm_new|dmx|360netmon_wfp|hrwfpdrv|PoisonX|ThrottleStop)\.sys$</field>
+    <description>Kernel driver $(win.eventdata.imageLoaded) was loaded. It is one of the drivers The Gentlemen abuses to stop security software. Confirm the product it belongs to is installed on purpose.</description>
+    <mitre>
+      <id>T1068</id>
+      <id>T1562.001</id>
+    </mitre>
+  </rule>
+
+  <!-- Both groups: a kernel driver dropped into a user-writable folder -->
+  <rule id="136813" level="10">
+    <if_sid>61613</if_sid>
+    <field name="win.eventdata.targetFilename" type="pcre2">(?i)^[A-Z]:\\\\(Users\\\\Public|Users\\\\[^\\\\]+\\\\AppData\\\\Local\\\\Temp|Windows\\\\Temp|PerfLogs|ProgramData)\\\\.*\.sys$</field>
+    <description>Kernel driver file $(win.eventdata.targetFilename) was written to a user-writable folder by $(win.eventdata.image). Possible bring-your-own-vulnerable-driver attack.</description>
+    <mitre>
+      <id>T1068</id>
+    </mitre>
+  </rule>
+
+  <!-- Both groups: bulk copy to cloud storage -->
+  <rule id="136814" level="10">
+    <if_sid>61603</if_sid>
+    <field name="win.eventdata.commandLine" type="pcre2">(?i)rclone(\.exe)?\\?"?\s+(copy|copyto|sync|move)\s</field>
+    <description>rclone was run to copy data: $(win.eventdata.commandLine). Both groups use rclone or WinSCP to take data out.</description>
+    <mitre>
+      <id>T1567.002</id>
+    </mitre>
+  </rule>
+
+  <!-- The Gentlemen: Cloudflare tunnel for hands-on access -->
+  <rule id="136815" level="8">
+    <if_sid>61603</if_sid>
+    <field name="win.eventdata.commandLine" type="pcre2">(?i)cloudflared(\.exe)?\\?"?\s+(.*\s)?(tunnel|access)\s</field>
+    <description>A Cloudflare tunnel was started: $(win.eventdata.commandLine). Confirm it is approved; The Gentlemen affiliates use these tunnels for remote access.</description>
+    <mitre>
+      <id>T1572</id>
+    </mitre>
+  </rule>
+
+  <!-- n0n: operator SSH key planted on Linux hosts and firewall appliances -->
+  <rule id="136816" level="14">
+    <if_sid>550</if_sid>
+    <field name="file" type="pcre2">authorized_keys2?$</field>
+    <field name="changed_content" type="pcre2">root@3090-AI</field>
+    <description>The n0n operator SSH key (root@3090-AI) was added to $(file).</description>
+    <mitre>
+      <id>T1098.004</id>
+    </mitre>
+  </rule>
+
+</group>
