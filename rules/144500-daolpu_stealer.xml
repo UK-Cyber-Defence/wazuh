@@ -1,0 +1,52 @@
+<!--
+  Daolpu infostealer detection and response with Wazuh
+  Source ......: Wazuh engineering blog, https://wazuh.com/blog/daolpu-infostealer-detection-and-response-with-wazuh/
+  Published ...: 2024-08-22
+  Imported ....: 2026-12-22 (UTC) into the UK Cyber Defence public ruleset
+  Load order ..: loads by its ID-prefixed name. The rules were checked
+                 against every later-loading rule that shares a parent (see
+                 WAZUH_BLOG_COVERAGE.md).
+  Rule IDs ....: 144500 to 144599. Each rule is marked with its original
+                 blog rule ID. Parent references point to the renumbered rules,
+                 to stock Wazuh rules, or to the matching rules already in this
+                 repository. Rules the repository already had are not repeated.
+  Requires ....: the log collection, integration or agent configuration
+                 described in the article above.
+-->
+<group name="windows,sysmon,daolpu_detection_rule,">
+  <!-- Wazuh blog rule 100060 -->
+<!-- Daolpu malware attempts to kill the Chrome process -->
+  <rule id="144500" level="10">
+    <if_sid>92032</if_sid>
+    <field name="win.eventdata.image" type="pcre2">(?i)\\\\taskkill.exe</field>
+    <match type="pcre2">(?i)cmd.exe /c taskkill /F /IM chrome.exe</match>
+    <description>Possible Daolpu malware detected. Malware has attempted to kill the Chrome process.</description>
+    <mitre>
+      <id>T1489</id>
+    </mitre>
+  </rule>
+  <!-- Wazuh blog rule 100061 -->
+<!-- Daolpu creates a file it uses to store sensitive data -->
+  <rule id="144501" level="12">
+          <if_sid>61613</if_sid>
+    <field name="win.system.eventID">11</field>
+    <field name="win.eventdata.image" type="pcre2">(?i)\\\\.+(exe|dll|bat|msi)</field>
+    <field name="win.eventdata.targetFilename" type="pcre2">(?i)\\\\Windows\\\\Temp\\\\result.txt</field>
+    <description>Possible Daolpu malware detected. Malware creates a file it uses to store sensitive data.</description>
+    <mitre>
+      <id>T1555</id>
+    </mitre>
+  </rule>
+  <!-- Wazuh blog rule 100062 -->
+<!-- Daolpu deletes a file it uses to store sensitive data -->
+   <rule id="144502" level="10">
+          <if_sid>61654</if_sid>
+    <field name="win.system.eventID">26</field>
+    <field name="win.eventdata.image" type="pcre2">(?i)\\\\.+(exe|dll|bat|msi)</field>
+    <field name="win.eventdata.targetFilename" type="pcre2">(?i)\\\\Windows\\\\Temp\\\\result.txt</field>
+    <description>Possible Daolpu malware detected. Malware deletes the file it uses to store sensitive data.</description>
+    <mitre>
+      <id>T1070.004</id>
+    </mitre>
+  </rule>
+</group>

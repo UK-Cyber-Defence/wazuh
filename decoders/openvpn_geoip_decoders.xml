@@ -1,0 +1,28 @@
+<!--
+  Monitoring remote OpenVPN connections with GeoIP and Wazuh XDR
+  Source ......: Wazuh engineering blog, https://wazuh.com/blog/monitoring-remote-openvpn-connections-with-geoip-and-wazuh-xdr/
+  Published ...: 2023-01-26
+  Imported ....: 2026-12-22 (UTC); used by rules/139900-openvpn_geoip.xml
+-->
+
+<decoder name="openvpnas_decoder">
+    <prematch type="pcre2">\[OVPN \d+\] </prematch>
+</decoder>
+
+<decoder name="openvpnas_decoder_child">
+    <parent>openvpnas_decoder</parent>
+    <regex type="pcre2">(\d\d\d\d-\d\d-\d\d\w\d\d:\d\d:\d\d.\d\d\d\d)</regex>
+    <order>timestamp</order>
+</decoder>
+
+<decoder name="openvpnas_decoder_child">
+    <parent>openvpnas_decoder</parent>
+    <regex type="pcre2">(\d+\.\d+\.\d+\.\d+):(\d+) \[(\S+)\]</regex>
+    <order>srcip, srcport, srcuser</order>
+</decoder>
+
+<decoder name="openvpnas_decoder_child">
+    <parent>openvpnas_decoder</parent>
+    <regex type="pcre2">Peer Connection (\w+) with \[(\w+)\]</regex>
+    <order>action, interface</order>
+</decoder>

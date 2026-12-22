@@ -1,0 +1,44 @@
+<!--
+  Detecting Log4Shell with Wazuh
+  Source ......: Wazuh engineering blog, https://wazuh.com/blog/detecting-log4shell-with-wazuh/
+  Published ...: 2021-12-17
+  Imported ....: 2026-12-22 (UTC) into the UK Cyber Defence public ruleset
+  Load order ..: loads by its ID-prefixed name. The rules were checked
+                 against every later-loading rule that shares a parent (see
+                 WAZUH_BLOG_COVERAGE.md).
+  Rule IDs ....: 137400 to 137499. Each rule is marked with its original
+                 blog rule ID. Parent references point to the renumbered rules,
+                 to stock Wazuh rules, or to the matching rules already in this
+                 repository. Rules the repository already had are not repeated.
+  Requires ....: the log collection, integration or agent configuration
+                 described in the article above.
+-->
+<group name="log4j, attack,">
+  <!-- Wazuh blog rule 110002 -->
+  <rule id="137400" level="7">
+    <if_group>web|accesslog|attack</if_group>
+    <!-- On review: the article's pattern, (((\$|24)\S*)((\{|7B)\S*)((\S*j\S*n\S*d\S*i))|JHtqbmRp), chains five unbounded
+         \S* and, in testing, ran for more than two minutes on one 400-character line, which would stall
+         analysisd. The
+         gaps are now bounded, which still allows the ${${lower:j}ndi:...} style of obfuscation. -->
+    <regex type="pcre2">(?i)(?:\$|%24)(?:\{|%7B)[^\s]{0,40}?j[^\s]{0,20}?n[^\s]{0,20}?d[^\s]{0,20}?i|JHtqbmRp</regex>
+    <description>Possible Log4j RCE attack attempt detected.</description>
+    <mitre>
+      <id>T1190</id>
+      <id>T1210</id>
+      <id>T1211</id>
+    </mitre>
+  </rule>
+  <!-- Wazuh blog rule 110003 -->
+  <rule id="137401" level="12">
+    <if_sid>137400</if_sid>
+    <!-- On review: the article's nested (\$\{\S*\w\}\S*)+ is replaced by a bounded ${...} term. -->
+    <regex type="pcre2">(?i)ldaps?|rmi|dns|nis|iiop|corba|nds|http|lower|upper|\$\{[^\s}]{0,40}\}</regex>
+    <description>Log4j RCE attack attempt detected.</description>
+    <mitre>
+      <id>T1190</id>
+      <id>T1210</id>
+      <id>T1211</id>
+    </mitre>
+  </rule>
+</group>

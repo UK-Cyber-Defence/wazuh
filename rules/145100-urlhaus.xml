@@ -1,0 +1,22 @@
+<!--
+  Detecting malicious URLs using Wazuh and URLhaus
+  Source ......: Wazuh engineering blog, https://wazuh.com/blog/detecting-malicious-urls-using-wazuh-and-urlhaus/
+  Published ...: 2024-10-31
+  Imported ....: 2026-12-22 (UTC) into the UK Cyber Defence public ruleset
+  Load order ..: loads by its ID-prefixed name. The rules were checked
+                 against every later-loading rule that shares a parent (see
+                 WAZUH_BLOG_COVERAGE.md).
+  Rule IDs ....: 145100 to 145199. Each rule is marked with its original
+                 blog rule ID. Parent references point to the renumbered rules,
+                 to stock Wazuh rules, or to the matching rules already in this
+                 repository. Rules the repository already had are not repeated.
+  Requires ....: the log collection, integration or agent configuration
+                 described in the article above.
+-->
+<group name="local, suricata,">
+  <!-- Wazuh blog rule 100004 -->
+  <rule id="145100" level="10">
+    <field name="urlhaus.url_threat">malware_download</field>
+    <description>URLhaus: An endpoint connected to a url known for deploying malware.</description>
+  </rule>
+</group>

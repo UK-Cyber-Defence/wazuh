@@ -1,0 +1,73 @@
+<!--
+  Cloud Security Posture Management on Microsoft Azure with Wazuh
+  Source ......: Wazuh engineering blog, https://wazuh.com/blog/cloud-security-posture-management-on-microsoft-azure/
+  Published ...: 2023-10-18
+  Imported ....: 2026-12-22 (UTC) into the UK Cyber Defence public ruleset
+  Load order ..: loads by its ID-prefixed name. The rules were checked
+                 against every later-loading rule that shares a parent (see
+                 WAZUH_BLOG_COVERAGE.md).
+  Rule IDs ....: 142400 to 142499. Each rule is marked with its original
+                 blog rule ID. Parent references point to the renumbered rules,
+                 to stock Wazuh rules, or to the matching rules already in this
+                 repository. Rules the repository already had are not repeated.
+  Requires ....: the log collection, integration or agent configuration
+                 described in the article above.
+-->
+<group name="azure,">
+  <!-- Wazuh blog rule 100200 -->
+  <rule id="142400" level="10">
+    <if_sid>87801</if_sid>
+    <field name="Type">SecurityRecommendation</field>
+    <description>Azure Security Posture: $(RecommendationName).</description>
+  </rule>
+  <!-- Wazuh blog rule 100201 -->
+  <rule id="142401" level="10">
+    <if_sid>87801</if_sid>
+    <field name="Type">SecurityAlert</field>
+    <field name="ResourceId">Microsoft.Compute</field>
+    <description>Azure Security Posture: $(DisplayName).</description>
+    <mitre>
+      <id>T1651</id>
+    </mitre>
+  </rule>
+  <!-- Wazuh blog rule 100202 -->
+  <rule id="142402" level="10">
+    <if_sid>87801</if_sid>
+    <field name="Type">SecurityAlert</field>
+    <field name="ResourceId">microsoft.keyvault</field>
+    <description>Azure Security Posture: $(DisplayName).</description>
+    <mitre>
+      <id>T1098.004</id>
+    </mitre>
+  </rule>
+  <!-- Wazuh blog rule 100203 -->
+  <rule id="142403" level="10">
+    <if_sid>87801</if_sid>
+    <field name="Type">SecurityAlert</field>
+    <field name="ResourceId">Microsoft.Web</field>
+    <description>Azure Security Posture: $(DisplayName).</description>
+    <mitre>
+      <id>T1648</id>
+    </mitre>
+  </rule>
+  <!-- Wazuh blog rule 100204 -->
+  <rule id="142404" level="10">
+    <if_sid>87801</if_sid>
+    <field name="Type">SecurityAlert</field>
+    <field name="ResourceId">Microsoft.ApiManagement</field>
+    <description>Azure Security Posture: $(DisplayName).</description>
+    <mitre>
+      <id>T1059.009</id>
+    </mitre>
+  </rule>
+  <!-- Wazuh blog rule 100205 -->
+  <rule id="142405" level="10">
+    <if_sid>87801</if_sid>
+    <field name="Type">SecurityAlert</field>
+    <field name="ResourceId">Microsoft.ContainerService|cluster</field>
+    <description>Azure Security Posture: $(DisplayName).</description>
+    <mitre>
+      <id>T1609</id>
+    </mitre>
+  </rule>
+</group>

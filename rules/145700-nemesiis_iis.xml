@@ -1,0 +1,174 @@
+<!--
+  Detecting and responding to NemesIIS remote code execution with Wazuh
+  Source ......: Wazuh engineering blog, https://wazuh.com/blog/detecting-and-responding-to-nemesiis-remote-code-execution-with-wazuh/
+  Published ...: 2026-12-17
+  Imported ....: 2026-12-22 (UTC) into the UK Cyber Defence public ruleset
+  Load order ..: loads by its ID-prefixed name. The rules were checked
+                 against every later-loading rule that shares a parent (see
+                 WAZUH_BLOG_COVERAGE.md).
+  Rule IDs ....: 145700 to 145799. Each rule is marked with its original
+                 blog rule ID. Parent references point to the renumbered rules,
+                 to stock Wazuh rules, or to the matching rules already in this
+                 repository. Rules the repository already had are not repeated.
+  Requires ....: the log collection, integration or agent configuration
+                 described in the article above.
+-->
+<group name="nemesiis,iis,windows,">
+  <!-- Wazuh blog rule 101400 -->
+  <!-- 101400: IIS worker process compiled code on the fly (w3wp.exe -> vbc.exe/csc.exe).
+       Benign ASP.NET page compilation also does this, so this is a level-2 context rule. -->
+  <rule id="145700" level="2">
+    <if_group>sysmon_event1</if_group>
+    <field name="win.eventdata.parentImage" type="pcre2">(?i)\\w3wp\.exe$</field>
+    <field name="win.eventdata.image" type="pcre2">(?i)\\(?:vbc|csc)\.exe$</field>
+    <description>NemesIIS: IIS worker process $(win.eventdata.parentImage) invoked the .NET compiler $(win.eventdata.image). Possible ASP.NET runtime compilation abuse (CVE-2026-142848).</description>
+    <mitre><id>T1190</id></mitre>
+    <group>nemesiis_compile,gpg13_4.12,</group>
+  </rule>
+  <!-- Wazuh blog rule 101401 -->
+  <!-- 101401: IIS worker process spawned PowerShell. No stock rule claims w3wp.exe -> powershell. -->
+  <rule id="145701" level="12">
+    <if_group>sysmon_event1</if_group>
+    <field name="win.eventdata.parentImage" type="pcre2">(?i)\\w3wp\.exe$</field>
+    <field name="win.eventdata.image" type="pcre2">(?i)\\(?:powershell|pwsh)\.exe$</field>
+    <description>NemesIIS: IIS worker process spawned PowerShell ($(win.eventdata.image)). Likely post-exploitation of CVE-2026-142848.</description>
+    <mitre><id>T1190</id><id>T1059.001</id></mitre>
+    <group>nemesiis_shell,</group>
+  </rule>
+  <!-- Wazuh blog rule 101402 -->
+  <!-- 101402: IIS worker process spawned the command shell. Stock 92052 already fires for
+       "cmd by abnormal process"; chain under it and scope to w3wp.exe. -->
+  <rule id="145702" level="12">
+    <if_sid>92052</if_sid>
+    <field name="win.eventdata.parentImage" type="pcre2">(?i)\\w3wp\.exe$</field>
+    <description>NemesIIS: IIS worker process spawned a command shell ($(win.eventdata.image)). Likely post-exploitation of CVE-2026-142848.</description>
+    <mitre><id>T1190</id><id>T1059.003</id></mitre>
+    <group>nemesiis_shell,</group>
+  </rule>
+  <!-- Wazuh blog rule 101403 -->
+  <!-- 101403: command shell spawned by the .NET compiler (vbc.exe/csc.exe), i.e. code
+       injected into the compiled page executing commands. Also chains under 92052. -->
+  <rule id="145703" level="13">
+    <if_sid>92052</if_sid>
+    <field name="win.eventdata.parentImage" type="pcre2">(?i)\\(?:vbc|csc)\.exe$</field>
+    <description>NemesIIS: the .NET compiler $(win.eventdata.parentImage) spawned a command shell. Strong indicator of injected-code execution (CVE-2026-142848).</description>
+    <mitre><id>T1190</id><id>T1059.003</id></mitre>
+    <group>nemesiis_shell,</group>
+  </rule>
+  <!-- Wazuh blog rule 101404 -->
+  <!-- 101404: hidden/encoded PowerShell launched by an IIS-worker shell. The base64 of
+       -EncodedCommand hides the real commands from 101405/101406/101407, so elevate and tag
+       the obfuscation itself (reverse shells, download cradles run with -w hidden -enc). -->
+  <rule id="145704" level="13">
+    <if_sid>145702, 145703</if_sid>
+    <field name="win.eventdata.commandLine" type="pcre2">(?i)powershell(?:\.exe)?\b[^\n]{0,120}(?:-enc(?:odedcommand)?\b|-e\s+[A-Za-z0-9+/=]{16,}|-w(?:indowstyle)?\s+hidden|frombase64string)</field>
+    <description>NemesIIS: IIS-worker shell launched hidden/encoded PowerShell ($(win.eventdata.commandLine)). High-confidence CVE-2026-142848 post-exploitation (reverse shell or obfuscated cradle).</description>
+    <mitre><id>T1190</id><id>T1059.001</id><id>T1027</id></mitre>
+    <group>nemesiis_shell,nemesiis_obfuscation,</group>
+  </rule>
+  <!-- Wazuh blog rule 101405 -->
+  <!-- 101405: ASP.NET machine key / credential access from an IIS-worker shell. Higher severity. -->
+  <rule id="145705" level="14">
+    <if_sid>145701, 145702, 145703</if_sid>
+    <field name="win.eventdata.commandLine" type="pcre2">(?i)machineKey|validationKey|decryptionKey|aspnet_regiis(?:\.exe)?\W+-pd|AutoGenKey|appcmd(?:\.exe)?.{0,40}(?:machineKey|/config)</field>
+    <description>NemesIIS: IIS-worker shell attempted ASP.NET machineKey/credential theft. Rotate machine keys (CVE-2026-142848 post-exploitation).</description>
+    <mitre><id>T1190</id><id>T1552.001</id></mitre>
+    <group>nemesiis_credaccess,</group>
+  </rule>
+  <!-- Wazuh blog rule 101406 -->
+  <!-- 101406: host reconnaissance from an IIS-worker shell. -->
+  <rule id="145706" level="11">
+    <if_sid>145701, 145702, 145703</if_sid>
+    <field name="win.eventdata.commandLine" type="pcre2">(?i)\b(?:whoami|hostname|systeminfo|ipconfig|tasklist|netstat|route\W+print|net\W+(?:user|group|view)|appcmd(?:\.exe)?.{0,20}list\W+site)\b</field>
+    <description>NemesIIS: IIS-worker shell ran host reconnaissance ($(win.eventdata.commandLine)). CVE-2026-142848 post-exploitation.</description>
+    <mitre><id>T1190</id><id>T1033</id><id>T1082</id></mitre>
+    <group>nemesiis_recon,</group>
+  </rule>
+  <!-- Wazuh blog rule 101407 -->
+  <!-- 101407: tool/payload download by an IIS-worker shell (certutil, bitsadmin, PowerShell
+       download cradles, curl/wget to a URL). Covers the certutil/GodPotato staging step. -->
+  <rule id="145707" level="13">
+    <if_sid>145701, 145702, 145703</if_sid>
+    <field name="win.eventdata.commandLine" type="pcre2">(?i)certutil(?:\.exe)?.{0,40}(?:-urlcache|-f\b|-split|https?://)|bitsadmin(?:\.exe)?.{0,40}/transfer|(?:DownloadString|DownloadFile|DownloadData|Invoke-WebRequest|\biwr\b|Start-BitsTransfer)|(?:\bcurl\b|\bwget\b).{0,60}https?://</field>
+    <description>NemesIIS: IIS-worker shell downloaded a remote tool/payload ($(win.eventdata.commandLine)). CVE-2026-142848 post-exploitation staging.</description>
+    <mitre><id>T1190</id><id>T1105</id></mitre>
+    <group>nemesiis_download,</group>
+  </rule>
+  <!-- Wazuh blog rule 101408 -->
+  <!-- 101408: web shell written into an IIS web root (FIM). Stock 554 = file added. -->
+  <rule id="145708" level="12">
+    <if_sid>554</if_sid>
+    <field name="file" type="pcre2">(?i)\\inetpub\\.*\.(?:aspx|ashx|asmx|asp)$|\\wwwroot\\.*\.(?:aspx|ashx|asmx|asp)$</field>
+    <description>NemesIIS: executable web content $(file) added to the IIS web root. Possible web shell (CVE-2026-142848 persistence).</description>
+    <mitre><id>T1505.003</id></mitre>
+    <group>nemesiis_webshell,</group>
+  </rule>
+  <!-- Wazuh blog rule 101409 -->
+  <!-- 101409: scheduled-task persistence with the operator task names. schtasks has no stock rule. -->
+  <rule id="145709" level="12">
+    <if_group>sysmon_event1</if_group>
+    <field name="win.eventdata.image" type="pcre2">(?i)\\schtasks\.exe$</field>
+    <field name="win.eventdata.commandLine" type="pcre2">(?i)/create.{0,80}(?:WinComponent|WinUpdate|WinWatchdog|DeviceHealth)</field>
+    <description>NemesIIS: scheduled task persistence created ($(win.eventdata.commandLine)). CVE-2026-142848 persistence.</description>
+    <mitre><id>T1053.005</id></mitre>
+    <group>nemesiis_persistence,</group>
+  </rule>
+  <!-- Wazuh blog rule 101410 -->
+  <!-- 101410: Run-key persistence. Stock 92300 fires for any CurrentVersion\Run value set; chain under it. -->
+  <rule id="145710" level="12">
+    <if_sid>92300</if_sid>
+    <field name="win.eventdata.details" type="pcre2">(?i)\\ProgramData\\|\\Windows\\Temp\\|\.cmd$|winsvc\.exe|Windows\x5c\x5cTemp|netsvc</field>
+    <field name="win.eventdata.targetObject" type="pcre2">(?i)(?:WinComponent|WinUpdate|WinWatchdog|WinHealthMonitor|winsvc|netsvc)</field>
+    <description>NemesIIS: Run-key persistence set ($(win.eventdata.targetObject) -> $(win.eventdata.details)). CVE-2026-142848 persistence.</description>
+    <mitre><id>T1547.001</id></mitre>
+    <group>nemesiis_persistence,</group>
+  </rule>
+  <!-- Wazuh blog rule 101411 -->
+  <!-- 101411: IIS access log shows a NemesIIS exploitation request pattern.
+       Chain under the stock web rules that claim these URLs (31101 4xx, 31104 web-attack, 31108). -->
+  <rule id="145711" level="12">
+    <if_sid>31100, 31101, 31103, 31104, 31108</if_sid>
+    <url type="pcre2">(?i)netfx4?-aspnet_webadmin|/winsxs/.*default\.aspx|Shared\W{0,3}Sub\W{0,3}New</url>
+    <description>NemesIIS: IIS request matches the CVE-2026-142848 exploitation pattern (URL: $(url)).</description>
+    <mitre><id>T1190</id></mitre>
+    <group>nemesiis_exploit,</group>
+  </rule>
+  <!-- Wazuh blog rule 101412 -->
+  <!-- 101412: IIS access log shows an over-long multi-dot traversal (path padding over the 259-char
+       legacy limit). Kept separate from 101411 so a bare padded path still alerts. -->
+  <rule id="145712" level="10">
+    <if_sid>31100, 31101, 31103, 31104, 31108</if_sid>
+    <url type="pcre2">(?:/\.{3,}){4,}</url>
+    <description>NemesIIS: IIS request with a padded multi-dot traversal path, consistent with CVE-2026-142848 path-normalization abuse (URL: $(url)).</description>
+    <mitre><id>T1190</id></mitre>
+    <group>nemesiis_exploit,</group>
+  </rule>
+  <!-- Wazuh blog rule 101413 -->
+  <!-- 101413: repeated ASP.NET runtime compilations in a short window (recompile storm),
+       the aggregate that surfaces the level-2 context rule 101400. -->
+  <rule id="145713" level="8" frequency="10" timeframe="60">
+    <if_matched_sid>145700</if_matched_sid>
+    <same_field>win.system.computer</same_field>
+    <description>NemesIIS: repeated ASP.NET runtime compilations by the IIS worker on $(win.system.computer) in a short window - possible CVE-2026-142848 recompile storm.</description>
+    <mitre><id>T1190</id></mitre>
+    <group>nemesiis_compile,</group>
+  </rule>
+  <!-- Wazuh blog rule 101414 -->
+  <!-- 101414: sustained exploitation - repeated crafted compilation requests from one source,
+       the aggregate over the exploit-pattern rule 101411. -->
+  <rule id="145714" level="14" frequency="6" timeframe="120">
+    <if_matched_sid>145711</if_matched_sid>
+    <same_srcip />
+    <description>NemesIIS: sustained CVE-2026-142848 exploitation - repeated crafted ASP.NET compilation requests to IIS from $(srcip).</description>
+    <mitre><id>T1190</id></mitre>
+    <group>nemesiis_exploit,</group>
+  </rule>
+  <!-- Wazuh blog rule 101415 -->
+  <rule id="145715" level="12">
+  <decoded_as>nemesiis-ar</decoded_as>
+  <match>removed webshell: </match>
+  <description>NemesIIS: Active response removed web shell $(file) from the IIS web root (CVE-2026-142848).</description>
+  <mitre><id>T1505.003</id></mitre>
+  <group>nemesiis_response,</group>
+</rule>
+</group>

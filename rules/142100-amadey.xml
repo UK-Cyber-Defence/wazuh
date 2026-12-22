@@ -1,0 +1,72 @@
+<!--
+  Detecting Amadey malware with Wazuh
+  Source ......: Wazuh engineering blog, https://wazuh.com/blog/detecting-amadey-malware/
+  Published ...: 2023-08-25
+  Imported ....: 2026-12-22 (UTC) into the UK Cyber Defence public ruleset
+  Load order ..: loads by its ID-prefixed name. The rules were checked
+                 against every later-loading rule that shares a parent (see
+                 WAZUH_BLOG_COVERAGE.md).
+  Rule IDs ....: 142100 to 142199. Each rule is marked with its original
+                 blog rule ID. Parent references point to the renumbered rules,
+                 to stock Wazuh rules, or to the matching rules already in this
+                 repository. Rules the repository already had are not repeated.
+  Requires ....: the log collection, integration or agent configuration
+                 described in the article above.
+-->
+<group name="windows,sysmon,amadey_detection_rule,">
+  <!-- Wazuh blog rule 100090 -->
+<!-- Amadey downloads malicious DLL files on victim endpoint -->
+  <rule id="142100" level="10">
+    <if_sid>61613</if_sid>
+    <field name="win.eventdata.image" type="pcre2">(?i)\\\\.+(exe|dll|bat|msi)</field>
+    <field name="win.eventdata.targetFilename" type="pcre2">(?i)\\\\appdata\\\\.+(clip64|cred64).+dll</field>
+    <description>Possible Amadey malware detected. $(win.eventdata.targetFilename) was downloaded on $(win.system.computer).</description>
+  </rule>
+  <!-- Wazuh blog rule 100091 -->
+<!-- Amadey loads malicious DLL files -->
+  <rule id="142101" level="12">
+    <if_sid>61609</if_sid>
+    <field name="win.eventdata.image" type="pcre2">(?i)\\\\rundll32.exe</field>
+    <field name="win.eventdata.imageLoaded" type="pcre2">(?i)\\\\appdata\\\\.+(clip64|cred64)\.dll</field>
+    <description>Possible Amadey malware detected. Malicious $(win.eventdata.imageLoaded) file loaded by $(win.eventdata.image).</description>
+    <mitre>
+      <id>T1574.002</id>
+    </mitre>
+  </rule>
+  <!-- Wazuh blog rule 100092 -->
+<!-- Amadey changes the permission of the dropped copy of itself -->
+  <rule id="142102" level="8">
+    <if_sid>61603</if_sid>
+    <field name="win.eventdata.image" type="pcre2">(?i)\\\\cacls.exe</field>
+    <match type="pcre2">\\\\cmd.exe\\\" /k echo Y|CACLS \\\".+\.exe\\\" /P \\\"Administrator</match>
+    <description>Possible Amadey malware detected. Malware changes the permission of the dropped copy of itself to read-only mode.</description>
+    <mitre>
+      <id>T1222.001</id>
+    </mitre>
+  </rule>
+  <!-- Wazuh blog rule 100093 -->
+<!-- Amadey achieves persistence --> 
+ <rule id="142103" level="12">
+    <if_sid>61615</if_sid>
+    <field name="win.eventdata.image" type="pcre2">(?i)\\\\Users\\\\.+\\\\appdata\\\\local\\\\temp\\\\.+\.(exe|msi|dll|bat)</field>
+    <field name="win.eventdata.targetObject" type="pcre2">(?i)HKU\\\\S.+\\\\software\\\\microsoft\\\\windows\\\\currentversion\\\\explorer\\\\user shell folders\\\\startup</field>
+    <description>Possible Amadey malware detected. Malware changes the "Startup" value within the "User Shell Folders" Windows registry key to achieve persistence.</description>
+    <mitre>
+      <id>T1547</id>
+    </mitre>
+  </rule>
+</group>
+
+<group name="detect_amadey_c2_connection,">
+  <!-- Wazuh blog rule 100094 -->
+<!-- Amadey connects to its C2 server to exfiltrate data from an infected endpoint -->  
+  <rule id="142104" level="10">
+    <if_sid>86601</if_sid>
+    <field name="event_type">^alert$</field>
+    <match>ET MALWARE Win32/Amadey Bot Activity (POST) M2</match>
+    <description>Amadey malware detected. Possible data exfiltration to a command and control server.</description>
+    <mitre>
+      <id>T1041</id>
+    </mitre>
+  </rule>
+</group>

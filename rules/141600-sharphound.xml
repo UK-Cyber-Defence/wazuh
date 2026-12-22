@@ -1,0 +1,79 @@
+<!--
+  Detecting SharpHound Active Directory activities with Wazuh
+  Source ......: Wazuh engineering blog, https://wazuh.com/blog/detecting-sharphound-active-directory-activities/
+  Published ...: 2023-07-07
+  Imported ....: 2026-12-22 (UTC) into the UK Cyber Defence public ruleset
+  Load order ..: loads by its ID-prefixed name. The rules were checked
+                 against every later-loading rule that shares a parent (see
+                 WAZUH_BLOG_COVERAGE.md).
+  Rule IDs ....: 141600 to 141699. Each rule is marked with its original
+                 blog rule ID. Parent references point to the renumbered rules,
+                 to stock Wazuh rules, or to the matching rules already in this
+                 repository. Rules the repository already had are not repeated.
+  Requires ....: the log collection, integration or agent configuration
+                 described in the article above.
+-->
+<group name="sharphound">
+  <!-- Wazuh blog rule 111151 -->
+<!-- This rule detects the organization name, SpecterOps in the binary.-->
+<rule id="141600" level="7">
+  <if_sid>61603</if_sid>
+  <field name="win.eventdata.company" type="pcre2">^SpecterOps$</field>
+  <description>Possible Bloodhound activity: Sharphound binary executed. </description>
+  <mitre>
+    <id>T1033</id>
+  </mitre>
+</rule>
+  <!-- Wazuh blog rule 111152 -->
+<!-- This rule detects the CollectionMethods flag, sometimes specified when running the executable.-->
+<rule id="141601" level="12">
+  <if_sid>61603</if_sid>
+  <field name="win.eventdata.parentImage" type="pcre2">(?i)[c-z]:\\\\Windows\\\\System32\\\\.+\\\\(powershell|cmd)\.exe</field>
+  <field name="win.eventdata.commandLine" type="pcre2">(?i)((--CollectionMethods\s)((.+){1,12})|(\s(--Loop)))</field>
+  <description>Possible Bloodhound activity: CollectionMethods flag detected.</description>
+  <mitre>
+    <id>T1059.00</id>
+    <id>T1033</id>
+  </mitre>
+</rule>
+  <!-- Wazuh blog rule 111153 -->
+<!-- This rule detects the launch of the SharpHound PowerShell cmdlet.-->
+<rule id="141602" level="12">
+  <if_sid>61603</if_sid>
+  <field name="win.eventdata.parentImage" type="pcre2">(?i)[c-z]:\\\\Windows\\\\System32\\\\.+\\\\(powershell|cmd)\.exe</field>
+  <field name="win.eventdata.commandLine" type="pcre2">(?i)((invoke-bloodhound\s)|(get-bloodHounddata\s))</field>
+  <description>Possible Bloodhound activity: Sharphound Powershell cmdlet detected. </description>
+  <mitre>
+    <id>T1059.00</id>
+    <id>T1033</id>
+  </mitre>
+</rule>
+  <!-- Wazuh blog rule 111155 -->
+<!-- This rule detects the creation of JSON files containing sensitive AD information
+ obtained by the ingestor from the AD-->
+<rule id="141603" timeframe="2" frequency="2" level="7">
+  <if_sid>61613</if_sid>
+  <field name="win.eventdata.image" type="pcre2">\.exe</field>
+  <!-- On review: the lazy prefix group made this pattern quadratic on long values; the file-name test is unchanged -->
+  <field name="win.eventdata.targetFilename" type="pcre2">(?i)[^\\]_(?:computers|domains|ous|users|groups|containers|gpos)\.json$</field>
+  <description>Possible Bloodhound activity detected: $(win.eventdata.targetFilename) file created by $(win.eventdata.image).</description>
+  <mitre>
+    <id>T1036</id>
+  </mitre>
+</rule>
+</group>
+
+<group name="nullsession-connection">
+  <!-- Wazuh blog rule 111157 -->
+<!-- This rule detects attempts to enumerate DC through null session connections.-->
+<rule id="141604" frequency="2" timeframe="3" level="5">
+  <if_sid>60103</if_sid>
+  <field name="win.system.eventID" type="pcre2">^5145$</field>
+  <field name="win.eventdata.relativeTargetName" type="pcre2">^srvsvc|lsarpc|samr$</field>
+  <field name="win.eventdata.subjectUserName" type="pcre2">^(?!.*\$$).*$</field>
+  <description> Possible Network Service enumeration by $(win.eventdata.subjectUserName) targeting $(win.eventdata.relativeTargetName).</description>
+  <mitre>
+    <id>T1087</id>
+  </mitre>
+</rule>
+</group>

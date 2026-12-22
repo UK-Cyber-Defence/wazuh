@@ -3,3 +3,7 @@ audit-wazuh-r:read
 audit-wazuh-a:attribute
 audit-wazuh-x:execute
 audit-wazuh-c:command
+passwd_access:passwd
+shadow_access:shadow
+history_access:history
+ssh_access:ssh

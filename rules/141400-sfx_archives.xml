@@ -1,0 +1,82 @@
+<!--
+  Monitoring SFX archives with Wazuh
+  Source ......: Wazuh engineering blog, https://wazuh.com/blog/monitoring-sfx-archives-with-wazuh/
+  Published ...: 2023-06-08
+  Imported ....: 2026-12-22 (UTC) into the UK Cyber Defence public ruleset
+  Load order ..: loads by its ID-prefixed name. The rules were checked
+                 against every later-loading rule that shares a parent (see
+                 WAZUH_BLOG_COVERAGE.md).
+  Rule IDs ....: 141400 to 141499. Each rule is marked with its original
+                 blog rule ID. Parent references point to the renumbered rules,
+                 to stock Wazuh rules, or to the matching rules already in this
+                 repository. Rules the repository already had are not repeated.
+  Requires ....: the log collection, integration or agent configuration
+                 described in the article above.
+-->
+<group name="sfx_archives">
+  <!-- Wazuh blog rule 100102 -->
+  <rule id="141400" level="10">
+    <if_sid>61603</if_sid>
+    <!-- On review: unbounded repeats in this pattern bounded so that a long line cannot stall analysisd (see WAZUH_BLOG_COVERAGE.md). -->
+    <field name="win.eventdata.CommandLine" type="pcre2">(?i)\\[7ZipRar_][^\\]{0,40}?sfx|\\7z</field>
+    <description>SFX archive command, $(win.eventdata.CommandLine) invoked the application $(win.eventdata.OriginalFileName).</description>
+    <mitre>
+      <id>T1490</id>
+    </mitre>
+  </rule>
+  <!-- Wazuh blog rule 100103 -->
+  <rule id="141401" level="10">
+    <if_sid>61603</if_sid>
+    <!-- On review: unbounded repeats in this pattern bounded so that a long line cannot stall analysisd (see WAZUH_BLOG_COVERAGE.md). -->
+    <field name="win.eventdata.CurrentDirectory" type="pcre2">(?i)\\[7ZipRar_][^\\]{0,40}?sfx|\\7z</field>
+    <description>SFX archive command, $(win.eventdata.CommandLine) executed from $(win.eventdata.CurrentDirectory).</description>
+    <mitre>
+      <id>T1490</id>
+    </mitre>
+  </rule>
+  <!-- Wazuh blog rule 100104 -->
+  <rule id="141402" level="10">
+    <if_sid>61613</if_sid>
+    <!-- On review: unbounded repeats in this pattern bounded so that a long line cannot stall analysisd (see WAZUH_BLOG_COVERAGE.md). -->
+    <field name="win.eventdata.targetFilename" type="pcre2">(?i)\\[7ZipRar_][^\\]{0,40}?sfx|\\7z</field>
+    <description>The file $(win.eventdata.targetFilename) has been created by $(win.eventdata.image). SFX archive activity detected.</description>
+    <mitre>
+      <id>T1486</id>
+    </mitre>
+  </rule>
+  <!-- Wazuh blog rule 100105 -->
+  <rule id="141403" level="10">
+    <if_sid>92213</if_sid>
+    <!-- On review: unbounded repeats in this pattern bounded so that a long line cannot stall analysisd (see WAZUH_BLOG_COVERAGE.md). -->
+    <field name="win.eventdata.targetFilename" type="pcre2">(?i)\\[7ZipRar_][^\\]{0,40}?sfx|\\7z</field>
+    <description>The file $(win.eventdata.targetFilename) has been created by $(win.eventdata.image). SFX archive activity detected.</description>
+    <mitre>
+      <id>T1486</id>
+    </mitre>
+  </rule>
+  <!-- Wazuh blog rule 100106 -->
+  <rule id="141404" level="10">
+    <if_sid>61615</if_sid>
+    <field name="win.eventdata.eventType" type="pcre2" >^SetValue$</field>
+    <!-- On review: unbounded repeats in this pattern bounded so that a long line cannot stall analysisd (see WAZUH_BLOG_COVERAGE.md). -->
+    <field name="win.eventdata.Image" type="pcre2">(?i)\\[7ZipRar][^\\]{0,40}?sfx</field>
+    <description>The image, $(win.eventdata.image) made a change to the registry at $(win.eventdata.targetObject). SFX archive activity.</description>   
+    <mitre>
+      <id>T1543</id>
+    </mitre>
+  </rule>
+  <!-- Wazuh blog rule 100107 -->
+  <rule id="141405" level="10">
+    <if_sid>61609</if_sid>
+    <!-- On review: unbounded repeats in this pattern bounded so that a long line cannot stall analysisd (see WAZUH_BLOG_COVERAGE.md). -->
+    <field name="win.eventdata.ImageLoaded" type="pcre2">(?i)\\[7ZipRar][^\\]{0,40}?sfx[^\\]{0,80}?\\[^\\]{0,200}?exe</field>
+    <description>The image $(win.eventdata.image) loaded a file $(win.eventdata.imageLoaded). SFX archive activity detected.</description>
+  </rule>
+  <!-- Wazuh blog rule 100108 -->
+  <rule id="141406" level="10">
+    <if_sid>61609</if_sid>
+    <!-- On review: unbounded repeats in this pattern bounded so that a long line cannot stall analysisd (see WAZUH_BLOG_COVERAGE.md). -->
+    <field name="win.eventdata.Image" type="pcre2">(?i)\\[7ZipRar][^\\]{0,40}?sfx[^\\]{0,80}?\\[^\\]{0,200}?exe</field>
+    <description>The suspicious image, $(win.eventdata.image), loaded the executable $(win.eventdata.imageLoaded). SFX archive activity detected.</description>
+  </rule>
+</group>

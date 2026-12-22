@@ -1,0 +1,4 @@
+"Microsoft Defender Antivirus Service":defender
+"Microsoft Defender Antivirus Network Inspection Service":defender
+Wazuh:wazuh
+Sysmon64:sysmon

@@ -1,0 +1,106 @@
+<!--
+  Detecting njRAT malware with Wazuh
+  Source ......: Wazuh engineering blog, https://wazuh.com/blog/detecting-njrat-malware/
+  Published ...: 2023-08-17
+  Imported ....: 2026-12-22 (UTC) into the UK Cyber Defence public ruleset
+  Load order ..: loads by its ID-prefixed name. The rules were checked
+                 against every later-loading rule that shares a parent (see
+                 WAZUH_BLOG_COVERAGE.md).
+  Rule IDs ....: 142000 to 142099. Each rule is marked with its original
+                 blog rule ID. Parent references point to the renumbered rules,
+                 to stock Wazuh rules, or to the matching rules already in this
+                 repository. Rules the repository already had are not repeated.
+  Requires ....: the log collection, integration or agent configuration
+                 described in the article above.
+-->
+<group name="njrat,">
+  <!-- Wazuh blog rule 100201 -->
+  <!-- Rogue file creation in Temp folder--> 
+  <rule id="142000" level="15">
+    <if_sid>92213</if_sid>
+    <field name="win.eventdata.image" type="pcre2">(?i)[c-z]:(\\\\Users\\\\.+\\\\)</field>
+    <field name="win.eventdata.targetFilename" type="pcre2">(?i)[c-z]:\\\\Users\\\\.+\\\\AppData\\\\Local\\\\Temp\\\\.+\.exe</field>
+    <description>Suspicious executable file dropped in Temp folder.</description>
+    <mitre>
+      <id>T1105,T1036</id>
+    </mitre>
+  </rule>
+  <!-- Wazuh blog rule 100202 -->
+  <!-- New process started from Temp folder--> 
+  <rule id="142001" level="12">
+    <if_sid>61603</if_sid>
+    <field name="win.eventdata.commandLine" type="pcre2">(?i)\\\\AppData\\\\Local\\\\Temp\\\\.+\.exe</field>
+    <field name="win.eventdata.parentImage" type="pcre2">(?i)[c-z]:(\\\\Users\\\\.+\\\\)</field>
+    <field name="win.eventdata.image" type="pcre2">(?i)\\\\AppData\\\\Local\\\\Temp\\\\.+\.exe</field>
+    <description>New process $(win.eventdata.image) started from the Temp folder.</description>
+    <mitre>
+      <id>T1105</id>
+    </mitre>
+  </rule>
+  <!-- Wazuh blog rule 100203 -->
+  <!-- Network shell detected-->  
+  <rule id="142002" level="15">
+    <if_sid>92042</if_sid>
+    <field name="win.eventdata.commandLine" type="pcre2">netsh firewall add allowedprogram</field>
+    <field name="win.eventdata.parentImage" type="pcre2">(?i)[c-z]:\\\\Users\\\\.+\\\\AppData\\\\Local\\\\Temp\\\\.+\.exe</field>
+    <description>Netsh command invoked. njRAT activity detected. $(win.eventdata.parentImage) added to allowed programs.</description>
+    <mitre>
+      <id>T1562.004</id>
+    </mitre>
+  </rule>
+  <!-- Wazuh blog rule 100204 -->
+  <!-- Persistence detection -->  
+  <rule id="142003" level="15" ignore="600">
+    <if_sid>92300</if_sid>
+    <field name="win.eventdata.image" type="pcre2">(?i)[c-z]:\\\\Users\\\\.+\\\\AppData\\\\Local\\\\Temp\\\\.+\.exe</field>
+    <field name="win.eventdata.eventType" type="pcre2">(?i)SetValue</field>
+    <field name="win.eventdata.targetObject" type="pcre2">(?i)\\\\SOFTWARE\\\\Microsoft\\\\Windows\\\\CurrentVersion\\\\Run\\\\[A-Za-z0-9]+</field>
+    <description>njRAT malware detected. njRAT Run key added to HKU registry hive for persistence.</description>
+    <mitre>
+      <id>T1547.001</id>
+    </mitre>
+  </rule>
+  <!-- Wazuh blog rule 100205 -->
+  <rule id="142004" level="15" ignore="600">
+    <if_sid>92300</if_sid>
+    <field name="win.eventdata.image" type="pcre2">(?i)[c-z]:\\\\Users\\\\.+\\\\AppData\\\\Local\\\\Temp\\\\.+\.exe</field>
+    <field name="win.eventdata.eventType" type="pcre2">(?i)SetValue</field>
+    <field name="win.eventdata.targetObject" type="pcre2">(?i)\\\\WOW6432Node\\\\Microsoft\\\\Windows\\\\CurrentVersion\\\\Run\\\\[A-Za-z0-9]+</field>
+    <description>njRAT malware detected. njRAT Run key added to HKLM registry hive for persistence.</description>
+    <mitre>
+      <id>T1547.001</id>
+    </mitre>
+  </rule>
+  <!-- Wazuh blog rule 100206 -->
+  <rule id="142005" level="12">
+    <if_sid>61613</if_sid>
+    <field name="win.eventdata.image" type="pcre2">(?i)\\\\AppData\\\\Local\\\\Temp\\\\.+\.exe</field>
+    <field name="win.eventdata.targetFilename" type="pcre2">(?i)\\\\Programs\\\\Startup\\\\.+\.exe</field>
+    <description>Suspicious activity detected. $(win.eventdata.image) added an executable to Startup programs.</description>
+    <mitre>
+      <id>T1547.001</id>
+    </mitre>
+  </rule>
+  <!-- Wazuh blog rule 100207 -->
+  <!-- Rogue file creation in root directory--> 
+  <rule id="142006" level="12">
+    <if_sid>61613</if_sid>
+    <field name="win.eventdata.image" type="pcre2">(?i)\\\\AppData\\\\Local\\\\Temp\\\\.+\.exe</field>
+    <field name="win.eventdata.targetFilename" type="pcre2">(?i)C:\\\\[A-Za-z]+\.[A-Za-z]+</field>
+    <description>$(win.eventdata.image) added a suspicious executable to the root directory.</description>
+    <mitre>
+      <id>T1105</id>
+    </mitre>
+  </rule>
+  <!-- Wazuh blog rule 100208 -->
+  <!-- Suspicious network communications --> 
+  <rule id="142007" level="12" ignore="600">
+    <if_sid>61650</if_sid>
+    <field name="win.system.eventID">^22$</field>
+    <field name="win.eventdata.image" type="pcre2">(?i)\\\\AppData\\\\Local\\\\Temp\\\\.+\.exe</field>
+    <description>Suspicious DNS query event. $(win.eventdata.image) queried an external domain ($(win.eventdata.queryName)).</description>
+    <mitre>
+      <id>T1071</id>
+    </mitre>
+  </rule>
+</group>

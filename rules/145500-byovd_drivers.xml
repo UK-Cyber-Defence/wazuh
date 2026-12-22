@@ -1,0 +1,119 @@
+<!--
+  Detecting BYOVD attacks on Windows endpoints with Wazuh
+  Source ......: Wazuh engineering blog, https://wazuh.com/blog/detecting-byovd-attacks-on-windows-endpoints-with-wazuh/
+  Published ...: 2026-12-03
+  Imported ....: 2026-12-22 (UTC) into the UK Cyber Defence public ruleset
+  Load order ..: loads by its ID-prefixed name. The rules were checked
+                 against every later-loading rule that shares a parent (see
+                 WAZUH_BLOG_COVERAGE.md).
+  Rule IDs ....: 145500 to 145599. Each rule is marked with its original
+                 blog rule ID. Parent references point to the renumbered rules,
+                 to stock Wazuh rules, or to the matching rules already in this
+                 repository. Rules the repository already had are not repeated.
+  Requires ....: the log collection, integration or agent configuration
+                 described in the article above.
+-->
+<group name="windows_byovd,">
+  <!-- Wazuh blog rule 100801 -->
+  <!-- Known vulnerable driver detection -->
+  <rule id="145500" level="14">
+    <if_group>sysmon_event6</if_group>
+    <list field="win.eventdata.hashes" lookup="match_key">etc/lists/vulnerable-drivers</list>
+    <description>Known vulnerable driver $(win.eventdata.imageLoaded) loaded. Possible BYOVD attack.</description>
+    <mitre>
+      <id>T1068</id>
+    </mitre>
+    <group>byovd_driver,</group>
+  </rule>
+  <!-- Wazuh blog rule 100802 -->
+ <!-- Suspicious driver location detection -->
+  <rule id="145501" level="10">
+    <if_group>sysmon_event6</if_group>
+    <field name="win.eventdata.imageLoaded" type="pcre2" negate="yes">(?i)^[a-z]:\\\\(?:windows\\\\(?!temp\\\\)|program files(?: \(x86\))?\\\\)</field>
+    <description>Driver $(win.eventdata.imageLoaded) loaded from outside the Windows and Program Files folders. Signer: $(win.eventdata.signature).</description>
+    <mitre>
+      <id>T1068</id>
+    </mitre>
+    <group>byovd_driver,</group>
+  </rule>
+  <!-- Wazuh blog rule 100803 -->
+  <!-- Allowlist trusted Microsoft Defender drivers -->
+  <rule id="145502" level="0">
+    <if_sid>145501</if_sid>
+    <field name="win.eventdata.imageLoaded" type="pcre2">(?i)^c:\\\\programdata\\\\microsoft\\\\windows defender\\\\platform\\\\</field>
+    <field name="win.eventdata.signature">^Microsoft Windows$</field>
+    <field name="win.eventdata.signatureStatus">^Valid$</field>
+    <description>Allowlisted driver $(win.eventdata.imageLoaded) loaded from ProgramData.</description>
+  </rule>
+  <!-- Wazuh blog rule 100804 -->
+  <!-- Suspicious driver signature detection -->
+  <rule id="145503" level="10">
+    <if_group>sysmon_event6</if_group>
+    <field name="win.eventdata.signatureStatus" negate="yes">^Valid$</field>
+    <description>Suspicious driver $(win.eventdata.imageLoaded) loaded with signature status $(win.eventdata.signatureStatus).</description>
+    <mitre>
+      <id>T1068</id>
+    </mitre>
+    <group>byovd_driver,</group>
+  </rule>
+  <!-- Wazuh blog rule 100805 -->
+  <!-- Kernel driver service detection -->
+  <rule id="145504" level="12">
+    <if_sid>61138</if_sid>
+    <field name="win.eventdata.serviceType" type="pcre2">(?i)^(?:kernel mode|file system) driver$</field>
+    <field name="win.eventdata.imagePath" type="pcre2" negate="yes">(?i)^(?:\\\\systemroot\\\\|(?:\\\\\?\?\\\\)?[a-z]:\\\\windows\\\\)?system32\\\\(?:drivers|driverstore)\\\\</field>
+    <description>Kernel driver service $(win.eventdata.serviceName) created with image path $(win.eventdata.imagePath) outside the System32 driver folders.</description>
+    <mitre>
+      <id>T1543.003</id>
+      <id>T1068</id>
+    </mitre>
+    <group>byovd_driver,</group>
+  </rule>
+  <!-- Wazuh blog rule 100806 -->
+  <rule id="145505" level="13">
+    <if_sid>145504</if_sid>
+    <field name="win.eventdata.serviceName" type="pcre2">(?i)(?:upd|firmware|oem|microsoft|windows|defender)</field>
+    <description>Kernel driver service $(win.eventdata.serviceName) imitates an update or vendor component. Image path: $(win.eventdata.imagePath).</description>
+    <mitre>
+      <id>T1543.003</id>
+      <id>T1036.004</id>
+    </mitre>
+    <group>byovd_driver,</group>
+  </rule>
+  <!-- Wazuh blog rule 100807 -->
+  <!-- Security service termination detection -->
+  <rule id="145506" level="8">
+    <if_sid>61102</if_sid>
+    <field name="win.system.eventID" type="pcre2">^(?:7031|7034)$</field>
+    <field name="win.system.providerName">^Service Control Manager$</field>
+    <list field="win.eventdata.param1" lookup="match_key">etc/lists/security-services</list>
+    <description>Security service $(win.eventdata.param1) terminated unexpectedly.</description>
+    <mitre>
+      <id>T1562.001</id>
+    </mitre>
+    <group>security_service_stopped,</group>
+  </rule>
+  <!-- Wazuh blog rule 100808 -->
+  <!-- Known malicious driver detection --> 
+  <rule id="145507" level="15">
+    <if_group>sysmon_event6</if_group>
+    <list field="win.eventdata.hashes" lookup="match_key">etc/lists/malicious-drivers</list>
+    <description>Known malicious driver $(win.eventdata.imageLoaded) loaded. Possible BYOVD attack.</description>
+    <mitre>
+      <id>T1068</id>
+    </mitre>
+    <group>byovd_driver,</group>
+  </rule>
+  <!-- Wazuh blog rule 100809 -->
+  <!-- BYOVD activity correlation -->
+  <rule id="145508" level="14" timeframe="300">
+    <if_group>security_service_stopped</if_group>
+    <if_matched_group>byovd_driver</if_matched_group>
+    <same_location />
+    <description>Security service $(win.eventdata.param1) terminated within 5 minutes of suspicious driver activity. Possible BYOVD tool tampering.</description>
+    <mitre>
+      <id>T1562.001</id>
+      <id>T1068</id>
+    </mitre>
+  </rule>
+</group>

@@ -1,0 +1,51 @@
+<!--
+  Detecting Vidar infostealer with Wazuh
+  Source ......: Wazuh engineering blog, https://wazuh.com/blog/detecting-vidar-infostealer-with-wazuh/
+  Published ...: 2023-03-09
+  Imported ....: 2026-12-22 (UTC) into the UK Cyber Defence public ruleset
+  Load order ..: loads by its ID-prefixed name. The rules were checked
+                 against every later-loading rule that shares a parent (see
+                 WAZUH_BLOG_COVERAGE.md).
+  Rule IDs ....: 140400 to 140499. Each rule is marked with its original
+                 blog rule ID. Parent references point to the renumbered rules,
+                 to stock Wazuh rules, or to the matching rules already in this
+                 repository. Rules the repository already had are not repeated.
+  Requires ....: the log collection, integration or agent configuration
+                 described in the article above.
+-->
+<group name="windows,sysmon,vidar_detection_rule,">
+  <!-- Wazuh blog rule 100084 -->
+<!-- Vidar downloads malicious DLL files on victim endpoint -->
+  <rule id="140400" level="10">
+    <if_sid>61613</if_sid>
+    <field name="win.eventdata.image" type="pcre2">(?i)\\\\.+(exe|dll|bat|msi)</field>
+    <field name="win.eventdata.targetFilename" type="pcre2">(?i)\\\\ProgramData\\\\(freebl3|mozglue|msvcp140|nss3|softokn3|vcruntime140)\.dll</field>
+    <description>Possible Vidar malware detected. $(win.eventdata.targetFilename) was downloaded on $(win.system.computer)</description>
+    <mitre>
+      <id>T1056.001</id>
+    </mitre>
+  </rule>
+  <!-- Wazuh blog rule 100085 -->
+<!-- Vidar loads malicious DLL files -->
+  <rule id="140401" level="12">
+    <if_sid>61609</if_sid>
+    <field name="win.eventdata.image" type="pcre2">(?i)\\\\.+(exe|dll|bat|msi)</field>
+    <field name="win.eventdata.imageLoaded" type="pcre2">(?i)\\\\programdata\\\\(freebl3|mozglue|msvcp140|nss3|softokn3|vcruntime140)\.dll</field>
+    <description>Possible Vidar malware detected. Malicious $(win.eventdata.imageLoaded) file loaded by $(win.eventdata.image)</description>
+    <mitre>
+      <id>T1574.002</id>
+    </mitre>
+  </rule>
+  <!-- Wazuh blog rule 100086 -->
+<!-- Vidar deletes itself or a malicious process it creates -->
+  <rule id="140402" level="7" frequency="5" timeframe="360">
+    <if_sid>61603</if_sid>
+    <if_matched_sid>140401</if_matched_sid>
+    <field name="win.eventdata.image" type="pcre2">(?i)\\\\cmd.exe</field>
+    <match type="pcre2">cmd.exe\\" /c timeout /t \d{1,}.+del /f /q \\".+(exe|dll|bat|msi)</match>
+    <description>Possible Vidar malware detected. Malware deletes $(win.eventdata.parentCommandLine)</description>
+    <mitre>
+      <id>T1070.004</id>
+    </mitre>
+  </rule>
+</group>

@@ -1,0 +1,108 @@
+<!--
+  Kuiper ransomware detection and response with Wazuh
+  Source ......: Wazuh engineering blog, https://wazuh.com/blog/kuiper-ransomware-detection-and-response/
+  Published ...: 2024-04-11
+  Imported ....: 2026-12-22 (UTC) into the UK Cyber Defence public ruleset
+  Load order ..: loads by its ID-prefixed name. The rules were checked
+                 against every later-loading rule that shares a parent (see
+                 WAZUH_BLOG_COVERAGE.md).
+  Rule IDs ....: 143600 to 143699. Each rule is marked with its original
+                 blog rule ID. Parent references point to the renumbered rules,
+                 to stock Wazuh rules, or to the matching rules already in this
+                 repository. Rules the repository already had are not repeated.
+  Requires ....: the log collection, integration or agent configuration
+                 described in the article above.
+-->
+<group name="kuiper,ransomware,">
+  <!-- Wazuh blog rule 100011 -->
+ <!-- Ransom note file creation -->
+  <rule id="143600" level="15" timeframe="100" frequency="2">
+    <if_sid>61613</if_sid>
+    <field name="win.eventdata.image" type="pcre2">\.exe</field>
+    <field name="win.eventdata.targetFilename" type="pcre2">(?i)[C-Z]:.*.\\README_TO_DECRYPT.txt</field>
+    <description>The file $(win.eventdata.targetFilename) has been created in multiple directories. Kuiper ransomware detected.</description>
+    <mitre>
+      <id>T1059</id>
+    </mitre>
+  </rule>
+  <!-- Wazuh blog rule 100012 -->
+  <rule id="143601" level="12">
+    <if_sid>61603</if_sid>
+    <field name="win.eventdata.CommandLine" type="pcre2">(?i)cmd.exe\s\/c\s\\\"vssadmin\sresize\sshadowstorage\s\/for=[C-Z]:\s\/on=C:\s\/maxsize=401MB|vssadmin\sdelete\sshadows\s\/all\s\/quiet</field>
+    <description>Shadow copies have been deleted. Possible ransomware detected.</description>
+    <mitre>
+      <id>T1087</id>
+      <id>T1059.003</id>
+    </mitre>
+  </rule>
+  <!-- Wazuh blog rule 100013 -->
+  <rule id="143602" level="12">
+    <if_sid>61603</if_sid>
+    <field name="win.eventdata.CommandLine" type="pcre2">(?i)powershell.exe\s\s-ep\sbypass\s-c\sSet-MpPreference\s-DisableRealtimeMonitoring 1\s-ErrorAction\sSilentlyContinue|powershell.exe\\"\s-ep\sbypass\s-w\shidden\s-c\s\\"while\(\$true\){\sSet-MpPreference\s-DisableRealtimeMonitoring\s\$true\s}\\"</field>
+    <description>Microsoft Defender Real-time Monitoring disabled.Possible ransomware activity.</description>
+    <mitre>
+      <id>T1087</id>
+      <id>T1059.003</id>
+    </mitre>
+  </rule>
+  <!-- Wazuh blog rule 100014 -->
+  <rule id="143603" level="12">
+    <if_sid>92032</if_sid>
+    <field name="win.eventdata.CommandLine" type="pcre2">(?i)taskkill\s\s\/f\s\/im\sCETASvc.exe</field>
+    <description>Trend Micro process terminated. Possible ransomware activity detected.</description>
+    <mitre>
+      <id>T1087</id>
+      <id>T1059.003</id>
+    </mitre>
+  </rule>
+  <!-- Wazuh blog rule 100015 -->
+  <rule id="143604" level="12">
+    <if_sid>92032</if_sid>
+    <field name="win.eventdata.CommandLine" type="pcre2">(?i)taskkill\s\s\/f\s\/im NortonSecurity.exe</field>
+    <description>Norton Security process terminated. Possible ransomware activity detected.</description>
+    <mitre>
+      <id>T1087</id>
+      <id>T1059.003</id>
+    </mitre>
+  </rule>
+  <!-- Wazuh blog rule 100016 -->
+  <rule id="143605" level="12">
+    <if_sid>92032</if_sid>
+    <field name="win.eventdata.CommandLine" type="pcre2">(?i)taskkill\s\s\/f\s\/im SophosSAU.exe</field>
+    <description>Sophos process terminated. Possible ransomware activity detected.</description>
+    <mitre>
+      <id>T1087</id>
+      <id>T1059.003</id>
+    </mitre>
+  </rule>
+  <!-- Wazuh blog rule 100017 -->
+  <rule id="143606" level="12">
+    <if_sid>92036</if_sid>
+    <field name="win.eventdata.CommandLine" type="pcre2">(?i)net\s\sstop\sTrend\sMicro</field>
+    <description>Trend Micro service disabled. Possible ransomware activity detected.</description>
+    <mitre>
+      <id>T1087</id>
+      <id>T1059.003</id>
+    </mitre>
+  </rule>
+  <!-- Wazuh blog rule 100018 -->
+  <rule id="143607" level="12">
+    <if_sid>92036</if_sid>
+    <field name="win.eventdata.CommandLine" type="pcre2">(?i)net\s\sstop\sNtrtscan</field>
+    <description>Nortion Security service disabled. Possible ransomware activity detected.</description>
+    <mitre>
+      <id>T1087</id>
+      <id>T1059.003</id>
+    </mitre>
+  </rule>
+  <!-- Wazuh blog rule 100019 -->
+  <rule id="143608" level="12">
+    <if_sid>92036</if_sid>
+    <field name="win.eventdata.CommandLine" type="pcre2">(?i)net\s\sstop\sAvast\sAntivirus!</field>
+    <description>Avast Antivirus service detected. Possible ransomware disabled.</description>
+    <mitre>
+      <id>T1087</id>
+      <id>T1059.003</id>
+    </mitre>
+  </rule>
+</group>

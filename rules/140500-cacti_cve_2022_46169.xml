@@ -1,0 +1,35 @@
+<!--
+  Detecting and blocking Cacti remote code execution vulnerability (CVE-2022-46169) with Wazuh
+  Source ......: Wazuh engineering blog, https://wazuh.com/blog/detecting-and-blocking-cacti-remote-code-execution-vulnerability-cve-2022-46169-with-wazuh/
+  Published ...: 2023-03-16
+  Imported ....: 2026-12-22 (UTC) into the UK Cyber Defence public ruleset
+  Load order ..: loads by its ID-prefixed name. The rules were checked
+                 against every later-loading rule that shares a parent (see
+                 WAZUH_BLOG_COVERAGE.md).
+  Rule IDs ....: 140500 to 140599. Each rule is marked with its original
+                 blog rule ID. Parent references point to the renumbered rules,
+                 to stock Wazuh rules, or to the matching rules already in this
+                 repository. Rules the repository already had are not repeated.
+  Requires ....: the log collection, integration or agent configuration
+                 described in the article above.
+-->
+<group name="Cacti,Local,Syslog">
+  <!-- Wazuh blog rule 100301 -->
+  <!-- Rules for detecting Cacti RCE CVE-2022-46169 -->
+  <!-- This rule monitors the Apache httpd logs for GET requests made to the vulnerable remote_agent.php file -->
+  <rule id="140500" level="0">
+    <if_sid>31100</if_sid>
+    <url>^/cacti/remote_agent.php?action=polldata</url>
+    <description>Possible Cacti RCE Activity</description>
+  </rule>
+  <!-- Wazuh blog rule 100302 -->
+  <!-- This rule checks for common commands associated with an RCE. -->
+  <rule id="140501" level="12">
+    <if_sid>140500</if_sid>
+    <url>bin|sh|cmd|bash|exec|nc|ngrok</url>
+    <description>Cacti RCE - CVE-2022-46169 detected from $(srcip).</description>
+    <mitre>
+      <id>1078</id>
+    </mitre>
+  </rule>
+</group>

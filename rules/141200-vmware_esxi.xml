@@ -1,0 +1,143 @@
+<!--
+  Monitoring VMware ESXi with Wazuh
+  Source ......: Wazuh engineering blog, https://wazuh.com/blog/monitoring-vmware-esxi-with-wazuh/
+  Published ...: 2023-05-18
+  Imported ....: 2026-12-22 (UTC) into the UK Cyber Defence public ruleset
+  Load order ..: loads by its ID-prefixed name. The rules were checked
+                 against every later-loading rule that shares a parent (see
+                 WAZUH_BLOG_COVERAGE.md).
+  Rule IDs ....: 141200 to 141299. Each rule is marked with its original
+                 blog rule ID. Parent references point to the renumbered rules,
+                 to stock Wazuh rules, or to the matching rules already in this
+                 repository. Rules the repository already had are not repeated.
+  Requires ....: the log collection, integration or agent configuration
+                 described in the article above.
+-->
+<group name="vmware-esxi-syslog,">
+  <!-- Wazuh blog rule 111010 -->
+  <rule id="141200" level="0">
+    <decoded_as>vmware-esxi</decoded_as>
+    <description>VMware ESXi syslogs grouped.</description>
+  </rule>
+  <!-- Wazuh blog rule 111011 -->
+  <!-- create new virtual machines -->
+  <rule id="141201" level="5">
+    <if_sid>141200</if_sid>
+    <match>Created virtual machine</match>
+    <description>VMware ESXi: A new VM $(vm) was created on $(esxi_host).</description>
+  </rule>
+  <!-- Wazuh blog rule 111012 -->
+  <!-- virtual machines state changes -->
+  <rule id="141202" level="3">
+    <if_sid>141200</if_sid>
+    <match>has powered on</match>
+    <description>VMware ESXi: VM $(vm) on $(esxi_host) has powered on.</description>
+  </rule>
+  <!-- Wazuh blog rule 111013 -->
+  <rule id="141203" level="8">
+    <if_sid>141200</if_sid>
+    <match>is powered off</match>
+    <description>VMware ESXi: VM $(vm) on $(esxi_host) was powered off.</description>
+  </rule>
+  <!-- Wazuh blog rule 111014 -->
+  <rule id="141204" level="8">
+    <if_sid>141200</if_sid>
+    <match>Guest OS shut down</match>
+    <description>VMware ESXi: VM $(vm) on $(esxi_host) was shut down.</description>
+  </rule>
+  <!-- Wazuh blog rule 111015 -->
+  <rule id="141205" level="8">
+    <if_sid>141200</if_sid>
+    <match>Guest OS reboot</match>
+    <description>VMware ESXi: VM $(vm) on $(esxi_host) was rebooted.</description>
+  </rule>
+  <!-- Wazuh blog rule 111016 -->
+  <!-- logins, logouts through web console, SSH and scripts -->
+  <rule id="141206" level="7">
+    <if_sid>141200</if_sid>
+    <match>logged in</match>
+    <description>VMware ESXi: User $(dstuser) with IP $(srcip) was logged in to $(esxi_host).</description>
+  </rule>
+  <!-- Wazuh blog rule 111017 -->
+  <rule id="141207" level="3">
+    <if_sid>141200</if_sid>
+    <match>logged out</match>
+    <description>VMware ESXi: User $(dstuser) with IP $(srcip) was logged out from $(esxi_host).</description>
+  </rule>
+  <!-- Wazuh blog rule 111018 -->
+  <rule id="141208" level="8">
+    <if_sid>141200</if_sid>
+    <match>Cannot login</match>
+    <description>VMware ESXi: User $(dstuser) with IP $(srcip) was trying to log in to $(esxi_host).</description>
+  </rule>
+  <!-- Wazuh blog rule 111019 -->
+  <rule id="141209" level="7">
+    <if_sid>141200</if_sid>
+    <match>: SSH session was opened</match>
+    <description>VMware ESXi: User $(dstuser) with IP $(srcip) established SSH connection to $(esxi_host).</description>
+  </rule>
+  <!-- Wazuh blog rule 111020 -->
+  <rule id="141210" level="8">
+    <if_sid>141200</if_sid>
+    <match>: SSH login has failed</match>
+    <description>VMware ESXi: User $(dstuser) with IP $(srcip) failed to SSH to $(esxi_host).</description>
+  </rule>
+  <!-- Wazuh blog rule 111021 -->
+  <rule id="141211" level="3">
+    <if_sid>141200</if_sid>
+    <match>: SSH session was closed</match>
+    <description>VMware ESXi: User $(dstuser) with IP $(srcip) was disconnected from $(esxi_host).</description>
+  </rule>
+  <!-- Wazuh blog rule 111022 -->
+  <!-- datastore file upload, delete -->
+  <rule id="141212" level="8">
+    <if_sid>141200</if_sid>
+    <match>File upload</match>
+    <description>VMware ESXi: A file in $(path) was uploaded on $(esxi_host).</description>
+  </rule>
+  <!-- Wazuh blog rule 111023 -->
+  <rule id="141213" level="11">
+    <if_sid>141200</if_sid>
+    <match>Deletion of file or directory</match>
+    <description>VMware ESXi: $(path) in $(disk) was deleted on $(esxi_host).</description>
+  </rule>
+  <!-- Wazuh blog rule 111024 -->
+  <!-- virtual machine registration and removal -->
+  <rule id="141214" level="5">
+    <if_sid>141200</if_sid>
+    <regex>Registered (\S+) on</regex>
+    <description>VMware ESXi: A new VM $(vm) was registered on $(esxi_host).</description>
+  </rule>
+  <!-- Wazuh blog rule 111025 -->
+  <rule id="141215" level="8">
+    <if_sid>141200</if_sid>
+    <regex>Removed (\S+) on</regex>
+    <description>VMware ESXi: VM $(vm) was removed from $(esxi_host).</description>
+  </rule>
+  <!-- Wazuh blog rule 111026 -->
+  <!-- user create, modify and delete -->
+  <rule id="141216" level="8">
+    <if_sid>141200</if_sid>
+    <regex>Account (\S+) was created</regex>
+    <description>VMware ESXi: A new user $(dstuser) was created on $(esxi_host).</description>
+  </rule>
+  <!-- Wazuh blog rule 111027 -->
+  <rule id="141217" level="11">
+    <if_sid>141200</if_sid>
+    <regex>Account (\S+) was removed</regex>
+    <description>VMware ESXi: User $(dstuser) was deleted from $(esxi_host).</description>
+  </rule>
+  <!-- Wazuh blog rule 111028 -->
+  <rule id="141218" level="8">
+    <if_sid>141200</if_sid>
+    <match>Password was changed</match>
+    <description>VMware ESXi: Password for User $(dstuser) was changed on $(esxi_host).</description>
+  </rule>
+  <!-- Wazuh blog rule 111029 -->
+  <!-- shell commands -->
+  <rule id="141219" level="8">
+    <if_sid>141200</if_sid>
+    <regex>shell[(\d+)]: [(\S+)]</regex>
+    <description>VMware ESXi: User $(dstuser) run command $(command) on $(esxi_host) shell.</description>
+  </rule>
+</group>

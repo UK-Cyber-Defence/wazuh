@@ -1,0 +1,12 @@
+<!--
+  How to forward Android syslog to Wazuh
+  Source ......: Wazuh engineering blog, https://wazuh.com/blog/how-to-forward-android-syslog-to-wazuh/
+  Published ...: 2019-10-10
+  Imported ....: 2026-12-22 (UTC); used by rules/136900-android_syslog.xml
+-->
+
+<decoder name="android_decoder_02">
+   <prematch>\.*Finsky</prematch>
+   <regex>\.*Successful (install) of (\.+) \.*</regex>
+   <order>action_name,package_name</order>
+</decoder>

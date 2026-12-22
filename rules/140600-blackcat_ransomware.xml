@@ -1,0 +1,49 @@
+<!--
+  Detecting BlackCat ransomware with Wazuh
+  Source ......: Wazuh engineering blog, https://wazuh.com/blog/detecting-blackcat-ransomware-with-wazuh/
+  Published ...: 2023-03-23
+  Imported ....: 2026-12-22 (UTC) into the UK Cyber Defence public ruleset
+  Load order ..: loads by its ID-prefixed name. The rules were checked
+                 against every later-loading rule that shares a parent (see
+                 WAZUH_BLOG_COVERAGE.md).
+  Rule IDs ....: 140600 to 140699. Each rule is marked with its original
+                 blog rule ID. Parent references point to the renumbered rules,
+                 to stock Wazuh rules, or to the matching rules already in this
+                 repository. Rules the repository already had are not repeated.
+  Requires ....: the log collection, integration or agent configuration
+                 described in the article above.
+-->
+<group name="blackcat,">
+  <!-- Wazuh blog rule 100106 -->
+<!-- Detects when BlackCat clears event logs-->
+  <rule id="140600" level="12">
+    <if_sid>61603</if_sid>
+    <!-- On review: the article wrote \C (any single byte in PCRE2) for the drive letter C, and the repeat is now bounded -->
+    <field name="win.eventdata.CommandLine" type="pcre2">(?i)C:.{0,200}?\('wevtutil\.exe el'\) DO wevtutil\.exe cl</field>
+    <description>Event logs cleared. BlackCat ransomware detected.</description>
+    <mitre>
+      <id>T1070.001</id>
+    </mitre>
+  </rule>
+  <!-- Wazuh blog rule 100107 -->
+<!-- Detects when BlackCat creates ransom notes -->
+  <rule id="140601" level="12" timeframe="100" frequency="2">
+    <if_sid>61613</if_sid>
+    <field name="win.eventdata.targetFilename" type="pcre2">(?i)\C:.*.RECOVER-.*-FILES.txt</field>
+    <description>The file $(win.eventdata.targetFilename) has been created in multiple directories. Possible BlackCat ransomware detected.</description>
+    <mitre>
+      <id>T1486</id>
+    </mitre>
+  </rule>
+  <!-- Wazuh blog rule 100108 -->
+<!-- Detects when BlackCat modifies the registry to change MaxMpxCt settings -->
+  <rule id="140602" level="12">
+    <if_sid>61615</if_sid>
+    <field name="win.eventdata.eventType" type="pcre2" >^SetValue$</field>
+    <field name="win.eventdata.targetObject" type="pcre2" >HKLM\\\\\System\\\\CurrentControlSet\\\\Services\\\\LanmanServer\\\\Parameters\\\\MaxMpxCt</field>
+        <description>Changes were made to MaxMpxCt settings on $(win.system.computer). BlackCat ransomware detected.</description>   
+    <mitre>
+      <id>T1543</id>
+    </mitre>
+  </rule>
+</group>

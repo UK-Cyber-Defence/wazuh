@@ -1,0 +1,48 @@
+<!--
+  Using Wazuh to detect Remcos RAT
+  Source ......: Wazuh engineering blog, https://wazuh.com/blog/using-wazuh-to-detect-remcos-rat/
+  Published ...: 2022-10-19
+  Imported ....: 2026-12-22 (UTC) into the UK Cyber Defence public ruleset
+  Load order ..: loads by its ID-prefixed name. The rules were checked
+                 against every later-loading rule that shares a parent (see
+                 WAZUH_BLOG_COVERAGE.md).
+  Rule IDs ....: 139000 to 139099. Each rule is marked with its original
+                 blog rule ID. Parent references point to the renumbered rules,
+                 to stock Wazuh rules, or to the matching rules already in this
+                 repository. Rules the repository already had are not repeated.
+  Requires ....: the log collection, integration or agent configuration
+                 described in the article above.
+-->
+<group name="windows,sysmon,">
+  <!-- Wazuh blog rule 100030 -->
+ <!-- Remcos RAT drops a file -->
+ <rule id="139000" level="12">
+    <if_sid>92204</if_sid>
+    <match type="pcre2">(eqvkptgalnkxk7m.dll|install.vbs)</match>
+    <description>Possible Remcos RAT detected. File dropped on $(win.system.computer).</description>
+    <mitre>
+      <id>T1059</id>
+    </mitre>
+ </rule>
+  <!-- Wazuh blog rule 100032 -->
+ <!-- Remcos RAT creates a registry key -->
+ <rule id="139001" level="10">
+    <if_sid>61614</if_sid>
+    <match type="pcre2">(?i)(Remcos|hpsupport)-[a-zA-Z0-9]*</match>
+    <field name="win.eventdata.eventType" type="pcre2">^CreateKey$</field>
+    <description>Possible Remcos RAT detected. Registry key created on $(win.system.computer).</description>
+    <mitre>
+      <id>T1112</id>
+    </mitre>
+ </rule>
+  <!-- Wazuh blog rule 100034 -->
+ <!-- Remcos RAT capturing keystrokes -->
+ <rule id="139002" level="12" >
+    <if_sid>61613</if_sid>
+    <field name="win.eventdata.targetFilename" type="pcre2">(?i)\\\\AppData\\\\Roaming.+logs.dat</field>
+    <description>Possible Remcos RAT detected. Keystrokes are being captured on $(win.system.computer).</description>
+    <mitre>
+      <id>T1056.001</id>
+     </mitre>
+ </rule>
+</group>

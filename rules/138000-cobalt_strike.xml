@@ -1,0 +1,47 @@
+<!--
+  Detecting Cobalt Strike beacons using Wazuh
+  Source ......: Wazuh engineering blog, https://wazuh.com/blog/detecting-cobalt-strike-beacons-using-wazuh/
+  Published ...: 2022-06-15
+  Imported ....: 2026-12-22 (UTC) into the UK Cyber Defence public ruleset
+  Load order ..: loads by its ID-prefixed name. The rules were checked
+                 against every later-loading rule that shares a parent (see
+                 WAZUH_BLOG_COVERAGE.md).
+  Rule IDs ....: 138000 to 138099. Each rule is marked with its original
+                 blog rule ID. Parent references point to the renumbered rules,
+                 to stock Wazuh rules, or to the matching rules already in this
+                 repository. Rules the repository already had are not repeated.
+  Requires ....: the log collection, integration or agent configuration
+                 described in the article above.
+-->
+<group name="local,cobalt_strike,beaconing,">
+  <!-- Wazuh blog rule 100003 -->
+  <rule id="138000" level="14">
+    <!-- On review: the article hung this from a level-3 rule for every pipe; it now hangs from stock 61645 (Sysmon event 17, level 0), which takes every pipe-created event first. -->
+    <if_sid>61645</if_sid>
+    <field name="win.eventdata.pipeName" type="pcre2">(?i)MSSE-[0-9]{4}-server|msagent_[0-9a-f]{2}|postex</field>
+    <description>A named pipe $(win.eventdata.pipeName) associated with Cobalt Strike beaconing activity was created.</description>
+    <mitre>
+      <id>T1071</id>
+    </mitre>
+  </rule>
+  <!-- Wazuh blog rule 100004 -->
+  <rule id="138001" level="14">
+    <if_sid>138000</if_sid>
+    <field name="win.eventdata.pipeName" type="pcre2">(?i)msagent_[0-9a-f]{2}</field>
+    <description>A named pipe $(win.eventdata.pipeName) associated with Cobalt Strike SMB beaconing activity was created.</description>
+    <mitre>
+      <id>T1071</id>
+      <id>T1572</id>
+    </mitre>
+  </rule>
+  <!-- Wazuh blog rule 100005 -->
+  <rule id="138002" level="14">
+    <if_sid>138000</if_sid>
+    <field name="win.eventdata.pipeName" type="pcre2">(?i)postex_ssh_[0-9a-f]{4}</field>
+    <description>A named pipe $(win.eventdata.pipeName) associated with Cobalt Strike SSH beaconing activity was created.</description>
+    <mitre>
+      <id>T1071</id>
+      <id>T1572</id>
+    </mitre>
+  </rule>
+</group>

@@ -1,0 +1,60 @@
+<!--
+  How Wazuh detects and responds to Mint Stealer
+  Source ......: Wazuh engineering blog, https://wazuh.com/blog/how-wazuh-detects-and-responds-to-mint-stealer/
+  Published ...: 2024-09-26
+  Imported ....: 2026-12-22 (UTC) into the UK Cyber Defence public ruleset
+  Load order ..: loads by its ID-prefixed name. The rules were checked
+                 against every later-loading rule that shares a parent (see
+                 WAZUH_BLOG_COVERAGE.md).
+  Rule IDs ....: 144700 to 144799. Each rule is marked with its original
+                 blog rule ID. Parent references point to the renumbered rules,
+                 to stock Wazuh rules, or to the matching rules already in this
+                 repository. Rules the repository already had are not repeated.
+  Requires ....: the log collection, integration or agent configuration
+                 described in the article above.
+-->
+<group name="windows,sysmon,mint_stealer,">
+  <!-- Wazuh blog rule 100190 -->
+<!-- Mint Stealer creates a malicious executable file -->
+  <rule id="144700" level="8">
+    <if_sid>92213</if_sid>
+    <field name="win.system.eventID">11</field>
+    <field name="win.eventdata.image" type="pcre2">(?i)\\\\.+exe</field>
+    <field name="win.eventdata.targetFilename" type="pcre2">(?i)\\\\Local\\\\Temp\\\\onefile_\d+_\d+\\\\.+exe</field>
+    <description>Possible Mint Stealer malware detected. Malware creates a malicious executable $(win.eventdata.targetFilename).</description>
+  </rule>
+  <!-- Wazuh blog rule 100191 -->
+<!-- Mint Stealer loads DLL or Pyd files -->
+  <rule id="144701" level="8">
+    <if_sid>61609</if_sid>
+    <field name="win.eventdata.image" type="pcre2">(?i)\\\\.+exe</field>
+    <field name="win.eventdata.imageLoaded" type="pcre2">(?i)\\\\Local\\\\Temp\\\\onefile_\d+_\d+\\\\.+(dll|pyd)</field>
+    <description>Possible Mint Stealer malware detected. $(win.eventdata.imageLoaded) file loaded by $(win.eventdata.image).</description>
+    <mitre>
+      <id>T1574.002</id>
+    </mitre>
+  </rule>
+  <!-- Wazuh blog rule 100192 -->
+<!-- Mint Stealer gathers victim host information using wmic command -->
+
+  <rule id="144702" level="10">
+    <if_sid>92032</if_sid>
+    <match type="pcre2">(?i)\\\\cmd.exe /c \\"wmic (os|csproduct|cpu|computersystem) get </match>
+    <description>Possible Mint Stealer malware detected. Malware steals system information using wmic command.</description>
+    <mitre>
+      <id>T1592</id>
+    </mitre>
+  </rule>
+  <!-- Wazuh blog rule 100193 -->
+<!-- Mint Stealer attempts to steal clipboard data using PowerShell -->
+
+  <rule id="144703" level="8" ignore="1200">
+    <if_sid>92021</if_sid>
+    <field name="win.eventdata.parentImage" type="pcre2">(?i)\\\\.+exe</field>
+    <match type="pcre2">(?i)powershell get-clipboard</match>
+    <description>Possible Mint Stealer malware detected. Malware attempts to steal clipboard data using PowerShell.</description>
+    <mitre>
+      <id>T1115</id>
+    </mitre>
+  </rule>
+</group>
