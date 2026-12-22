@@ -166,4 +166,17 @@
     <description>Pulse Decoy: $(srcip) swept several decoys within 5 minutes (internal scanning)</description>
     <mitre><id>T1046</id></mitre>
   </rule>
+
+  <!-- Sensor containment. On Linux the sensor's own account is forbidden,
+       by a host firewall rule, to open any outbound connection: a decoy only
+       ever answers. The firewall logs an attempt to the kernel log with this
+       prefix, which the agent on the sensor forwards. It should never
+       happen; if it does, treat the sensor host itself as suspect. -->
+  <rule id="110560" level="12">
+    <decoded_as>kernel</decoded_as>
+    <match>pulse-decoy egress blocked: </match>
+    <description>Pulse Decoy: the sensor's own account tried to open an outbound connection (blocked by the host firewall); investigate the sensor host</description>
+    <mitre><id>T1071</id></mitre>
+    <group>pulse_decoy_health,</group>
+  </rule>
 </group>
