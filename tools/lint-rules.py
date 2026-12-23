@@ -27,6 +27,13 @@ manager rejects, from facts about the Wazuh 4.x rule engine:
       that names sysmon_event1|sysmon_eid1_detections as its group is already
       a child of all four.
 
+  sysmon-dns-parents
+      A rule that names 61650 (Sysmon event 22, DNS query) by if_sid without
+      61644. rules/109100-win_sysmon_new_events.xml overwrites 61644 to record
+      event 22, and an overwritten rule keeps its place, ahead of 61650. Every
+      DNS query therefore goes to 61644 and a rule beneath 61650 alone never
+      sees one. Name both: <if_sid>61650, 61644</if_sid>.
+
   sysmon-rule-name
       A rule in a *MITRE_TECHNIQUES_FROM_SYSMON_EVENT<n>* file that matches an
       exact Sysmon RuleName which no revision of sysmon-modular has given that
@@ -138,6 +145,10 @@ def main(repos):
                     if (by_sid or by_group) and not all(x in sids for x in PROCESS_L0_PARENTS):
                         findings.append(("sysmon-process-parents", rid, path,
                                          "hangs from the Sysmon process rule without stock rules 92025, 92028, 92042 and 92069"))
+                parents = [x.strip() for t in re.findall(r"<if_sid>([^<]*)</if_sid>", body) for x in t.split(",")]
+                if "61650" in parents and "61644" not in parents:
+                    findings.append(("sysmon-dns-parents", rid, path,
+                                     "names 61650 without 61644, which takes every Sysmon DNS query first"))
                 event = TECHNIQUE_FILE.search(os.path.basename(path))
                 if event and known_names:
                     for name in RULE_NAME.findall(body):

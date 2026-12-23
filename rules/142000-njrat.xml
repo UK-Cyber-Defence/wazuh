@@ -94,8 +94,10 @@
   </rule>
   <!-- Wazuh blog rule 100208 -->
   <!-- Suspicious network communications --> 
-  <rule id="142007" level="12" ignore="600">
-    <if_sid>61650</if_sid>
+  <!-- 2026-12-23: level 6, was 12. The rule had never fired (its parent never saw a DNS query). As published it matches
+       any program run from AppData\Local\Temp that looks up any name, which installers and updaters do all day. -->
+  <rule id="142007" level="6" ignore="600">
+    <if_sid>61650, 61644</if_sid>
     <field name="win.system.eventID">^22$</field>
     <field name="win.eventdata.image" type="pcre2">(?i)\\\\AppData\\\\Local\\\\Temp\\\\.+\.exe</field>
     <description>Suspicious DNS query event. $(win.eventdata.image) queried an external domain ($(win.eventdata.queryName)).</description>

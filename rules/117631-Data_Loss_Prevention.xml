@@ -839,7 +839,7 @@
   <!-- ===== Sysmon Event 22: DNS Query — Exfiltration / Tunneling ===== -->
 
   <rule id="117688" level="10">
-    <if_sid>61650</if_sid>
+    <if_sid>61650, 61644</if_sid>
     <field name="win.eventdata.queryName" type="pcre2">(?i)(pastebin\.com|transfer\.sh|file\.io|anonfiles\.com|gofile\.io|catbox\.moe|pixeldrain\.com|wetransfer\.com|sendspace\.com)</field>
     <description>DLP: Sysmon DNS lookup for file-sharing service $(win.eventdata.queryName) by $(win.eventdata.image) — possible data exfiltration channel.</description>
     <mitre>
@@ -850,7 +850,7 @@
   </rule>
 
   <rule id="117689" level="12">
-    <if_sid>61650</if_sid>
+    <if_sid>61650, 61644</if_sid>
     <!-- 30+ char subdomains are a strong indicator of DNS tunneling; typical labels are under 20 chars -->
     <field name="win.eventdata.queryName" type="pcre2">^[a-zA-Z0-9]{30,}\.</field>
     <description>DLP: Sysmon DNS query with unusually long subdomain by $(win.eventdata.image) — possible DNS tunneling exfiltration.</description>
@@ -863,8 +863,11 @@
   </rule>
 
   <rule id="117690" level="13">
-    <if_sid>61650</if_sid>
-    <field name="win.eventdata.queryName" type="pcre2">(?i)\.(onion\.|i2p\.|bit\.|bazar\.)</field>
+    <if_sid>61650, 61644</if_sid>
+    <!-- 2026-12-23: Sysmon writes the name without a final dot, so the old pattern (a dot after each ending) missed
+         "name.onion" and matched "www.bit.ly". The endings are now matched at the end of the name, and .onion also
+         before a gateway's own domain (name.onion.ws). -->
+    <field name="win.eventdata.queryName" type="pcre2">(?i)(\.(onion|i2p|bit|bazar)\.?$|\.onion\.)</field>
     <description>DLP: Sysmon DNS query for dark web domain $(win.eventdata.queryName) — possible covert data exfiltration.</description>
     <mitre>
       <id>T1048.001</id>
@@ -874,7 +877,7 @@
   </rule>
 
   <rule id="117691" level="10">
-    <if_sid>61650</if_sid>
+    <if_sid>61650, 61644</if_sid>
     <field name="win.eventdata.image" type="pcre2">(?i)(rclone|megasync|megacmd|gdrive|telegram|discord)\.exe$</field>
     <description>DLP: Sysmon DNS query by cloud/messaging app $(win.eventdata.image) — monitor for data exfiltration.</description>
     <mitre>

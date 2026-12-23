@@ -1079,7 +1079,7 @@ Seed lists, installed only when missing (see [Deployment](#deployment)):
 | `tools/declare-lists.sh` | Adds missing CDB list declarations to `ossec.conf`; run on every node |
 | `tools/hive-parents.py` | Builds and checks the Hive rules' parent lists so they never lower severity or hide events from correlations |
 | `tools/test-hive-rules.py` | Regression tests for the Hive rules, for a test manager |
-| `tools/lint-rules.py` | Finds rules that load but can never fire (a frequency rule counting a level-0 rule; a Sysmon process rule that does not name the stock level 0 rules which take some process events first; a technique rule for a Sysmon rule name that sysmon-modular never writes; a Windows rule with no parent) or that the manager rejects (PCRE syntax without `type="pcre2"`) |
+| `tools/lint-rules.py` | Finds rules that load but can never fire (a frequency rule counting a level-0 rule; a Sysmon process rule that does not name the stock level 0 rules which take some process events first; a Sysmon DNS rule that does not name 61644; a technique rule for a Sysmon rule name that sysmon-modular never writes; a Windows rule with no parent) or that the manager rejects (PCRE syntax without `type="pcre2"`) |
 | `tools/sysmon-modular-names.py` | Lists every rule name any revision of sysmon-modular has given each Sysmon event, from a clone of that repository; writes `tests/sysmon-modular-rule-names.txt` |
 | `tests/sysmon-modular-rule-names.txt` | The rule names the technique rules may match, by event ID; read by `tools/lint-rules.py` |
 | `tools/test-zeek-rules.py` | Replays the sample Zeek records through a test manager's logtest and checks the rule each raises |
@@ -1130,6 +1130,8 @@ Each rule file should use its own ID range. Before adding a file, check the inve
 A rule for Sysmon process creation (event 1) must name five parents: `<if_sid>61603, 92025, 92028, 92042, 92069</if_sid>`. The last four are stock level 0 rules for `reg.exe`, PowerShell running a script, `netsh` and any process started by `WmiPrvSE.exe`. Wazuh tries level 0 rules first, so a rule that names only 61603 never sees those events. `tools/lint-rules.py` reports a rule that leaves them out. [`FAULT_FIXES.md`](FAULT_FIXES.md) has the background.
 
 A rule that matches a Sysmon rule name (`win.eventdata.ruleName`) fires only on endpoints whose Sysmon configuration writes that name. The technique files hold only names that a revision of sysmon-modular has written for that event type; `tools/lint-rules.py` reports any other. Where the event's own fields can make the detection (command line, image, registry key), read those instead, so the rule works with any configuration.
+
+A rule for a Sysmon DNS query (event 22) must name two parents: `<if_sid>61650, 61644</if_sid>`. `rules/109100-win_sysmon_new_events.xml` overwrites stock rule 61644 to record event 22, and an overwritten rule keeps its place ahead of 61650, so every DNS query goes to 61644. A rule beneath 61650 alone never sees one on a manager with this ruleset; 61650 is kept in the list so that the rule still works where that file is not loaded. `tools/lint-rules.py` reports a rule that leaves 61644 out.
 
 A rule that reads a `win.*` field must name a parent. A Windows event enters the rule tree at stock rule 60000 and is offered only to that rule's descendants, so a rule with no parent never sees one.
 
