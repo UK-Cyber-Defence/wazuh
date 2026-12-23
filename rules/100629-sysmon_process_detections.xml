@@ -1,0 +1,262 @@
+<!--
+  Sysmon event 1 (process creation): nineteen detections that read the command line.
+
+  Until 2026-12-23 (UTC) these rule IDs sat in 100100-MITRE_TECHNIQUES_FROM_SYSMON_EVENT1.xml and matched a rule
+  name that only the SOCFortress Sysmon configuration writes, so on endpoints running sysmon-modular they never
+  fired. The private response rules name several of them as triggers.
+
+  They keep their IDs and MITRE technique IDs (origin: socfortress/Wazuh-Rules, MIT). The conditions are UK Cyber
+  Defence's own, written from the technique each rule names: they read the process event itself and work with any
+  Sysmon configuration that logs process creation. FAULT_FIXES.md gives the background.
+
+  Level 13, as before, except 101056 and 101224. Those two are level 10, the upstream level, because the behaviour
+  is often legitimate, and so that a rule naming a specific threat (136800, 136809) is tried first.
+
+  Same-level rules are tried in file order, so the order below matters: the named Mimikatz modules come before
+  the general rule 100849, 100763 before 100920, 101053 before 101056, and 101233 before 101224.
+  A quote in a command line reaches a pattern as a backslash and a quote, hence [\\"']* where one may appear.
+-->
+<group name="windows,sysmon,">
+  <!-- a Kerberos ticket passed with kerberos::ptt -->
+  <rule id="100629" level="13">
+    <if_sid>61603, 92025, 92028, 92042, 92069</if_sid>
+    <field name="win.eventdata.commandLine" type="pcre2">(?i)kerberos::ptt</field>
+    <description>Mimikatz Pass-the-Ticket: $(win.eventdata.commandLine)</description>
+    <mitre>
+      <id>T1550</id>
+    </mitre>
+    <options>no_full_log</options>
+    <group>sysmon_event1,</group>
+  </rule>
+
+  <!-- lsadump::dcshadow -->
+  <rule id="100658" level="13">
+    <if_sid>61603, 92025, 92028, 92042, 92069</if_sid>
+    <field name="win.eventdata.commandLine" type="pcre2">(?i)lsadump::dcshadow</field>
+    <description>Mimikatz DCShadow Command: $(win.eventdata.commandLine)</description>
+    <mitre>
+      <id>T1207</id>
+    </mitre>
+    <options>no_full_log</options>
+    <group>sysmon_event1,</group>
+  </rule>
+
+  <!-- sid::patch or sid::add -->
+  <rule id="100678" level="13">
+    <if_sid>61603, 92025, 92028, 92042, 92069</if_sid>
+    <field name="win.eventdata.commandLine" type="pcre2">(?i)sid::(patch|add)</field>
+    <description>Mimikatz SID-History Injection: $(win.eventdata.commandLine)</description>
+    <mitre>
+      <id>T1134</id>
+    </mitre>
+    <options>no_full_log</options>
+    <group>sysmon_event1,</group>
+  </rule>
+
+  <!-- sekurlsa::pth -->
+  <rule id="100700" level="13">
+    <if_sid>61603, 92025, 92028, 92042, 92069</if_sid>
+    <field name="win.eventdata.commandLine" type="pcre2">(?i)sekurlsa::pth</field>
+    <description>PtH via Mimikatz: $(win.eventdata.commandLine)</description>
+    <mitre>
+      <id>T1550</id>
+    </mitre>
+    <options>no_full_log</options>
+    <group>sysmon_event1,</group>
+  </rule>
+
+  <!-- kerberos::golden with /service: -->
+  <rule id="100763" level="13">
+    <if_sid>61603, 92025, 92028, 92042, 92069</if_sid>
+    <field name="win.eventdata.commandLine" type="pcre2">(?i)kerberos::golden.*/service:</field>
+    <description>Mimikatz Silver Ticket Command: $(win.eventdata.commandLine)</description>
+    <mitre>
+      <id>T1558</id>
+    </mitre>
+    <options>no_full_log</options>
+    <group>sysmon_event1,</group>
+  </rule>
+
+  <!-- the crypto:: module -->
+  <rule id="100889" level="13">
+    <if_sid>61603, 92025, 92028, 92042, 92069</if_sid>
+    <field name="win.eventdata.commandLine" type="pcre2">(?i)crypto::(certificates|capi|cng|keys|stores)</field>
+    <description>Certificate Dumping with mimikatz: $(win.eventdata.commandLine)</description>
+    <mitre>
+      <id>T1552</id>
+    </mitre>
+    <options>no_full_log</options>
+    <group>sysmon_event1,</group>
+  </rule>
+
+  <!-- Invoke-Mimikatz -->
+  <rule id="100900" level="13">
+    <if_sid>61603, 92025, 92028, 92042, 92069</if_sid>
+    <field name="win.eventdata.commandLine" type="pcre2">(?i)Invoke-Mimikatz</field>
+    <description>PowerShell Mimikatz DumpCreds: $(win.eventdata.commandLine)</description>
+    <mitre>
+      <id>T1003</id>
+    </mitre>
+    <options>no_full_log</options>
+    <group>sysmon_event1,</group>
+  </rule>
+
+  <!-- sekurlsa::minidump -->
+  <rule id="100904" level="13">
+    <if_sid>61603, 92025, 92028, 92042, 92069</if_sid>
+    <field name="win.eventdata.commandLine" type="pcre2">(?i)sekurlsa::minidump</field>
+    <description>Analyze LSASS Dump with mimikatz.exe: $(win.eventdata.commandLine)</description>
+    <mitre>
+      <id>T1003</id>
+    </mitre>
+    <options>no_full_log</options>
+    <group>sysmon_event1,</group>
+  </rule>
+
+  <!-- kerberos::golden without /service: (100763 is tried first) -->
+  <rule id="100920" level="13">
+    <if_sid>61603, 92025, 92028, 92042, 92069</if_sid>
+    <field name="win.eventdata.commandLine" type="pcre2">(?i)kerberos::golden</field>
+    <description>Golden Ticket Attack with mimikatz.exe: $(win.eventdata.commandLine)</description>
+    <mitre>
+      <id>T1558</id>
+    </mitre>
+    <options>no_full_log</options>
+    <group>sysmon_event1,</group>
+  </rule>
+
+  <!-- lsadump::dcsync -->
+  <rule id="100943" level="13">
+    <if_sid>61603, 92025, 92028, 92042, 92069</if_sid>
+    <field name="win.eventdata.commandLine" type="pcre2">(?i)lsadump::dcsync</field>
+    <description>Mimikatz DCSync Attack: $(win.eventdata.commandLine)</description>
+    <mitre>
+      <id>T1003</id>
+    </mitre>
+    <options>no_full_log</options>
+    <group>sysmon_event1,</group>
+  </rule>
+
+  <!-- the other credential modules; last of the Mimikatz rules so that the named ones are tried first -->
+  <rule id="100849" level="13">
+    <if_sid>61603, 92025, 92028, 92042, 92069</if_sid>
+    <field name="win.eventdata.commandLine" type="pcre2">(?i)(lsadump::(secrets|sam|cache|lsa)|sekurlsa::(logonpasswords|tickets|ekeys|wdigest|msv|credman|kerberos)|privilege::debug|token::elevate)</field>
+    <description>Mimikatz execution: $(win.eventdata.commandLine)</description>
+    <mitre>
+      <id>T1003</id>
+    </mitre>
+    <options>no_full_log</options>
+    <group>sysmon_event1,</group>
+  </rule>
+
+  <!-- schtasks /change on the System Restore task with /disable -->
+  <rule id="101039" level="13">
+    <if_sid>61603, 92025, 92028, 92042, 92069</if_sid>
+    <field name="win.eventdata.originalFileName" type="pcre2">(?i)^schtasks\.exe$</field>
+    <field name="win.eventdata.commandLine" type="pcre2">(?i)/change\b</field>
+    <field name="win.eventdata.commandLine" type="pcre2">(?i)SystemRestore\\\\SR\b</field>
+    <field name="win.eventdata.commandLine" type="pcre2">(?i)/disable\b</field>
+    <description>Disable SR Scheduled Task: $(win.eventdata.commandLine)</description>
+    <mitre>
+      <id>T1490</id>
+    </mitre>
+    <options>no_full_log</options>
+    <group>sysmon_event1,</group>
+  </rule>
+
+  <!-- schtasks /create with the task name ExplorerSync -->
+  <rule id="101050" level="13">
+    <if_sid>61603, 92025, 92028, 92042, 92069</if_sid>
+    <field name="win.eventdata.originalFileName" type="pcre2">(?i)^schtasks\.exe$</field>
+    <field name="win.eventdata.commandLine" type="pcre2">(?i)/create\b</field>
+    <field name="win.eventdata.commandLine" type="pcre2">(?i)/tn\s+[\\"']*ExplorerSync\b</field>
+    <description>Suspicious Scheduled Task Named ExplorerSync: $(win.eventdata.commandLine)</description>
+    <mitre>
+      <id>T1195</id>
+    </mitre>
+    <options>no_full_log</options>
+    <group>sysmon_event1,</group>
+  </rule>
+
+  <!-- net localgroup administrators guest /add -->
+  <rule id="101053" level="13">
+    <if_sid>61603, 92025, 92028, 92042, 92069</if_sid>
+    <field name="win.eventdata.originalFileName" type="pcre2">(?i)^net1?\.exe$</field>
+    <field name="win.eventdata.commandLine" type="pcre2">(?i)\blocalgroup\s+[\\"']*administrators[\\"']*\s+[\\"']*guest[\\"']*(\s|$)</field>
+    <field name="win.eventdata.commandLine" type="pcre2">(?i)/add\b</field>
+    <description>Guest Added to Administrators: $(win.eventdata.commandLine)</description>
+    <mitre>
+      <id>T1078</id>
+    </mitre>
+    <options>no_full_log</options>
+    <group>sysmon_event1,</group>
+  </rule>
+
+  <!-- net localgroup administrators NAME /add (the guest account is 101053, tried first) -->
+  <rule id="101056" level="10">
+    <if_sid>61603, 92025, 92028, 92042, 92069</if_sid>
+    <field name="win.eventdata.originalFileName" type="pcre2">(?i)^net1?\.exe$</field>
+    <field name="win.eventdata.commandLine" type="pcre2">(?i)\blocalgroup\s+[\\"']*administrators[\\"']*\s+[^/\s]</field>
+    <field name="win.eventdata.commandLine" type="pcre2">(?i)/add\b</field>
+    <description>Add User to Administrators Group: $(win.eventdata.commandLine)</description>
+    <mitre>
+      <id>T1078</id>
+    </mitre>
+    <options>no_full_log</options>
+    <group>sysmon_event1,</group>
+  </rule>
+
+  <!-- a program named nc.exe, nc64.exe, ncat.exe or netcat.exe -->
+  <rule id="101204" level="13">
+    <if_sid>61603, 92025, 92028, 92042, 92069</if_sid>
+    <field name="win.eventdata.image" type="pcre2">(?i)\\\\(nc|nc64|ncat|netcat)\.exe$</field>
+    <description>Netcat Execution: $(win.eventdata.commandLine)</description>
+    <mitre>
+      <id>T1095</id>
+    </mitre>
+    <options>no_full_log</options>
+    <group>sysmon_event1,</group>
+  </rule>
+
+  <!-- schtasks /create started by an Office application -->
+  <rule id="101233" level="13">
+    <if_sid>61603, 92025, 92028, 92042, 92069</if_sid>
+    <field name="win.eventdata.parentImage" type="pcre2">(?i)\\\\(winword|excel|powerpnt|outlook|msaccess|mspub|onenote)\.exe$</field>
+    <field name="win.eventdata.originalFileName" type="pcre2">(?i)^schtasks\.exe$</field>
+    <field name="win.eventdata.commandLine" type="pcre2">(?i)/create\b</field>
+    <description>Scheduled Task via Office Macro (VBA): $(win.eventdata.commandLine)</description>
+    <mitre>
+      <id>T1053.005</id>
+    </mitre>
+    <options>no_full_log</options>
+    <group>sysmon_event1,</group>
+  </rule>
+
+  <!-- schtasks /create whose /tr program is in a folder users can write to -->
+  <rule id="101224" level="10">
+    <if_sid>61603, 92025, 92028, 92042, 92069</if_sid>
+    <field name="win.eventdata.originalFileName" type="pcre2">(?i)^schtasks\.exe$</field>
+    <field name="win.eventdata.commandLine" type="pcre2">(?i)/create\b</field>
+    <field name="win.eventdata.commandLine" type="pcre2">(?i)/tr\s+[^/]*(\\\\Users\\\\|\\\\AppData\\\\|\\\\ProgramData\\\\|\\\\Windows\\\\Temp\\\\|%(TEMP|TMP|APPDATA|LOCALAPPDATA|PUBLIC|PROGRAMDATA)%)</field>
+    <description>Suspicious Task Creation with schtasks: $(win.eventdata.commandLine)</description>
+    <mitre>
+      <id>T1036</id>
+    </mitre>
+    <options>no_full_log</options>
+    <group>sysmon_event1,</group>
+  </rule>
+
+  <!-- reg add beneath the App Paths key -->
+  <rule id="101272" level="13">
+    <if_sid>61603, 92025, 92028, 92042, 92069</if_sid>
+    <field name="win.eventdata.originalFileName" type="pcre2">(?i)^reg\.exe$</field>
+    <field name="win.eventdata.commandLine" type="pcre2">(?i)\sadd\s</field>
+    <field name="win.eventdata.commandLine" type="pcre2">(?i)\\\\CurrentVersion\\\\App Paths\\\\</field>
+    <description>Load malware via App Paths registry: $(win.eventdata.commandLine)</description>
+    <mitre>
+      <id>T1112</id>
+    </mitre>
+    <options>no_full_log</options>
+    <group>sysmon_event1,</group>
+  </rule>
+</group>

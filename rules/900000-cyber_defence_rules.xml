@@ -887,7 +887,7 @@
    </rule>
 
   <rule id="900026" level="1">
-      <if_sid>100541</if_sid>
+      <if_sid>101306</if_sid> <!-- 2026-12-23: was 100541, the number this PowerShell rule had before it became 101306 -->
       <field name="win.eventdata.scriptBlockText">^\$global:?$</field>
       <description>Exclude Socfortress</description>
       <options>no_full_log</options>
@@ -1247,7 +1247,7 @@
     </rule>
 
   <rule id="900074" level="1">
-      <if_sid>121101</if_sid>
+      <if_sid>61644</if_sid> <!-- 2026-12-23: was 121101, which event 22 never reached -->
       <field name="win.eventdata.image" type="pcre2">(?i)^C:\\\\Program Files\\\\Windows Defender Advanced Threat Protection</field>
       <description>Exceptions rule created for Exclude Windows Defender DNS Queries.</description>
       <options>no_full_log</options>

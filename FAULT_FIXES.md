@@ -127,3 +127,119 @@ For the 138 detections, 714 process events were generated from the rules' own co
 Sixteen events were also written by hand with realistic command lines. Of twelve that should alert, three raised nothing before the change and six raised only a level 6 stock alert; afterwards all twelve raised the intended detection, or a more specific one of a higher level, at levels 8 to 15. Four ordinary commands (Notepad started over WMI, a registry query, PowerShell running a script, `netsh interface show`) raised nothing before or after.
 
 No existing result changed: of 3,113 events built from existing rules, one differed, and it was the ten-minute `ignore` period of correlation rule 136316, which fired normally when sent again after that period. The client-application, identity, SaaS and web suites (1,537 events) pass, the 89-event regression set gives the same results as on `main`, and the extortion, IIS and HAProxy tests above give the same results as before.
+
+# Sysmon Technique Rules Reworked on 2026-12-23
+
+The technique rules (`rules/*MITRE_TECHNIQUES_FROM_SYSMON_EVENT*.xml`) match the rule name that the endpoint's Sysmon configuration writes into an event, such as `technique_id=T1569.002,technique_name=Service Execution`. A rule for a name that no deployed configuration writes can never fire.
+
+Every rule in the fourteen files was checked on two counts: can a Sysmon configuration in use here write the name it matches, and can the event reach the rule. Rules that failed either count were reworked where that gave a sound detection, and removed where it did not. 788 rules were removed, 19 were rewritten to read the command line instead of the rule name, and 339 remain in the thirteen technique files that are left.
+
+## Which Configuration the Rules Must Work With
+
+Neither repository records which Sysmon configuration the agents run, so it was read from the evidence:
+
+- SOC tickets in Pulse (470 across fourteen clients) quote rule names in sysmon-modular's form, and name technique rules firing for process access, file creation and registry events (109102, 110109, 111103, 112120, 112122, 112143, 112155), plus the broad process names (100594, 100606). Every one matches a sysmon-modular name.
+- No ticket names any of the 670 process rules that match SOCFortress names (100610 to 101283). They are level 13, so one firing would have raised a ticket.
+- Upstream says the same: these rules are written for the SOCFortress Sysmon configuration, which a licensed CoPilot distributes, and SOCFortress's own install script deploys sysmon-modular instead.
+
+The names were then checked against every revision of [sysmon-modular](https://github.com/olafhartong/sysmon-modular) (947 commits, 2018 to October 2026), not only the latest, because an endpoint may run an older copy. The result is in `tests/sysmon-modular-rule-names.txt`.
+
+**Check before deploying.** In Graylog, search `rule_id:[100610 TO 101283]` over the longest period held. No results confirms that none of the removed process rules has fired. Any result means some endpoints run another configuration, and this change should wait.
+
+## Alerting Changes to Expect After Deployment
+
+- **Office applications starting other programs no longer raise level 12.** Rule 138100, imported from a Wazuh article on 2026-12-22, matched any process started by Word, Excel, PowerPoint, Outlook, Access, Publisher, OneNote or Lync: a browser opened from a link in an email, for example. It now needs the child to be `msdt.exe`, which is what the Follina exploit starts. 138101 (level 15, the exploit's command line) is unchanged.
+- **The older Follina rules fire again.** 100506 to 100509 had been cut off by 138100 since 2026-12-22. They read sysmon-modular's names together with an Office parent, and the exceptions 900109 and 900110 hang from them.
+- **New level 10 alerts** for two registry changes that were being recorded at level 3: the `mscfile\shell\open\command` hijack used to bypass UAC (112144), and a change to the LSA `Authentication Packages` value (112147). Both rules had no parent and had never fired.
+- **PowerSploit command lines** (100522, level 10) are now also seen when PowerShell names a script file or is started over WMI.
+- **DNS queries by Microsoft Defender for Endpoint are no longer recorded.** Exception 900074 was written for this and had never worked.
+- **PowerShell script blocks that hold only `$global:?` are no longer recorded.** PowerShell writes one at every prompt. Exception 900026 was written for this and had not worked since the PowerShell rules were renumbered.
+- **A new service whose path is correctly quoted** no longer raises "unquoted service path" (112150). It raises the general service-change alert 112155 at the same level.
+- **No change** for any sysmon-modular name: the level 3 records, the level 10 broad names and the rules beneath them fire as before.
+
+## Removed
+
+| Rules | Count | Reason |
+|---|---:|---|
+| Event 1: 100575 and 100610-101283, except the nineteen rewritten below. Event 7: 106121-106126, 106128-106131. Events 12 to 14: 111147-111149, 112158-112169, 113141-113142 | 678 | The name is one only the SOCFortress Sysmon configuration writes. No revision of sysmon-modular has written it |
+| Event 10: 109106-109112 | 7 | sysmon-modular writes the name for other event types, never for process access |
+| 111150-111152, 112170-112172, 113143 | 7 | Children of the ETW autologger rules removed above. They could not be rewritten to read the registry key instead: sysmon-modular excludes `\Control\WMI\Autologger\`, so the events never arrive |
+| Event 1: 100523-100574, 100576-100592 | 69 | Copies of the level 3 records beneath 100100. 100100 took the event first and its own child named it |
+| Event 1: 100171-100187 | 17 | Level 3 records for names that 100593-100609 match at level 10. The level 10 rule took the event first |
+| 100510 | 1 | Same condition as 100513, which is tried first |
+| 100514 | 1 | Looked for a parent command line of `wmiprvse.exe -secured -Embedding`. Stock rule 92069 takes every process started by `WmiPrvSE.exe`. Giving it that rule as a parent would raise level 13 for every process started over WMI |
+| 100521 | 1 | Same conditions as 138101, which is tried first |
+| 111142 | 1 | Deleted VSS service key. 800023 matches the same event at level 12 without the user condition |
+| 112152 | 1 | Service `ImagePath` set by PowerShell, `reg`, `cmd` or `sc`. 136001 matches every such event at level 12 |
+| 112145 | 1 | Marked "test rule"; a looser copy of 112144 |
+| 111145 | 1 | Any key under `\Explorer\FileExts`, level 10, with no parent. Given a parent it would alert whenever Explorer records a file type. The level 3 record for that name remains |
+| 121101-121103 (the whole event 22 file) | 3 | Event 22 is recorded by the override of 61644 in `109100-win_sysmon_new_events.xml`, which is tried before 61650, so the rules beneath 61650 never saw one |
+
+## Rewritten to Read the Command Line
+
+The response rules in the private repository name 31 of the removed process rules as triggers, so on these endpoints those responses could never start. Nineteen are rewritten in `rules/100629-sysmon_process_detections.xml`. Each keeps its ID and technique, and now reads the process event itself, so it works with any Sysmon configuration that logs process creation. The conditions are our own, written from what each rule names. They stay at level 13, except 101056 and 101224, which are level 10 (the upstream level): both describe things administrators and installers also do, and at 13 they took events from rules that name a specific threat (136800 and 136809).
+
+| Rule | Detects | Condition |
+|---|---|---|
+| 100629, 100658, 100678, 100700, 100763, 100889, 100904, 100920, 100943 | Mimikatz modules: pass-the-ticket, DCShadow, SID-history injection, pass-the-hash, silver ticket, certificate export, LSASS dump analysis, golden ticket, DCSync | The module command on the command line, such as `kerberos::ptt` or `lsadump::dcsync` |
+| 100900 | `Invoke-Mimikatz` | The name on the command line |
+| 100849 | Other Mimikatz credential modules | `lsadump::secrets`, `sekurlsa::logonpasswords`, `privilege::debug` and the like; tried after the rules above |
+| 101039 | System Restore task disabled | `schtasks /change` on `SystemRestore\SR` with `/disable` |
+| 101050 | Scheduled task named ExplorerSync | `schtasks /create /tn ExplorerSync` |
+| 101053 | Guest added to Administrators | `net localgroup administrators guest /add` |
+| 101056 | A user added to Administrators | `net localgroup administrators NAME /add` |
+| 101204 | Netcat started | A program named `nc.exe`, `nc64.exe`, `ncat.exe` or `netcat.exe` |
+| 101224 | Suspicious scheduled task | `schtasks /create` whose `/tr` program is under `\Users\`, `\AppData\`, `\ProgramData\` or `\Windows\Temp\` |
+| 101233 | Scheduled task created by an Office application | `schtasks /create` whose parent is Word, Excel, PowerPoint, Outlook, Access, Publisher or OneNote |
+| 101272 | Program redirected through App Paths | `reg add` beneath `CurrentVersion\App Paths\` |
+
+Twelve were not rewritten:
+
+| Rule | Reason |
+|---|---|
+| 100919 (ticket injection) | The command line is the same as for 100629 |
+| 101044, 101045 (shadow copies deleted) | 136807, 133208 and 136817 already detect this from the command line |
+| 101066 (PowerShell HTTP POST), 101197 (DNS C2 script) | 117703 and 117643 already detect these from the command line, at level 14 and 13 |
+| 101114 (logging disabled with wevtutil) | 133201 already detects it |
+| 101198 (telnet client), 101199 and 101280 (PowerShell and a remote access tool), 101202 (DNS over HTTPS beaconing), 101205 (PowerShell C2 scripts), 101232 (scheduled task from an XML file) | The name does not say what to match, and the obvious reading is routine: administrators test ports with telnet, and installers import task XML. Each would be a level 13 alert that also starts a response |
+
+**These nineteen fire for the first time, and several start a response.** 101056 starts `revoke-new-admin`, 101053 `disable-new-account`, 101050, 101224 and 101233 `disable-scheduled-task`, 101039 `restore-security-settings`, and the Mimikatz rules and 101204 `kill-process`. A response acts only where the customer's policy says enforce. Expect 101056 when an administrator adds a local administrator with `net`, and 101224 when software schedules a task from `ProgramData`.
+
+## Faults Fixed
+
+1. **112144 and 112147 had no parent.** A Windows event is offered only to the descendants of stock rule 60000. Both now hang from 61615.
+2. **100522 named the `sysmon_event1` group**, so it did not see the events the four stock level 0 rules take. It now names 61603 and those four, like the 138 rules changed earlier today.
+3. **900074 hung from 121101**, which never fired. It now hangs from 61644.
+4. **900026 hung from 100541.** That was the number of the PowerShell script-block record before it became 101306; in this repository 100541 was one of the 69 duplicate process rules, and a process event has no script-block field. It now hangs from 101306.
+5. **138100 was too broad** (above).
+6. **112150 matched quoted paths.** Its pattern for the service path was not anchored, so `"C:\Program Files\..."` matched as "without quotes". It is now anchored at the start.
+7. **Twenty agentic AI DNS rules (211000 file) named 121101 as a parent.** The reference is removed; they still hang from 61650 and 61644.
+8. **The Hive process rule 999033 listed 87 of the removed rules as parents.** They are taken out of its list.
+
+## Looked At and Not Changed
+
+- **100100 and 100593-100609 still name only 61603.** With the four stock level 0 rules as parents, 100100 would record every `reg.exe`, `netsh`, PowerShell script and WMI-launched process and wake the rules beneath it: on the test manager a scheduled task running a script then raised level 10 (100503), and a management agent running a script with `-ExecutionPolicy Bypass` raised level 13 (100502). 100604 would raise level 10 for every `reg.exe` run, because sysmon-modular tags them all "Query Registry".
+- **The seventeen broad names at level 10** (100593-100609) are upstream's level 7 rules. Some are routine: sysmon-modular gives "Masquerading" to any program run from a temporary folder. Their levels are not changed here.
+- **The level 10 and 13 rules beneath 100100** (100502 to 100520) are tried only when no rule above level 3 claims the event. Moving them up would put them ahead of more specific rules.
+- **144906** (`rules/144900-windows_ransomware_protection.xml`) asks a process event for a registry field and cannot fire. It is a Wazuh article's rule and outside these files.
+- **The Hive parent lists** have not been rebuilt since the rules added on 2026-12-22 and 2026-12-23. `tools/hive-parents.py` reports the parents not yet listed; rebuilding needs 999031 split in two, because its list would pass Wazuh's length limit.
+
+## Kept From Recurring
+
+`tools/lint-rules.py` has two new checks. `sysmon-rule-name` fails a technique rule whose name is not in `tests/sysmon-modular-rule-names.txt`; on the previous commit it reports 704 rules. `windows-rule-without-parent` fails a rule that reads a `win.*` field and names no parent; on the previous commit it reports five (101276, 111145, 112144, 112145 and 112147). `tools/sysmon-modular-names.py` rebuilds the list from a clone of sysmon-modular.
+
+## Testing
+
+On a Wazuh 4.14.11 manager with the public and private rulesets loaded. The configuration test exits 0 with no warnings, and no rule in either repository refers to a removed rule.
+
+One event was built from its own conditions for each of the 338 remaining rules that match a single event (the other is the correlation 102502). Before the change 329 raised their own rule; afterwards 334 do. The other four are as designed: 100506 is replaced by its exception 900110, 109113 is a level 1 exception, 110118 gives way to 800035 at level 12, and 112150 hands an unquoted `.exe` path to 136000.
+
+Twenty-one events were written by hand: Outlook opening a link in Edge (138100 at level 12 before, the level 3 record after), Word starting `msdt.exe` with the exploit's arguments (138101 at level 15 before and after), the two registry changes (level 3 before, 112144 and 112147 at level 10 after), a PowerSploit command from a script file and over WMI (117648 at level 8 before, 100522 at level 10 after), a Defender for Endpoint DNS query (recorded before, not after), a quoted and an unquoted service path, and controls for the sysmon-modular names, which gave the same result before and after.
+
+Each of the nineteen rewritten rules was sent a realistic command line without any rule name. Before the change the Mimikatz commands raised only the general rule 117645 at level 12 (117699 for one), and the other eight raised a level 3 record or a stock rule. Afterwards all nineteen raise their own rule. Seven further positives pass (through `net1.exe`, over WMI, a quoted group name, `ncat.exe`, a task in `AppData`, a PowerShell script, `reg.exe`), and eight controls raise none of the nineteen: listing a group, adding to another group, a task in `Program Files`, disabling another task, `schtasks /query`, `reg add` elsewhere, a program named `func.exe`, and a file name that contains a module name.
+
+A PowerShell script block holding `$global:?` raised 101306 before and nothing afterwards; an ordinary script block is unchanged.
+
+Regression: of 3,113 events built from existing rules, 683 give a different result. 680 are events that carried a removed or rewritten rule's name and nothing else, and now fall to the level 3 record (661), a stock rule (6) or nothing (13). Two are generic Office child processes that 138100 no longer claims, and one is the ten-minute `ignore` timer of correlation rule 136316. The EDR, identity, client-application, SaaS and web suites (1,537 events) pass, the 89-event regression set matches `main`, and the extortion (221 of 223), IIS (50 of 50, and 26 samples), HAProxy (17) and Cisco ASA (11) tests are unchanged.
+
+In the private repository, `tools/build-ar-triggers.py --check` passes after its own change: the response lists drop the twelve triggers that are gone, and take 133201 in place of 101114 and 136807, 133208 and 136817 in place of 101044 and 101045.

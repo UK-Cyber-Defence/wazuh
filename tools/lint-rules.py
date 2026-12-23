@@ -27,6 +27,18 @@ manager rejects, from facts about the Wazuh 4.x rule engine:
       that names sysmon_event1|sysmon_eid1_detections as its group is already
       a child of all four.
 
+  sysmon-rule-name
+      A rule in a *MITRE_TECHNIQUES_FROM_SYSMON_EVENT<n>* file that matches an
+      exact Sysmon RuleName which no revision of sysmon-modular has given that
+      event (tests/sysmon-modular-rule-names.txt). The name comes from the
+      endpoint's Sysmon configuration; a rule for a name no configuration
+      writes never fires. Refresh the list with tools/sysmon-modular-names.py.
+
+  windows-rule-without-parent
+      A rule that reads a win.* field and names no parent. A Windows event
+      enters the rule tree at stock rule 60000 and is only offered to that
+      rule's descendants, so a rule with no parent never sees one.
+
 Whether a file parses at all is not checked here: Wazuh's own parser is more
 lenient than XML (it accepts a bare & in a description), so the manager's
 configuration test in tests/manager-test.sh is the authority on that.
@@ -56,11 +68,17 @@ KNOWN = {
     ("sysmon-process-parents", "890018"),
 }
 
-# Files left out of sysmon-process-parents: the 744 level 3 technique records. Bringing them
-# to life for every reg, netsh, PowerShell script and WMI-launched process is a decision about
-# alert volume, not a fault to fix in passing (see FAULT_FIXES.md, 2026-12-23).
+# File left out of sysmon-process-parents: the process record 100100 and the broad technique names
+# 100593-100609 name only 61603 on purpose. With the four stock rules as parents they would record
+# every reg, netsh, PowerShell script and WMI-launched process, and raise level 10 for every reg.exe
+# run that sysmon-modular tags "Query Registry" (see the file's header and FAULT_FIXES.md, 2026-12-23).
 PROCESS_PARENTS_EXEMPT = {"100100-MITRE_TECHNIQUES_FROM_SYSMON_EVENT1.xml"}
 PROCESS_L0_PARENTS = ("92025", "92028", "92042", "92069")
+
+TECHNIQUE_FILE = re.compile(r"MITRE_TECHNIQUES_FROM_SYSMON_EVENT(\d+)")
+RULE_NAME = re.compile(r'<field name="win\.eventdata\.rulename"[^>]*>\^(.*?)\$</field>', re.I | re.S)
+NAMES_FILE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "tests", "sysmon-modular-rule-names.txt")
+PARENT = re.compile(r"<(if_sid|if_group|if_matched_sid|if_matched_group|decoded_as|category)>")
 
 COMMENT = re.compile(r"<!--.*?-->", re.S)
 RULE = re.compile(r"<rule\b([^>]*)>(.*?)</rule>", re.S)
@@ -76,7 +94,25 @@ def rule_files(repo):
     return sorted(glob.glob(os.path.join(repo, "rules", "*.xml")))
 
 
+def sysmon_names():
+    names = set()          # (event, name)
+    if os.path.exists(NAMES_FILE):
+        for line in open(NAMES_FILE, encoding="utf-8"):
+            if "\t" in line and not line.startswith("#"):
+                event, name = line.rstrip("\n").split("\t", 1)
+                names.add((event, name))
+    return names
+
+
+def literal(pattern):
+    """The text an exact OS_Regex pattern matches: entities and backslash escapes removed."""
+    for entity, char in (("&amp;", "&"), ("&lt;", "<"), ("&gt;", ">"), ("&quot;", '"')):
+        pattern = pattern.replace(entity, char)
+    return re.sub(r"\\(.)", r"\1", pattern)
+
+
 def main(repos):
+    known_names = sysmon_names()
     findings = []          # (check, rule id, file, message)
     rules = {}             # id -> (level, file)
     counted = []           # (rule id, counted ids, file)
@@ -102,6 +138,16 @@ def main(repos):
                     if (by_sid or by_group) and not all(x in sids for x in PROCESS_L0_PARENTS):
                         findings.append(("sysmon-process-parents", rid, path,
                                          "hangs from the Sysmon process rule without stock rules 92025, 92028, 92042 and 92069"))
+                event = TECHNIQUE_FILE.search(os.path.basename(path))
+                if event and known_names:
+                    for name in RULE_NAME.findall(body):
+                        if (event.group(1), literal(name)) not in known_names:
+                            findings.append(("sysmon-rule-name", rid, path,
+                                             "no sysmon-modular revision gives event %s the rule name: %s"
+                                             % (event.group(1), literal(name)[:80])))
+                if 'name="win.' in body and not PARENT.search(body) and a.get("overwrite") != "yes":
+                    findings.append(("windows-rule-without-parent", rid, path,
+                                     "reads a win.* field but names no parent, so no Windows event reaches it"))
                 for tag, tattrs, value in PATTERN.findall(body):
                     if PCRE_ONLY.search(value) and 'type="pcre2"' not in tattrs.replace("'", '"'):
                         findings.append(("pcre-without-type", rid, path,
