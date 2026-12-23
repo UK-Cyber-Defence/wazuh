@@ -132,7 +132,7 @@ No existing result changed: of 3,113 events built from existing rules, one diffe
 
 The technique rules (`rules/*MITRE_TECHNIQUES_FROM_SYSMON_EVENT*.xml`) match the rule name that the endpoint's Sysmon configuration writes into an event, such as `technique_id=T1569.002,technique_name=Service Execution`. A rule for a name that no deployed configuration writes can never fire.
 
-Every rule in the fourteen files was checked on two counts: can a Sysmon configuration in use here write the name it matches, and can the event reach the rule. Rules that failed either count were reworked where that gave a sound detection, and removed where it did not. 788 rules were removed, 19 were rewritten to read the command line instead of the rule name, and 338 remain in the thirteen technique files that are left.
+Every rule in the fourteen files was checked on two counts: can a Sysmon configuration in use here write the name it matches, and can the event reach the rule. Rules that failed either count were reworked where that gave a sound detection, and removed where it did not. 788 rules were removed, 19 were rewritten to read the command line instead of the rule name, and 339 remain in the thirteen technique files that are left.
 
 ## Which Configuration the Rules Must Work With
 
@@ -232,7 +232,7 @@ Twelve were not rewritten:
 
 On a Wazuh 4.14.11 manager with the public and private rulesets loaded. The configuration test exits 0 with no warnings, and no rule in either repository refers to a removed rule.
 
-One event was built for each of the 338 remaining rules from the rule's own conditions. Before the change 329 raised their own rule; afterwards 334 do. The other four are as designed: 100506 is replaced by its exception 900110, 109113 is a level 1 exception, 110118 gives way to 800035 at level 12, and 112150 hands an unquoted `.exe` path to 136000.
+One event was built from its own conditions for each of the 338 remaining rules that match a single event (the other is the correlation 102502). Before the change 329 raised their own rule; afterwards 334 do. The other four are as designed: 100506 is replaced by its exception 900110, 109113 is a level 1 exception, 110118 gives way to 800035 at level 12, and 112150 hands an unquoted `.exe` path to 136000.
 
 Twenty-one events were written by hand: Outlook opening a link in Edge (138100 at level 12 before, the level 3 record after), Word starting `msdt.exe` with the exploit's arguments (138101 at level 15 before and after), the two registry changes (level 3 before, 112144 and 112147 at level 10 after), a PowerSploit command from a script file and over WMI (117648 at level 8 before, 100522 at level 10 after), a Defender for Endpoint DNS query (recorded before, not after), a quoted and an unquoted service path, and controls for the sysmon-modular names, which gave the same result before and after.
 
