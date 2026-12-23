@@ -50,7 +50,7 @@ The Agentic AI Attacks rules are SOCFortress's Wazuh conversion of the [ThreatDe
 | 210100 AWS | CloudTrail through the Wazuh AWS module. Baseline the two burst rules (210110, 210111) before alerting on them. |
 | 700400 PingCastle | The upstream PingCastle active response (`Pingcastle/findings.ps1`), which writes JSON lines to `active-responses.log`. |
 | 200600 Sysmon health | Nothing for 200600-200621 (System channel and Sysmon Events 4, 16 and 255). 200630-200666 need the upstream `sysmon_watchdog.ps1` wodle, and 200640-200641 the upstream Sysmon configuration reload script. |
-| ETW autologger | A Sysmon configuration that tags the autologger registry keys with the RuleName `technique_id=T1562.006,technique_name=ETW Autologger Tampering` (upstream `Windows_Sysmon/` configuration). |
+| ETW autologger | Removed on 2026-12-23 (see below): it needs the SOCFortress Sysmon configuration, and sysmon-modular does not log the autologger keys at all. |
 
 ### Changes Made on Import
 
@@ -63,6 +63,23 @@ The Agentic AI Attacks rules are SOCFortress's Wazuh conversion of the [ThreatDe
 | 101283 | Renumbered from upstream 101177 | In this ruleset 101177 is "xcopy Web Shell to IIS Path". |
 | 114139-114141 | Renumbered from upstream 200200-200202, parents re-pointed to 114133, 114136 and 114138 | As for 212000 above. |
 | `sysmon_sensor_health_rules.xml` | Upstream file name kept | 200640 and 200641 are children of 600002, so the file must load after `600000-active_response.xml`. A numbered name would load it too early. |
+
+### Removed on 2026-12-23
+
+The technique rules (`*-MITRE_TECHNIQUES_FROM_SYSMON_EVENT*.xml`) match the rule name that the endpoint's Sysmon configuration writes into an event. Upstream writes most of them for the SOCFortress Sysmon configuration, which a licensed CoPilot distributes. The rule names seen from the endpoints this ruleset serves are those of sysmon-modular, which never writes the SOCFortress names, so the rules could not fire. They were removed, and should not be imported again while that is so. A later comparison will report them as missing; that is expected.
+
+| Upstream file | Rule IDs here | Rules | What they were |
+|---|---|---:|---|
+| `100100-MITRE_TECHNIQUES_FROM_SYSMON_EVENT1.xml` | 100575, 100610-101283 (those present), except the nineteen below | 651 | Process rules named for the SOCFortress configuration's filters, level 13 here; 101283 (XCopy Archiving) is among them |
+| `106101-MITRE_TECHNIQUES_FROM_SYSMON_EVENT7.xml` | 106121-106126, 106128-106131 | 10 | Image-load rules, as above |
+| `109101-MITRE_TECHNIQUES_FROM_SYSMON_EVENT10.xml` | 109106-109112 | 7 | Names that are written for other event types, never for process access |
+| `111101-`, `112101-`, `113101-MITRE_TECHNIQUES_FROM_SYSMON_EVENT12/13/14.xml` | 111147-111152, 112158-112172, 113141-113143 | 24 | Registry rules, as above, including ETW autologger tampering and its children. sysmon-modular excludes the autologger keys, so those events never arrive |
+
+Nineteen of the process rules were kept under their IDs with conditions of our own that read the command line, in `rules/100629-sysmon_process_detections.xml`: 100629, 100658, 100678, 100700, 100763, 100849, 100889, 100900, 100904, 100920, 100943, 101039, 101050, 101053, 101056, 101204, 101224, 101233 and 101272. A later comparison will report these as present with different logic; that too is expected.
+
+`tools/lint-rules.py` now fails on a technique rule whose name sysmon-modular has never written (`tests/sysmon-modular-rule-names.txt`). If the estate moves to the SOCFortress Sysmon configuration, restore these rules from Git history (the commit before this change) and extend that list.
+
+Removed at the same time, because another rule always took their events first: 100171-100187 and 100523-100592 (duplicates inside the event 1 file), 100510, 100514, 100521, 111142, 112152, the test rule 112145, 111145, and `121101-MITRE_TECHNIQUES_FROM_SYSMON_EVENT22.xml` (121101-121103; event 22 is recorded by the override of 61644 in `109100-win_sysmon_new_events.xml`). [`FAULT_FIXES.md`](FAULT_FIXES.md) gives the reason for each.
 
 ### Not Imported
 

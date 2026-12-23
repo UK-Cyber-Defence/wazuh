@@ -470,15 +470,9 @@
 </rule>
 <!--T1548.002 added amine-->
 <rule id="112144" level="10">
+  <if_sid>61615</if_sid>
   <field name="win.eventdata.TargetObject" type="pcre2">(?i)mscfile\\\\shell\\\\open\\\\command</field>
   <description>T1548.002: Bypass UAC via mscfile EventViewer hijack</description>
-  <mitre>
-    <id>T1548.002</id>
-  </mitre>
-</rule>
-<rule id="112145" level="10">
-  <field name="win.eventdata.TargetObject">mscfile</field>
-  <description>T1548.002: Bypass UAC via mscfile EventViewer hijack (test rule)</description>
   <mitre>
     <id>T1548.002</id>
   </mitre>
@@ -493,6 +487,7 @@
   <group>credential_access, registry, windows, sysmon</group>
 </rule>
 <rule id="112147" level="10">
+  <if_sid>61615</if_sid>
   <field name="win.eventdata.TargetObject" type="pcre2">(?i)HKLM\\\\System\\\\CurrentControlSet\\\\Control\\\\Lsa\\\\Authentication Packages</field>
   <description>T1556.002 - Password Filter DLL Registration detected: Modification of LSA Authentication Packages registry key.</description>
   <mitre>
@@ -524,7 +519,8 @@
 <rule id="112150" level="10">
   <if_sid>61615</if_sid>
   <field name="win.eventdata.targetObject" type="pcre2">(?i)HKLM\\\\System\\\\CurrentControlSet\\\\Services\\\\[^\\\\]+\\\\ImagePath</field>
-  <field name="win.eventdata.details" type="pcre2">(?i)C:\\\\Program Files\\\\[^"]+</field>
+  <!-- 2026-12-23: anchored at the start. Without the anchor a quoted path matched as well, so the rule reported correctly quoted services as unquoted. -->
+  <field name="win.eventdata.details" type="pcre2">(?i)^C:\\\\Program Files[^"]+$</field>
   <description>T1574.009 - Path Interception by Unquoted Service Path in Registry (ImagePath points to Program Files without quotes)</description>
   <mitre>
     <id>T1574.009</id>
@@ -541,17 +537,6 @@
   </mitre>
   <options>no_full_log</options>
   <group>sysmon_event_13,</group>
-</rule>
-<rule id="112152" level="10">
-  <if_sid>61615</if_sid>
-  <field name="win.eventdata.eventType" type="pcre2">(?i)^SetValue$</field>
-  <field name="win.eventdata.targetObject" type="pcre2">(?i)HKLM\\\\SYSTEM\\\\CurrentControlSet\\\\Services\\\\[^\\\\]+\\\\ImagePath</field>
-  <field name="win.eventdata.image" type="pcre2">(?i)(powershell\.exe|reg\.exe|cmd\.exe|sc\.exe)$</field>
-  <description>T1574.011 - Hijack Execution Flow: Services Registry Permissions Weakness (Service ImagePath modified by $(win.eventdata.image))</description>
-  <mitre>
-    <id>T1574.011</id>
-  </mitre>
-  <group>sysmon_event_13</group>
 </rule>
 <rule id="112153" level="10">
   <if_sid>61615</if_sid> 
@@ -597,190 +582,6 @@
     <id>T1547.012</id>
   </mitre>
 </rule>
-<!-- Sysmon - Event 13: RegistryEvent (Value Set) by $(win.eventdata.image) -->
-<rule id="112158" level="10">
-  <if_sid>61615</if_sid>
-  <field name="win.eventdata.RuleName">^technique_id=T1546,technique_name=Registry Value Set \(Persistence Mechanisms\)$</field>
-  <description>Sysmon - Event 13: RegistryEvent (Value Set) by $(win.eventdata.image)</description>
-  <mitre>
-    <id>T1546</id>
-  </mitre>
-  <options>no_full_log</options>
-  <group>sysmon_event_13,</group>
-</rule>
-
-<rule id="112159" level="10">
-  <if_sid>61615</if_sid>
-  <field name="win.eventdata.RuleName">^technique_id=T1036.004,technique_name=Masqueraded Service Description Written$</field>
-  <description>Sysmon - Event 13: RegistryEvent (Value Set) by $(win.eventdata.image)</description>
-  <mitre>
-    <id>T1036</id>
-  </mitre>
-  <options>no_full_log</options>
-  <group>sysmon_event_13,</group>
-</rule>
-
-<rule id="112160" level="10">
-  <if_sid>61615</if_sid>
-  <field name="win.eventdata.RuleName">^technique_id=T1090.001,technique_name=PortProxy Registry Modification$</field>
-  <description>Sysmon - Event 13: RegistryEvent (Value Set) by $(win.eventdata.image)</description>
-  <mitre>
-    <id>T1090</id>
-  </mitre>
-  <options>no_full_log</options>
-  <group>sysmon_event_13,</group>
-</rule>
-
-<rule id="112161" level="10">
-  <if_sid>61615</if_sid>
-  <field name="win.eventdata.RuleName">^technique_id=T1547.008,technique_name=LSASS Persistence Cleanup$</field>
-  <description>Sysmon - Event 13: RegistryEvent (Value Set) by $(win.eventdata.image)</description>
-  <mitre>
-    <id>T1547</id>
-  </mitre>
-  <options>no_full_log</options>
-  <group>sysmon_event_13,</group>
-</rule>
-
-<rule id="112162" level="10">
-  <if_sid>61615</if_sid>
-  <field name="win.eventdata.RuleName">^technique_id=T1547.002,technique_name=Add Custom Authentication Package DLL$</field>
-  <description>Sysmon - Event 13: RegistryEvent (Value Set) by $(win.eventdata.image)</description>
-  <mitre>
-    <id>T1547</id>
-  </mitre>
-  <options>no_full_log</options>
-  <group>sysmon_event_13,</group>
-</rule>
-
-<rule id="112163" level="10">
-  <if_sid>61615</if_sid>
-  <field name="win.eventdata.RuleName">^technique_id=T1546.001,technique_name=Set AutodialDLL$</field>
-  <description>Sysmon - Event 13: RegistryEvent (Value Set) by $(win.eventdata.image)</description>
-  <mitre>
-    <id>T1546</id>
-  </mitre>
-  <options>no_full_log</options>
-  <group>sysmon_event_13,</group>
-</rule>
-
-<rule id="112164" level="10">
-  <if_sid>61615</if_sid>
-  <field name="win.eventdata.RuleName">^technique_id=T1546.002,technique_name=AutoRun Command Processor$</field>
-  <description>Sysmon - Event 13: RegistryEvent (Value Set) by $(win.eventdata.image)</description>
-  <mitre>
-    <id>T1546</id>
-  </mitre>
-  <options>no_full_log</options>
-  <group>sysmon_event_13,</group>
-</rule>
-
-<rule id="112165" level="10">
-  <if_sid>61615</if_sid>
-  <field name="win.eventdata.RuleName">^technique_id=T1546.005,technique_name=WER Debugger$</field>
-  <description>Sysmon - Event 13: RegistryEvent (Value Set) by $(win.eventdata.image)</description>
-  <mitre>
-    <id>T1546</id>
-  </mitre>
-  <options>no_full_log</options>
-  <group>sysmon_event_13,</group>
-</rule>
-
-<rule id="112166" level="10">
-  <if_sid>61615</if_sid>
-  <field name="win.eventdata.RuleName">^technique_id=T1546.006,technique_name=MSTSC ClxDllPath$</field>
-  <description>Sysmon - Event 13: RegistryEvent (Value Set) by $(win.eventdata.image)</description>
-  <mitre>
-    <id>T1546</id>
-  </mitre>
-  <options>no_full_log</options>
-  <group>sysmon_event_13,</group>
-</rule>
-
-<rule id="112167" level="10">
-  <if_sid>61615</if_sid>
-  <field name="win.eventdata.RuleName">^technique_id=T1546.007,technique_name=Terminal Server AddIns$</field>
-  <description>Sysmon - Event 13: RegistryEvent (Value Set) by $(win.eventdata.image)</description>
-  <mitre>
-    <id>T1546</id>
-  </mitre>
-  <options>no_full_log</options>
-  <group>sysmon_event_13,</group>
-</rule>
-
-<rule id="112168" level="10">
-  <if_sid>61615</if_sid>
-  <field name="win.eventdata.RuleName">^technique_id=T1546.009,technique_name=Word STARTUP-PATH$</field>
-  <description>Sysmon - Event 13: RegistryEvent (Value Set) by $(win.eventdata.image)</description>
-  <mitre>
-    <id>T1546</id>
-  </mitre>
-  <options>no_full_log</options>
-  <group>sysmon_event_13,</group>
-</rule>
 
 </group>
 
-<!--
-  ETW autologger tampering, imported 2026-12-01 (UTC) from socfortress/Wazuh-Rules (MIT), https://github.com/socfortress/Wazuh-Rules, Windows_Sysmon/112101-MITRE_TECHNIQUES_FROM_SYSMON_EVENT13.xml.
-  These rules key on the Sysmon RuleName "technique_id=T1562.006,technique_name=ETW Autologger Tampering",
-  so they fire only where the endpoint Sysmon configuration tags the autologger registry keys with it
-  (upstream Windows_Sysmon sysmon configuration).
--->
-<group name="windows,sysmon,">
-
-  <!-- T1562.006: ETW autologger tampering (HKLM\System\CurrentControlSet\Control\WMI\Autologger, read at boot).
-       The SOCFortress Sysmon config names these registry events "technique_id=T1562.006,technique_name=ETW Autologger Tampering",
-       on the EventLog-*, DefenderApiLogger*, DefenderAuditLogger*, SenseAuditLogger* and SenseEventLog* sessions only:
-       a session's Start value (any data, or deleted), a provider's Enabled = 0 or deleted Enabled value, and a deleted
-       or renamed session key. Deleted or renamed provider {GUID} keys and other provider values are not named: event-manifest
-       install and uninstall change those routinely.
-       Level 12, like the other "sensor blinded" rules (Sysmon sensor health 200600/200610). The level-3 children cover
-       the known benign writers: Defender's MsMpEng.exe (its own sessions and event-manifest registration during
-       platform updates), and in-box wevtutil.exe ONLY for a provider's Enabled value (event-manifest install and
-       uninstall, which Defender platform updates run through wevtutil). A session-level change by wevtutil (Start,
-       a deleted or renamed session) stays at 12: no manifest operation does that, and disabling a log with wevtutil
-       is also caught at process creation (101114/101115, T1562.002). Any other path, including a copy of either
-       binary elsewhere, stays at 12.
-       Rules 111149-111152, 112169-112172 and 113142-113143 key on that exact RuleName. -->
-  <rule id="112169" level="12">
-    <if_sid>61615</if_sid>
-    <field name="win.eventdata.ruleName">^technique_id=T1562.006,technique_name=ETW Autologger Tampering$</field>
-    <description>ETW autologger tampering: $(win.eventdata.targetObject) set to $(win.eventdata.details) by $(win.eventdata.image)</description>
-    <mitre>
-      <id>T1562.006</id>
-    </mitre>
-    <options>no_full_log</options>
-    <group>sysmon_event_13,etw_autologger_tampering,</group>
-  </rule>
-
-  <!-- A session's Start = 1 (re-enabled; svchost writing it is dropped by the Sysmon config) is informational. Any other data stays at 112169. -->
-  <rule id="112170" level="3">
-    <if_sid>112169</if_sid>
-    <field name="win.eventdata.details" type="pcre2">^DWORD \(0x00000001\)$</field>
-    <description>ETW autologger session enabled: $(win.eventdata.targetObject) set to $(win.eventdata.details) by $(win.eventdata.image)</description>
-    <options>no_full_log</options>
-    <group>sysmon_event_13,etw_autologger_tampering,</group>
-  </rule>
-
-  <!-- Written by Defender's MsMpEng.exe (its own sessions, event-manifest registration during platform updates): informational. -->
-  <rule id="112171" level="3">
-    <if_sid>112169</if_sid>
-    <field name="win.eventdata.image" type="pcre2">(?i)^C:\\\\(ProgramData\\\\Microsoft\\\\Windows Defender\\\\Platform\\\\[0-9][0-9.-]*\\\\MsMpEng\.exe|Program Files\\\\Windows Defender\\\\MsMpEng\.exe)$</field>
-    <description>ETW autologger change by Defender servicing: $(win.eventdata.targetObject) set to $(win.eventdata.details) by $(win.eventdata.image)</description>
-    <options>no_full_log</options>
-    <group>sysmon_event_13,etw_autologger_tampering,</group>
-  </rule>
-
-  <!-- A provider's Enabled value written or deleted by in-box wevtutil.exe: event-manifest install/uninstall (Defender platform updates run it): informational.
-       Session-level changes by wevtutil (Start, a deleted or renamed session) are not matched here and stay at 112169. -->
-  <rule id="112172" level="3">
-    <if_sid>112169</if_sid>
-    <field name="win.eventdata.image" type="pcre2">(?i)^C:\\\\Windows\\\\(System32|SysWOW64)\\\\wevtutil\.exe$</field>
-    <field name="win.eventdata.targetObject" type="pcre2">(?i)\\\\\{[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\}\\\\Enabled$</field>
-    <description>ETW autologger provider change by event-manifest registration (wevtutil): $(win.eventdata.targetObject) set to $(win.eventdata.details) by $(win.eventdata.image)</description>
-    <options>no_full_log</options>
-    <group>sysmon_event_13,etw_autologger_tampering,</group>
-  </rule>
-
-</group>

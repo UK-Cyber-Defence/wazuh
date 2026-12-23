@@ -15,10 +15,13 @@
 -->
 <group name="follina, attack,">
   <!-- Wazuh blog rule 110002 -->
+  <!-- On review (2026-12-23): as published this rule matched any process an Office application starts, at level 12:
+       a browser opened from a link in Outlook, for example. It now needs the child to be msdt.exe. -->
   <rule id="138100" level="12">
     <if_sid>61603, 92025, 92028, 92042, 92069</if_sid>
     <field name="win.eventdata.parentImage">winword\.exe$|excel\.exe$|powerpnt\.exe$|outlook\.exe$|msaccess\.exe$|lync\.exe$|mspub\.exe$|onenote\.exe$</field>
-    <description>Possible Follina (CVE-2022-30190) exploitation attempt detected. New process created by a Microsoft Office application.</description>
+    <field name="win.eventdata.originalFileName" type="pcre2">(?i)^msdt\.exe$</field>
+    <description>Possible Follina (CVE-2022-30190) exploitation attempt detected. A Microsoft Office application started the support diagnostic tool (msdt.exe).</description>
     <mitre>
       <id>T1203</id>
     </mitre>

@@ -90,7 +90,7 @@ To retire a list, delete its `<list>` line from `ossec.conf` on every node and c
 ## Prerequisites
 
 - [Wazuh](https://wazuh.com/) 4.x or later
-- [Sysmon](https://learn.microsoft.com/en-us/sysinternals/downloads/sysmon) deployed on monitored endpoints (Windows, Linux, or macOS) for Sysmon-based rules
+- [Sysmon](https://learn.microsoft.com/en-us/sysinternals/downloads/sysmon) deployed on monitored endpoints (Windows, Linux, or macOS) for Sysmon-based rules. The technique rules (`rules/*MITRE_TECHNIQUES_FROM_SYSMON_EVENT*.xml`) read the rule name that the Sysmon configuration gives an event, and expect the names [sysmon-modular](https://github.com/olafhartong/sysmon-modular) uses. The other Sysmon rules read the event itself and work with any configuration that logs it
 - Office 365 and/or AWS integrations configured in Wazuh for the corresponding cloud rules
 - Google Workspace audit log ingestion via the Wazuh gcloud module or custom integration for Google Workspace rules
 - Microsoft Purview audit log ingestion via the Wazuh Office 365 module or syslog forwarding for Purview rules
@@ -451,7 +451,7 @@ Each rule needs the log source or agent configuration its article describes. Rul
 
 ### SOCFortress Rules
 
-Much of this ruleset began as the [SOCFortress ruleset](https://github.com/socfortress/Wazuh-Rules). It was compared rule by rule with the current SOCFortress repository on 2026-12-01, and the 792 rules that were missing have been imported. They comprise the Agentic AI Attacks detections (IDs 210000 to 213999, from [ThreatDefence agentic-attack-detections](https://github.com/ThreatDefence/agentic-attack-detections)), PingCastle findings (700400), Sysmon sensor health (200600, in `rules/sysmon_sensor_health_rules.xml`), ETW autologger tampering in the Sysmon Event 12 to 14 files, 59 PowerShell script-block detections (101400 to 101458), one Sysmon Event 1 rule (101283) and three Linux Sysmon noise rules (114139 to 114141). [`SOCFORTRESS_SYNC.md`](SOCFORTRESS_SYNC.md) records the comparison, what each rule needs on the endpoint or log source, the changes made on import, and four faults in existing rules that the testing found and fixed. The most significant is that the Linux Sysmon chain (114131) had never fired; Linux hosts running Sysmon for Linux will start to alert once this version is deployed.
+Much of this ruleset began as the [SOCFortress ruleset](https://github.com/socfortress/Wazuh-Rules). It was compared rule by rule with the current SOCFortress repository on 2026-12-01, and the 792 rules that were missing have been imported. They comprise the Agentic AI Attacks detections (IDs 210000 to 213999, from [ThreatDefence agentic-attack-detections](https://github.com/ThreatDefence/agentic-attack-detections)), PingCastle findings (700400), Sysmon sensor health (200600, in `rules/sysmon_sensor_health_rules.xml`), ETW autologger tampering in the Sysmon Event 12 to 14 files, 59 PowerShell script-block detections (101400 to 101458), one Sysmon Event 1 rule (101283) and three Linux Sysmon noise rules (114139 to 114141). [`SOCFORTRESS_SYNC.md`](SOCFORTRESS_SYNC.md) records the comparison, what each rule needs on the endpoint or log source, the changes made on import, and four faults in existing rules that the testing found and fixed. The most significant is that the Linux Sysmon chain (114131) had never fired; Linux hosts running Sysmon for Linux will start to alert once this version is deployed. On 2026-12-23 the SOCFortress technique rules whose Sysmon rule names only the SOCFortress Sysmon configuration writes were removed, or (nineteen of them, in `rules/100629-sysmon_process_detections.xml`) rewritten to read the command line, because the rule names seen from the endpoints here are those of sysmon-modular; [`SOCFORTRESS_SYNC.md`](SOCFORTRESS_SYNC.md) lists them so that a later comparison does not bring them back.
 
 ### Community Rules
 
@@ -637,7 +637,8 @@ Rule counts exclude `overwrite="yes"` rules, which redefine built-in Wazuh rules
 | `rules/100070-win_logonsessions_rules.xml` | 100070 | 100070 | 1 | 0 |
 | `rules/100080-alienvault.xml` | 100080 | 100080 | 1 | 0 |
 | `rules/100099-Modsecurity.xml` | 100099 | 100099 | 1 | 0 |
-| `rules/100100-MITRE_TECHNIQUES_FROM_SYSMON_EVENT1.xml` | 100100 | 101283 | 861 | 0 |
+| `rules/100100-MITRE_TECHNIQUES_FROM_SYSMON_EVENT1.xml` | 100100 | 100609 | 102 | 0 |
+| `rules/100629-sysmon_process_detections.xml` | 100629 | 101272 | 19 | 0 |
 | `rules/101300-win_powershell_rules.xml` | 101300 | 101458 | 70 | 0 |
 | `rules/101320-domain_stats_rules.xml` | 101320 | 101325 | 6 | 0 |
 | `rules/101335-opencti.xml` | 101335 | 101337 | 3 | 0 |
@@ -652,7 +653,7 @@ Rule counts exclude `overwrite="yes"` rules, which redefine built-in Wazuh rules
 | `rules/102600-CiscoMeraki.xml` | 102600 | 102612 | 13 | 0 |
 | `rules/103000-azure_waf.xml` | 103000 | 103999 | 30 | 0 |
 | `rules/104000-azure_expanded_rules.xml` | 104001 | 104003 | 3 | 0 |
-| `rules/106101-MITRE_TECHNIQUES_FROM_SYSMON_EVENT7.xml` | 106101 | 106131 | 29 | 0 |
+| `rules/106101-MITRE_TECHNIQUES_FROM_SYSMON_EVENT7.xml` | 106101 | 106120 | 19 | 0 |
 | `rules/107250-Forcepoint.xml` | 107250 | 107254 | 5 | 0 |
 | `rules/108000-office365.xml` | 108000 | 108152 | 153 | 0 |
 | `rules/108500-Google_Workspace.xml` | 108500 | 108580 | 10 | 0 |
@@ -660,19 +661,18 @@ Rule counts exclude `overwrite="yes"` rules, which redefine built-in Wazuh rules
 | `rules/108700-Proofpoint.xml` | 108700 | 108792 | 22 | 0 |
 | `rules/109000-microsoft_defender.xml` | 109000 | 109020 | 15 | 0 |
 | `rules/109100-win_sysmon_new_events.xml` | 109203 | 109211 | 9 | 3 |
-| `rules/109101-MITRE_TECHNIQUES_FROM_SYSMON_EVENT10.xml` | 109101 | 109113 | 13 | 0 |
+| `rules/109101-MITRE_TECHNIQUES_FROM_SYSMON_EVENT10.xml` | 109101 | 109113 | 6 | 0 |
 | `rules/110010-impacket.xml` | 110010 | 110011 | 2 | 0 |
 | `rules/110101-MITRE_TECHNIQUES_FROM_SYSMON_EVENT11.xml` | 110101 | 110123 | 17 | 0 |
 | `rules/110500-pulse_decoy.xml` | 110500 | 110560 | 23 | 0 |
-| `rules/111101-MITRE_TECHNIQUES_FROM_SYSMON_EVENT12.xml` | 111101 | 111152 | 52 | 0 |
-| `rules/112101-MITRE_TECHNIQUES_FROM_SYSMON_EVENT13.xml` | 112101 | 112172 | 72 | 0 |
-| `rules/113101-MITRE_TECHNIQUES_FROM_SYSMON_EVENT14.xml` | 113101 | 113143 | 43 | 0 |
+| `rules/111101-MITRE_TECHNIQUES_FROM_SYSMON_EVENT12.xml` | 111101 | 111146 | 44 | 0 |
+| `rules/112101-MITRE_TECHNIQUES_FROM_SYSMON_EVENT13.xml` | 112101 | 112157 | 55 | 0 |
+| `rules/113101-MITRE_TECHNIQUES_FROM_SYSMON_EVENT14.xml` | 113101 | 113140 | 40 | 0 |
 | `rules/114101-MITRE_TECHNIQUES_FROM_SYSMON_EVENT15.xml` | 114101 | 114102 | 2 | 0 |
 | `rules/114131-sysmon_for_linux_rules.xml` | 114131 | 114200 | 12 | 0 |
 | `rules/116101-MITRE_TECHNIQUES_FROM_SYSMON_EVENT17.xml` | 116101 | 116106 | 6 | 0 |
 | `rules/117101-MITRE_TECHNIQUES_FROM_SYSMON_EVENT18.xml` | 117101 | 117106 | 6 | 0 |
 | `rules/117631-Data_Loss_Prevention.xml` | 107150 | 117821 | 200 | 0 |
-| `rules/121101-MITRE_TECHNIQUES_FROM_SYSMON_EVENT22.xml` | 121101 | 121103 | 3 | 0 |
 | `rules/121201-MITRE_TECHNIQUES_FROM_SYSMON_EVENT6.xml` | 121201 | 121201 | 1 | 0 |
 | `rules/130000-blx_stealer.xml` | 130000 | 130003 | 4 | 0 |
 | `rules/130100-deerstealer.xml` | 130100 | 130106 | 7 | 0 |
@@ -940,7 +940,7 @@ Rule counts exclude `overwrite="yes"` rules, which redefine built-in Wazuh rules
 | `rules/local_rules.xml` | 100200 | 100417 | 32 | 0 |
 | `rules/sysmon_sensor_health_rules.xml` | 200600 | 200666 | 25 | 0 |
 
-**Totals:** 314 rule files, 5839 rules, 5 overrides of built-in rules.
+**Totals:** 314 rule files, 5051 rules, 5 overrides of built-in rules.
 
 ### Decoder Files
 
@@ -1079,7 +1079,9 @@ Seed lists, installed only when missing (see [Deployment](#deployment)):
 | `tools/declare-lists.sh` | Adds missing CDB list declarations to `ossec.conf`; run on every node |
 | `tools/hive-parents.py` | Builds and checks the Hive rules' parent lists so they never lower severity or hide events from correlations |
 | `tools/test-hive-rules.py` | Regression tests for the Hive rules, for a test manager |
-| `tools/lint-rules.py` | Finds rules that load but can never fire (a frequency rule counting a level-0 rule; a Sysmon process rule that does not name the stock level 0 rules which take some process events first) or that the manager rejects (PCRE syntax without `type="pcre2"`) |
+| `tools/lint-rules.py` | Finds rules that load but can never fire (a frequency rule counting a level-0 rule; a Sysmon process rule that does not name the stock level 0 rules which take some process events first; a technique rule for a Sysmon rule name that sysmon-modular never writes; a Windows rule with no parent) or that the manager rejects (PCRE syntax without `type="pcre2"`) |
+| `tools/sysmon-modular-names.py` | Lists every rule name any revision of sysmon-modular has given each Sysmon event, from a clone of that repository; writes `tests/sysmon-modular-rule-names.txt` |
+| `tests/sysmon-modular-rule-names.txt` | The rule names the technique rules may match, by event ID; read by `tools/lint-rules.py` |
 | `tools/test-zeek-rules.py` | Replays the sample Zeek records through a test manager's logtest and checks the rule each raises |
 | `tests/manager-test.sh` | Loads the ruleset on a throwaway Wazuh manager in Docker and runs the configuration test, the duplicate check against Wazuh's own rules and the sample records |
 | `tests/zeek-samples.jsonl` | Sample records from the Zeek sensors' end-to-end test, each with the rule it must raise |
@@ -1127,6 +1129,10 @@ Each rule file should use its own ID range. Before adding a file, check the inve
 
 A rule for Sysmon process creation (event 1) must name five parents: `<if_sid>61603, 92025, 92028, 92042, 92069</if_sid>`. The last four are stock level 0 rules for `reg.exe`, PowerShell running a script, `netsh` and any process started by `WmiPrvSE.exe`. Wazuh tries level 0 rules first, so a rule that names only 61603 never sees those events. `tools/lint-rules.py` reports a rule that leaves them out. [`FAULT_FIXES.md`](FAULT_FIXES.md) has the background.
 
+A rule that matches a Sysmon rule name (`win.eventdata.ruleName`) fires only on endpoints whose Sysmon configuration writes that name. The technique files hold only names that a revision of sysmon-modular has written for that event type; `tools/lint-rules.py` reports any other. Where the event's own fields can make the detection (command line, image, registry key), read those instead, so the rule works with any configuration.
+
+A rule that reads a `win.*` field must name a parent. A Windows event enters the rule tree at stock rule 60000 and is offered only to that rule's descendants, so a rule with no parent never sees one.
+
 Before committing, run the duplicate check against both repositories. It must report no duplicates:
 
 ```bash
@@ -1151,7 +1157,7 @@ tests/manager-test.sh                    # the ruleset on a real Wazuh 4.14.11 m
 
 `tests/manager-test.sh` starts a throwaway manager, installs the ruleset with `tools/declare-lists.sh` and `deploy.sh` exactly as on the production master, and fails if the manager's configuration test reports a warning or drops a rule or list, if a rule ID is also used by Wazuh's own ruleset (the manager keeps the stock rule and drops ours without an error), if the manager does not restart, or if a record in `tests/zeek-samples.jsonl`, `tests/pulse-decoy-samples.jsonl` or `tests/cisco-asa-samples.jsonl` no longer raises its rule. The samples are real records from the Zeek sensors' end-to-end test, one for each sensor rule that test exercises, sent through the manager's own logtest so that decoding, the dispatch on the log's location, the lists and the rule order are all exercised. A new rule that shadows an existing one, a changed parent or a broken pattern shows up as a sample raising a different rule.
 
-`tools/lint-rules.py` lists six older frequency rules as known findings (100039, 117777, 117778, 117783, 701010 and 701011): each counts a level-0 rule, which the engine never counts, so none can fire. They are recorded so that the check guards new rules now; remove an entry from `KNOWN` in the script when its rule is fixed. It also lists three low-level process rules (145700, 890016 and 890018) that are left on the `sysmon_event1` group on purpose, and it leaves out the 744 level 3 technique records in `100100-MITRE_TECHNIQUES_FROM_SYSMON_EVENT1.xml`.
+`tools/lint-rules.py` lists six older frequency rules as known findings (100039, 117777, 117778, 117783, 701010 and 701011): each counts a level-0 rule, which the engine never counts, so none can fire. They are recorded so that the check guards new rules now; remove an entry from `KNOWN` in the script when its rule is fixed. It also lists three low-level process rules (145700, 890016 and 890018) that are left on the `sysmon_event1` group on purpose, and it leaves out `100100-MITRE_TECHNIQUES_FROM_SYSMON_EVENT1.xml`, whose process record and broad technique names name only 61603 on purpose (the file's header explains why).
 
 ## Licence
 

@@ -1,0 +1,922 @@
+# Rule names sysmon-modular gives Sysmon events, by event ID: every name any revision has used.
+# Source: https://github.com/olafhartong/sysmon-modular (MIT licence, Olaf Hartong and contributors), up to commit a45dedb 2026-10-14.
+# Written by tools/sysmon-modular-names.py; read by tools/lint-rules.py. Do not edit by hand.
+1	AD Dump with ntdsutil
+1	AI agent: Aider
+1	AI agent: Augment Auggie
+1	AI agent: Continue CLI
+1	AI agent: CrewAI
+1	AI agent: Factory Droid
+1	AI agent: Gemini CLI
+1	AI agent: Gemini CLI via Node.js
+1	AI agent: Hermes Agent
+1	AI agent: Kilo Code
+1	AI agent: Kiro CLI
+1	AI agent: Kiro IDE
+1	AI agent: Open Interpreter
+1	AI agent: OpenClaw
+1	AI agent: OpenClaw legacy Clawdbot
+1	AI agent: OpenClaw legacy Moltbot
+1	AI agent: OpenCode
+1	AI agent: OpenCode Desktop
+1	AI agent: OpenHands
+1	AI agent: Pi coding agent
+1	AI agent: Qwen Code
+1	AI agent: Qwen Code via Node.js
+1	AI agent: Trae
+1	AI agent: Windsurf
+1	AI agent: containerized OpenClaw or OpenHands
+1	AI agent: goose
+1	AI tooling: Anthropic Claude or Claude Code
+1	AI tooling: Cursor
+1	AI tooling: GitHub Copilot desktop
+1	AI tooling: Google Antigravity
+1	AI tooling: Google Antigravity IDE
+1	AI tooling: Microsoft or GitHub Copilot
+1	AI tooling: Ollama
+1	AI tooling: OpenAI ChatGPT
+1	AI tooling: OpenAI Codex
+1	AI tooling: Poe
+1	Access Token Manipulation
+1	Account Discovery
+1	Alternate Data Streams with Print
+1	Alternate Data Streams with Regedit.exe
+1	Bypass User Access Control
+1	CMSTP
+1	Control Panel Items
+1	Domain Name
+1	Domain Trust Discovery
+1	Event Log Access
+1	Eventviewer Bypass UAC
+1	Extensible Storage Engine Utilities
+1	File Permissions Modification
+1	File and Directory Discovery
+1	Fltmc
+1	Indicator Removal
+1	Indirect Command Execution
+1	Ingress Tool Transfer
+1	Inhibit System Recovery
+1	InstallUtil
+1	Mavinject
+1	NTFS File Attributes
+1	PowerShell
+1	Process Discovery
+1	Query Registry
+1	Remote Copy via excel
+1	Remote Copy via powerpnt
+1	Remote Copy via windword
+1	Remote Copy via wsl
+1	Remote System Discovery
+1	Scheduled Task/Job
+1	Security Software Discovery
+1	System Binary Proxy Execution
+1	System Network Configuration Discovery
+1	System Network Connections Discovery
+1	System Owner/User Discovery
+1	System Script Proxy Execution
+1	Trusted Developer Utilities Proxy Execution
+1	Windows Command Shell
+1	Windows Defender tampering
+1	Windows Management Instrumentation
+1	technique=T1053,technique_name=At.exe Peridoic Secheduled Task
+1	technique=T1053.002,technique_name=At
+1	technique=T1105,technique_name=Ingress Tool Transfer
+1	technique=T1218,technique_name=Signed Binary Proxy Execution with FTP
+1	technique_id=1086,technique_name=Powershell
+1	technique_id=1218,technique_name=Signed Binary Proxy Execution
+1	technique_id=1218,technique_name=System Binary Proxy Execution
+1	technique_id=1482,technique_name=Domain Trust Discovery
+1	technique_id=T,technique_name=
+1	technique_id=T1003,technique_name=Credential Dumping
+1	technique_id=T1003,technique_name=Credential Dumping (Likely)
+1	technique_id=T1003,technique_name=OS Credential Dumping
+1	technique_id=T1003.001,technique_name=LSASS Memory
+1	technique_id=T1003.002,technique_name=Security Account Manager
+1	technique_id=T1003.004,technique_name=LSA Secrets
+1	technique_id=T1005,technique_name=Data from Local System
+1	technique_id=T1007,technique_name=System Service Discovery
+1	technique_id=T1012,technique_name=Query Registry
+1	technique_id=T1015,technique_name=Accessibility Features
+1	technique_id=T1016,technique_name=System Network Configuration Discovery
+1	technique_id=T1018,technique_name=Remote System Discovery
+1	technique_id=T1021.003,technique_name=Distributed Component Object Model
+1	technique_id=T1021.006,technique_name=Windows Remote Management
+1	technique_id=T1027,technique_name=Obfuscated Files or Information
+1	technique_id=T1027.004,technique_name=Compile After Delivery
+1	technique_id=T1028,technique_name=Windows Remote Management
+1	technique_id=T1031,technique_name=Modify Existing Service
+1	technique_id=T1033,technique_name=System Owner/User Discovery
+1	technique_id=T1035,technique_name=Service Execution
+1	technique_id=T1036,technique_name=Masquerading
+1	technique_id=T1036,technique_name=Process Evasion
+1	technique_id=T1040,technique_name=Network Sniffing
+1	technique_id=T1047,technique_name=Windows Management Instrumentation
+1	technique_id=T1049,technique_name=System Network Connections Discovery
+1	technique_id=T1053,technique_name=Scheduled Task
+1	technique_id=T1053,technique_name=Scheduled Task/Job
+1	technique_id=T1053,technique_name=Scheduled Tasks
+1	technique_id=T1053.002,technique_name=At
+1	technique_id=T1053.005,technique_name=Scheduled Task
+1	technique_id=T1053.005,technique_name=Scheduled Task/Job
+1	technique_id=T1054,technique_name=Indicator Blocking
+1	technique_id=T1057,technique_name=Process Discovery
+1	technique_id=T1059,technique_name=Command-Line Interface
+1	technique_id=T1059.001,technique_name=PowerShell
+1	technique_id=T1059.003,technique_name=Windows Command Shell
+1	technique_id=T1063,technique_name=Security Software Discovery
+1	technique_id=T1069,technique_name=Permission Groups Discovery
+1	technique_id=T1070,technique_name=Indicator Removal
+1	technique_id=T1070,technique_name=Indicator Removal on Host
+1	technique_id=T1070.001,technique_name=Clear Windows Event Logs
+1	technique_id=T1073,technique_name=DLL Side-Loading
+1	technique_id=T1074,technique_name=Data Staged
+1	technique_id=T1078,technique_name=Valid Accounts
+1	technique_id=T1078.002,technique_name=Domain Accounts
+1	technique_id=T1081,technique_name=Credentials in Files
+1	technique_id=T1083,technique_name=File and Directory Discovery
+1	technique_id=T1086,technique_name=PowerShell
+1	technique_id=T1087,technique_name=Account Discovery
+1	technique_id=T1087.001,technique_name=Local Account
+1	technique_id=T1088,technique_name=Bypass User Account Control
+1	technique_id=T1089,technique_name=Disabling Security Tools
+1	technique_id=T1096,technique_name=NTFS File Attributes
+1	technique_id=T1098,technique_name=Account Manipulation
+1	technique_id=T1103,technique_name=Credential Dumping
+1	technique_id=T1105,technique_name=Ingress Tool Transfer
+1	technique_id=T1105,technique_name=Remote Copy
+1	technique_id=T1105,technique_name=Remote File Copy
+1	technique_id=T1105,technique_name=Remote File Copy with Expand
+1	technique_id=T1112,technique_name=Modify Registry
+1	technique_id=T1117,technique_name=Regsvr32
+1	technique_id=T1118,technique_name=InstallUtil
+1	technique_id=T1121,technique_name=Regsvcs/Regasm
+1	technique_id=T1127,technique_name=Javascript compilation
+1	technique_id=T1127,technique_name=Trusted Developer Tools
+1	technique_id=T1127,technique_name=Trusted Developer Utilities
+1	technique_id=T1127,technique_name=Trusted Developer Utilities Proxy Execution
+1	technique_id=T1127,technique_name=dfsvc.exe Making Network Connections
+1	technique_id=T1134,technique_name=Access Token Manipulation
+1	technique_id=T1137,technique_name=Office Application Startup
+1	technique_id=T1138,technique_name=Application Shimming
+1	technique_id=T1158,technique_name=Hidden Files and DirectoriesHidden Files and Directories
+1	technique_id=T1170,technique_name=Mshta
+1	technique_id=T1176.001,technique_name=Browser Extensions
+1	technique_id=T1176.002,technique_name=IDE Extensions
+1	technique_id=T1191,technique_name=CMSTP
+1	technique_id=T1196,technique_name=Control Panel Items
+1	technique_id=T1197,technique_name=BITS Jobs
+1	technique_id=T1202,technique_name=Indirect Command Execution
+1	technique_id=T1202,technique_name=Remote File Copy
+1	technique_id=T1204,technique_name=User Execution
+1	technique_id=T1216,technique_name=Signed Script Proxy Execution
+1	technique_id=T1216,technique_name=System Script Proxy Execution
+1	technique_id=T1216,technique_name=Trusted Script Proxy Exectuion
+1	technique_id=T1216,technique_name=Trusted Script Proxy Execution
+1	technique_id=T1216.001,technique_name=PubPrn
+1	technique_id=T1217,technique_name=Trusted Script Proxy Execution
+1	technique_id=T1218,technique_name=Proxy Execution of unsigned C# Code
+1	technique_id=T1218,technique_name=Signed Binary Proxy Execution
+1	technique_id=T1218,technique_name=System Binary Proxy Execution
+1	technique_id=T1218,technique_name=Trusted Binary Proxy Execution
+1	technique_id=T1218,technique_name=Trusted Script Proxy Execution
+1	technique_id=T1218.001,technique_name=Compiled HTML File
+1	technique_id=T1218.002,technique_name=Control Panel
+1	technique_id=T1218.002,technique_name=Control Panel Items
+1	technique_id=T1218.002,technique_name=rundll32.exe
+1	technique_id=T1218.003,technique_name=CMSTP
+1	technique_id=T1218.004,technique_name=InstallUtil
+1	technique_id=T1218.005,technique_name=Mshta
+1	technique_id=T1218.009,technique_name=Regsvcs/Regasm
+1	technique_id=T1218.010,technique_name=Regsvr32
+1	technique_id=T1218.011,technique_name=Rundll32
+1	technique_id=T1218.011,technique_name=rundll32.exe
+1	technique_id=T1222,technique_name=File Permissions Modification
+1	technique_id=T1222.001,technique_name=File Permissions Modification
+1	technique_id=T1222.001,technique_name=Windows Permissions
+1	technique_id=T1482,technique_name=Domain Trust Discovery
+1	technique_id=T1489,technique_name=Service Stop
+1	technique_id=T1490,technique_name=Inhibit System Recovery
+1	technique_id=T1500,technique_name=Compile After Delivery
+1	technique_id=T1518.001,technique_name=Security Software Discovery
+1	technique_id=T1543.003,technique_name=Windows Service
+1	technique_id=T1546.008,technique_name=Accessibility Features
+1	technique_id=T1546.008,technique_name=Windows Error Reporting
+1	technique_id=T1546.011,technique_name=Application Shimming
+1	technique_id=T1548.002,technique_name=Bypass User Access Control
+1	technique_id=T1548.002,technique_name=Bypass User Account Control
+1	technique_id=T1552.001,technique_name=Credentials in Files
+1	technique_id=T1562.001,technique_name=Disable or Modify Tools
+1	technique_id=T1562.006,technique_name=Indicator Blocking
+1	technique_id=T1564.001,technique_name=Hidden Files and Directories
+1	technique_id=T1564.001,technique_name=Hidden Files and DirectoriesHidden Files and Directories
+1	technique_id=T1564.004,technique_name=NTFS File Attributes
+1	technique_id=T1569.002,technique_name=Service Execution
+1	technique_id=T1574.001,technique_name=DLL
+1	technique_id=T1574.002,technique_name=DLL Side-Loading
+1	technique_id=T1685,technique_name=Disable or Modify Tools
+1	technique_id=T1685.001,technique_name=Disable or Modify Windows Event Log
+1	technique_id=T1685.005,technique_name=Clear Windows Event Logs
+1	undefined
+2	technique_id=T1070.006,technique_name=Timestomp
+2	technique_id=T1099,technique_name=Timestomp
+2	undefined
+3	Discovery
+3	Execution
+3	Ingress Tool Transfer
+3	Services
+3	Shells and Terminals
+3	Unusual Connection
+3	technique_id=T1003,technique_name=Credential Dumping
+3	technique_id=T1003,technique_name=OS Credential Dumping
+3	technique_id=T1012,technique_name=Query Registry
+3	technique_id=T1016,technique_name=System Network Configuration Discovery
+3	technique_id=T1018,technique_name=Remote System Discovery
+3	technique_id=T1021,technique_name=Remote Services
+3	technique_id=T1021.006,technique_name=Windows Remote Management
+3	technique_id=T1028,technique_name=Windows Remote Management
+3	technique_id=T1031,technique_name=Modify Existing Service
+3	technique_id=T1033,technique_name=System Owner/User Discovery
+3	technique_id=T1035,technique_name=Service Execution
+3	technique_id=T1036,technique_name=Masquerading
+3	technique_id=T1043,technique_name=Commonly Used Port
+3	technique_id=T1047,technique_name=Windows Management Instrumentation
+3	technique_id=T1049,technique_name=System Network Connections Discovery
+3	technique_id=T1053,technique_name=Scheduled Task
+3	technique_id=T1053,technique_name=Scheduled Task/Job
+3	technique_id=T1057,technique_name=Process Discovery
+3	technique_id=T1059,technique_name=Command-Line Interface
+3	technique_id=T1059.001,technique_name=PowerShell
+3	technique_id=T1059.003,technique_name=Windows Command Shell
+3	technique_id=T1063,technique_name=Security Software Discovery
+3	technique_id=T1069,technique_name=Permission Groups Discovery
+3	technique_id=T1070,technique_name=Indicator Removal
+3	technique_id=T1070,technique_name=Indicator Removal on Host
+3	technique_id=T1085,technique_name=Rundll32
+3	technique_id=T1086,technique_name=PowerShell
+3	technique_id=T1087.002,technique_name=Account Discovery: Domain Account
+3	technique_id=T1088,technique_name=Bypass User Account Control
+3	technique_id=T1089,technique_name=Disabling Security Tools
+3	technique_id=T1096,technique_name=NTFS File Attributes
+3	technique_id=T1102,technique_name=Web Service
+3	technique_id=T1105,technique_name=Ingress Tool Transfer
+3	technique_id=T1105,technique_name=Remote File Copy
+3	technique_id=T1112,technique_name=Modify Registry
+3	technique_id=T1117,technique_name=Regsvr32
+3	technique_id=T1121,technique_name=Regsvcs/Regasm
+3	technique_id=T1127,technique_name=Trusted Developer Utilities
+3	technique_id=T1127,technique_name=Trusted Developer Utilities Proxy Execution
+3	technique_id=T1134,technique_name=Access Token Manipulation
+3	technique_id=T1170,technique_name=Mshta
+3	technique_id=T1197,technique_name=BITS Jobs
+3	technique_id=T1202,technique_name=Indirect Command Execution
+3	technique_id=T1218,technique_name=Regsvr32
+3	technique_id=T1218,technique_name=Signed Binary Proxy Execution
+3	technique_id=T1218,technique_name=Signed Script Proxy Execution
+3	technique_id=T1218,technique_name=System Binary Proxy Execution
+3	technique_id=T1218.005,technique_name=Mshta
+3	technique_id=T1218.009,technique_name=Regsvcs/Regasm
+3	technique_id=T1218.010,technique_name=Regsvr32
+3	technique_id=T1218.011,technique_name=Rundll32
+3	technique_id=T1518.001,technique_name=Security Software Discovery
+3	technique_id=T1543.003,technique_name=Windows Service
+3	technique_id=T1548.002,technique_name=Bypass User Access Control
+3	technique_id=T1548.002,technique_name=Bypass User Account Control
+3	technique_id=T1557,technique_name=Adversary-in-the-Middle
+3	technique_id=T1562.001,technique_name=Disable or Modify Tools
+3	technique_id=T1564.004,technique_name=NTFS File Attributes
+3	technique_id=T1569.002,technique_name=Service Execution
+3	technique_id=T1571,technique_name=Non-Standard Port
+3	technique_id=T1685,technique_name=Disable or Modify Tools
+3	undefined
+5	undefined
+6	DriverLoadExclude
+6	Emotet Email Stealer
+6	Exclude Chrome SW Reporter Accessing Anything
+6	Exclude Chrome SW Reporter into Chrome
+6	Exclude Chrome SW Reporter into Reporter
+6	Executables
+6	Office documents
+6	Outlook Server 95/98 Identity Keys
+6	Scripts and payloads
+6	T1559.002,office
+6	T1562,office
+6	UACMe Dir Prep
+6	other interesting files
+6	technique_id=1047,technique_name=Windows Management Instrumentation
+6	technique_id=1053,technique_name=Scheduled Task
+6	technique_id=1055,technique_name=Process Injection
+6	technique_id=1059.005,technique_name=Command and Scripting Interpreter VBScript
+6	technique_id=1137,technique_name=Office Application Startup
+6	technique_id=1175,technique_name=Component Object Model and Distributed COM
+6	technique_id=1210,technique_name=Exploitation of Remote Services
+6	technique_id=1218,technique_name=Office Signed Binary Proxy Execution
+6	technique_id=Port Monitors,technique_name=Port Monitors
+6	technique_id=T1003,technique_name=Credential Dumping
+6	technique_id=T1003,technique_name=OS Credential Dumping
+6	technique_id=T1003.001,technique_name=OS Credential Dumping: LSASS Memory
+6	technique_id=T1003.002,technique_name=Security Account Manager
+6	technique_id=T1003.004,technique_name=LSA Secrets
+6	technique_id=T1003.004,technique_name=LSASS Memory
+6	technique_id=T1004,technique_name=Winlogon Helper DLL
+6	technique_id=T1004,technique_name=Winlogon Helper Dll
+6	technique_id=T1005,technique_name=Data from Local System
+6	technique_id=T1013,technique_name=Forced Authentication
+6	technique_id=T1015,technique_name=Accessibility Features
+6	technique_id=T1021.001,technique_name=Remote Desktop Protocol
+6	technique_id=T1021.002,technique_name=SMB/Windows Admin Shares
+6	technique_id=T1021.004,technique_name=Remote Services: SSH
+6	technique_id=T1033,technique_name=System Owner/User Discovery
+6	technique_id=T1035,technique_name=Service Execution
+6	technique_id=T1036,technique_name=Masquerading
+6	technique_id=T1037,technique_name=Boot or Logon Initialization Scripts
+6	technique_id=T1037,technique_name=Logon Scripts
+6	technique_id=T1037.005,technique_name=Boot or Logon Initialization Scripts - Startup Items
+6	technique_id=T1042,technique_name=Change Default File Association
+6	technique_id=T1044,technique_name=File System Permissions Weakness
+6	technique_id=T1047,technique_name=Blowfish Encryption for Windows
+6	technique_id=T1047,technique_name=File System Permissions Weakness
+6	technique_id=T1047,technique_name=Windows Management Instrumentation
+6	technique_id=T1047,technique_name=Windows Scheduled Tasks
+6	technique_id=T1049,technique_name=System Network Connections Discovery
+6	technique_id=T1053,technique_name=Scheduled Task
+6	technique_id=T1053,technique_name=Scheduled Task/Job
+6	technique_id=T1055,technique_name=Process Injection
+6	technique_id=T1055.001,technique_name=Dynamic-link Library Injection
+6	technique_id=T1055.012,technique_name=Process Hollowing
+6	technique_id=T1055; Possible Cobalt Strike post-exploitation jobs.
+6	technique_id=T1055; Possible Cobalt Strike post-exploitation jobs.,technique_name=Process Injection
+6	technique_id=T1056.001,technique_name=Input Capture - Keylogging
+6	technique_id=T1057,technique_name=Process Discovery
+6	technique_id=T1058,technique_name=Service Registry Permissions Weakness
+6	technique_id=T1059,technique_name=Command and Scripting Interpreter
+6	technique_id=T1059.001,technique_name=PowerShell
+6	technique_id=T1059.005,technique_name=Command and Scripting Interpreter VBScript
+6	technique_id=T1059.005,technique_name=Visual Basic
+6	technique_id=T1059.007,technique_name=JavaScript
+6	technique_id=T1060,technique_name=Registry Run Keys / Start Folder
+6	technique_id=T1064,technique_name=Scripting
+6	technique_id=T1064,technique_name=Windows Scripting Host Component
+6	technique_id=T1073,technique_name=DLL Side-Loading
+6	technique_id=T1076,technique_name=Remote Desktop Protocol
+6	technique_id=T1077,technique_name=Windows Admin Shares
+6	technique_id=T1086,technique_name=PowerShell
+6	technique_id=T1088,technique_name=Bypass User Account Control
+6	technique_id=T1089,technique_name=Disabling Security Tools
+6	technique_id=T1093,technique_name=Process Hollowing
+6	technique_id=T1098,technique_name=Account Manipulation
+6	technique_id=T1101,technique_name=Security Support Provider
+6	technique_id=T1103,techniqu_name=Signed Binary Proxy Execution
+6	technique_id=T1103,technique_name=Appinit DLLs
+6	technique_id=T1105,technique_name=Ingress Tool Transfer
+6	technique_id=T1105,technique_name=Remote File Copy
+6	technique_id=T1112,technique_name=Modify Registry
+6	technique_id=T1117,technique_name=Regsvr32
+6	technique_id=T1122,technique_name=Component Object Model Hijacking
+6	technique_id=T1123,technique_name=Audio Capture
+6	technique_id=T1125,technique_name=Video Capture
+6	technique_id=T1127,technique_name=Trusted Developer Utilities
+6	technique_id=T1127,technique_name=Trusted Developer Utilities Proxy Execution
+6	technique_id=T1128,technique_name=Netsh Helper DLL
+6	technique_id=T1130,technique_name=Install Root Certificate
+6	technique_id=T1131,technique_name=Authentication Package
+6	technique_id=T1137,technique_name=Office Application Startup
+6	technique_id=T1137.001,technique_name=Office Application Startup - Office Template Macros
+6	technique_id=T1137.004,technique_name=Outlook Home Page
+6	technique_id=T1137.006,technique_name=Add-ins
+6	technique_id=T1137.006,technique_name=Office Add-ins
+6	technique_id=T1138,technique_name=Application Shimming
+6	technique_id=T1170,technique_name=MSHTA with AMSI Bypass
+6	technique_id=T1170,technique_name=Mshta
+6	technique_id=T1175,technique_name=Component Object Model and Distributed COM
+6	technique_id=T1180,technique_name=Screensaver
+6	technique_id=T1182,technique_name=AppCert DLLs
+6	technique_id=T1183,technique_name=Image File Execution Options Injection
+6	technique_id=T1187,technique_name=Forced Authentication
+6	technique_id=T1189,technique_name=Drive-by Compromise
+6	technique_id=T1197,technique_name=BITS
+6	technique_id=T1197,technique_name=BITS Jobs
+6	technique_id=T1198,technique_name=SIP and Trust Provider Hijacking
+6	technique_id=T1209,technique_name=Time Providers
+6	technique_id=T1210,technique_name=Exploitation of Remote Services
+6	technique_id=T1218,technique_name=Office Signed Binary Proxy Execution
+6	technique_id=T1218,technique_name=Signed Binary Proxy Execution
+6	technique_id=T1218,technique_name=System Binary Proxy Execution
+6	technique_id=T1218.005,technique_name=MSHTA with AMSI Bypass
+6	technique_id=T1218.005,technique_name=Mshta
+6	technique_id=T1218.010,technique_name=Regsvr32
+6	technique_id=T1543,technique_name=Service Creation
+6	technique_id=T1546.001,technique_name=Change Default File Association
+6	technique_id=T1546.007,technique_name=Netsh Helper DLL
+6	technique_id=T1546.008,technique_name=Accessibility Features
+6	technique_id=T1546.008,technique_name=Services File Permissions Weakness
+6	technique_id=T1546.009,technique_name=AppCert DLLs
+6	technique_id=T1546.010,technique_name=Appinit DLLs
+6	technique_id=T1546.011,technique_name=Application Shimming
+6	technique_id=T1546.012,technique_name=Image File Execution Options Injection
+6	technique_id=T1546.015,technique_name=Component Object Model Hijacking
+6	technique_id=T1547.001,technique_name=Registry Run Keys / Start Folder
+6	technique_id=T1547.001,technique_name=Registry Run Keys / Startup Folder
+6	technique_id=T1547.002,technique_name=Authentication Package
+6	technique_id=T1547.003,technique_name=Time Providers
+6	technique_id=T1547.004,technique_name=Winlogon Helper DLL
+6	technique_id=T1547.005,technique_name=Security Support Provider
+6	technique_id=T1547.010,technique_name=Boot or Logon Autostart Execution - Port Monitors
+6	technique_id=T1547.010,technique_name=Port Monitors
+6	technique_id=T1548.002,technique_name=Bypass User Access Control
+6	technique_id=T1548.002,technique_name=Bypass User Account Control
+6	technique_id=T1553.003,technique_name=SIP and Trust Provider Hijacking
+6	technique_id=T1553.004,technique_name=Install Root Certificate
+6	technique_id=T1559.001,technique_name=Component Object Model
+6	technique_id=T1562.001,technique_name=Disable or Modify Tools
+6	technique_id=T1562.001,technique_name=Disable or Modify tools
+6	technique_id=T1562.002,technique_name=Disable Windows Event Logging
+6	technique_id=T1562.006,technique_name=Impair Defenses - Indicator Blocking
+6	technique_id=T1569.002,technique_name=Service Execution
+6	technique_id=T1574.001,technique_name=DLL
+6	technique_id=T1574.002,technique_name=DLL Side-Loading
+6	technique_id=T1574.010,technique_name=Services File Permissions Weakness
+6	technique_id=T1685,technique_name=Disable or Modify Tools
+6	technique_id=T1685.001,technique_name=Disable or Modify Windows Event Log
+6	technique_name=Outlook Server 95/98 Identity Keys
+6	undefined
+7	Emotet Email Stealer
+7	technique_id=1047,technique_name=Windows Management Instrumentation
+7	technique_id=1053,technique_name=Scheduled Task
+7	technique_id=1055,technique_name=Process Injection
+7	technique_id=1059.005,technique_name=Command and Scripting Interpreter VBScript
+7	technique_id=1137,technique_name=Office Application Startup
+7	technique_id=1175,technique_name=Component Object Model and Distributed COM
+7	technique_id=1210,technique_name=Exploitation of Remote Services
+7	technique_id=T0137.005,technique_name=Boot or Logon Initialization Scripts - Startup Items
+7	technique_id=T1003,technique_name=Credential Dumping
+7	technique_id=T1003,technique_name=OS Credential Dumping
+7	technique_id=T1003.004,technique_name=LSA Secrets
+7	technique_id=T1003.004,technique_name=LSASS Memory
+7	technique_id=T1037.005,technique_name=Boot or Logon Initialization Scripts - Startup Items
+7	technique_id=T1047,technique_name=Blowfish Encryption for Windows
+7	technique_id=T1047,technique_name=Windows Management Instrumentation
+7	technique_id=T1047,technique_name=Windows Scheduled Tasks
+7	technique_id=T1053,technique_name=Scheduled Task
+7	technique_id=T1053,technique_name=Scheduled Task/Job
+7	technique_id=T1055,technique_name=Process Injection
+7	technique_id=T1059,technique_name=Command and Scripting Interpreter
+7	technique_id=T1059.001,technique_name=PowerShell
+7	technique_id=T1059.005,technique_name=Command and Scripting Interpreter VBScript
+7	technique_id=T1059.005,technique_name=Visual Basic
+7	technique_id=T1064,technique_name=Windows Scripting Host Component
+7	technique_id=T1073,technique_name=DLL Side-Loading
+7	technique_id=T1086,technique_name=PowerShell
+7	technique_id=T1112,technique_name=Modify Registry
+7	technique_id=T1117,technique_name=Regsvr32
+7	technique_id=T1137,technique_name=Office Application Startup
+7	technique_id=T1137.001,technique_name=Office Application Startup - Office Template Macros
+7	technique_id=T1170,technique_name=MSHTA with AMSI Bypass
+7	technique_id=T1175,technique_name=Component Object Model and Distributed COM
+7	technique_id=T1197,technique_name=BITS
+7	technique_id=T1197,technique_name=BITS Jobs
+7	technique_id=T1210,technique_name=Exploitation of Remote Services
+7	technique_id=T1218.005,technique_name=MSHTA with AMSI Bypass
+7	technique_id=T1218.005,technique_name=Mshta
+7	technique_id=T1218.010,technique_name=Regsvr32
+7	technique_id=T1555,technique_name=Credentials from Password Stores
+7	technique_id=T1559.001,technique_name=Component Object Model
+7	technique_id=T1574.001,technique_name=DLL
+7	technique_id=T1574.002,technique_name=DLL Side-Loading
+8	technique_id=T1003,technique_name=Credential Dumping
+8	technique_id=T1055,technique_name=Process Injection
+8	undefined
+10	Exclude Chrome SW Reporter Accessing Anything
+10	Exclude Chrome SW Reporter into Chrome
+10	Exclude Chrome SW Reporter into Reporter
+10	technique_id=1055,technique_name=Process Injection
+10	technique_id=T1003,technique_name=Credential Dumping
+10	technique_id=T1003,technique_name=OS Credential Dumping
+10	technique_id=T1036,technique_name=Masquerading
+10	technique_id=T1055,technique_name=Process Injection
+10	technique_id=T1055.001,technique_name=Dynamic-link Library Injection
+10	technique_id=T1055.012,technique_name=Process Hollowing
+10	technique_id=T1057,technique_name=Process Discovery
+10	technique_id=T1059.001,technique_name=PowerShell
+10	technique_id=T1086,technique_name=PowerShell
+10	technique_id=T1093,technique_name=Process Hollowing
+10	undefined
+11	AI agent configuration: Claude Code local settings
+11	AI agent configuration: Claude Code settings
+11	AI agent configuration: Claude Code user state and MCP
+11	AI agent configuration: Codex
+11	AI agent configuration: Codex execution rules
+11	AI agent configuration: Cursor MCP servers
+11	AI agent configuration: Gemini CLI extension
+11	AI agent configuration: Gemini CLI settings
+11	AI agent configuration: Kiro MCP servers
+11	AI agent configuration: OpenClaw
+11	AI agent configuration: OpenCode JSON
+11	AI agent configuration: OpenCode JSONC
+11	AI agent configuration: Project MCP servers
+11	AI agent instructions: AGENTS.md
+11	AI agent instructions: Claude Code
+11	AI agent instructions: Cline Markdown rules
+11	AI agent instructions: Cline text rules
+11	AI agent instructions: Cursor rules
+11	AI agent instructions: Gemini CLI
+11	AI agent instructions: GitHub Copilot
+11	AI agent instructions: GitHub Copilot path-specific instructions
+11	AI agent instructions: Kiro agent definitions
+11	AI agent instructions: Kiro steering
+11	AI agent instructions: OpenClaw heartbeat
+11	AI agent instructions: OpenClaw persona
+11	AI agent instructions: OpenClaw tools
+11	AI agent instructions: OpenCode agents and commands
+11	AI agent skill definitions
+11	technique_id=1218,technique_name=Office Signed Binary Proxy Execution
+11	technique_id=T1003,technique_name=OS Credential Dumping
+11	technique_id=T1003.001,technique_name=LSASS Memory
+11	technique_id=T1003.001,technique_name=OS Credential Dumping: LSASS Memory
+11	technique_id=T1003.002,technique_name=Security Account Manager
+11	technique_id=T1003.003,technique_name=NTDS
+11	technique_id=T1003.004,technique_name=LSA Secrets
+11	technique_id=T1044,technique_name=File System Permissions Weakness
+11	technique_id=T1047,technique_name=File System Permissions Weakness
+11	technique_id=T1047,technique_name=Windows Management Instrumentation
+11	technique_id=T1059,technique_name=Command and Scripting Interpreter
+11	technique_id=T1059.001,technique_name=PowerShell
+11	technique_id=T1059.007,technique_name=JavaScript
+11	technique_id=T1064,technique_name=Scripting
+11	technique_id=T1086,technique_name=PowerShell
+11	technique_id=T1127,technique_name=Trusted Developer Utilities
+11	technique_id=T1127,technique_name=Trusted Developer Utilities Proxy Execution
+11	technique_id=T1138,technique_name=Application Shimming
+11	technique_id=T1170,technique_name=Mshta
+11	technique_id=T1176.001,technique_name=Browser Extensions
+11	technique_id=T1176.002,technique_name=IDE Extensions
+11	technique_id=T1187,technique_name=Forced Authentication
+11	technique_id=T1203,technique_name=Exploitation for Client Execution
+11	technique_id=T1218,technique_name=Office Signed Binary Proxy Execution
+11	technique_id=T1218,technique_name=System Binary Proxy Execution
+11	technique_id=T1218.005,technique_name=Mshta
+11	technique_id=T1218.015,technique_name=Electron Applications
+11	technique_id=T1546,technique_name=Event Triggered Execution,rule=AI agent hooks: Cline global hooks
+11	technique_id=T1546,technique_name=Event Triggered Execution,rule=AI agent hooks: Cline project hooks
+11	technique_id=T1546,technique_name=Event Triggered Execution,rule=AI agent hooks: Cursor configuration
+11	technique_id=T1546,technique_name=Event Triggered Execution,rule=AI agent hooks: Cursor scripts
+11	technique_id=T1546,technique_name=Event Triggered Execution,rule=AI agent hooks: Kiro definitions and scripts
+11	technique_id=T1546.008,technique_name=Accessibility Features
+11	technique_id=T1546.008,technique_name=Services File Permissions Weakness
+11	technique_id=T1546.011,technique_name=Application Shimming
+11	technique_id=T1552.001,technique_name=Credentials In Files
+11	technique_id=T1552.004,technique_name=Private Keys
+11	technique_id=T1555.004,technique_name=Windows Credential Manager
+11	technique_id=T1562.001,technique_name=Disable or Modify tools
+11	technique_id=T1565.001,technique_name=Stored Data Manipulation
+11	technique_id=T1574.010,technique_name=Services File Permissions Weakness
+11	technique_id=T1685,technique_name=Disable or Modify Tools
+11	undefined
+12	Disabling Security Service
+12	Outlook Server 95/98 Identity Keys
+12	T1559.002,office
+12	T1562,office
+12	UACMe Dir Prep
+12	technique_id=Port Monitors,technique_name=Port Monitors
+12	technique_id=T1003,technique_name=Credential Dumping
+12	technique_id=T1003,technique_name=OS Credential Dumping
+12	technique_id=T1003.002,technique_name=Security Account Manager
+12	technique_id=T1003.004,technique_name=LSA Secrets
+12	technique_id=T1004,technique_name=Winlogon Helper DLL
+12	technique_id=T1004,technique_name=Winlogon Helper Dll
+12	technique_id=T1005,technique_name=Data from Local System
+12	technique_id=T1013,technique_name=Forced Authentication
+12	technique_id=T1015,technique_name=Accessibility Features
+12	technique_id=T1021.001,technique_name=Remote Desktop Protocol
+12	technique_id=T1033,technique_name=System Owner/User Discovery
+12	technique_id=T1035,technique_name=Service Execution
+12	technique_id=T1037,technique_name=Boot or Logon Initialization Scripts
+12	technique_id=T1037,technique_name=Logon Scripts
+12	technique_id=T1042,technique_name=Change Default File Association
+12	technique_id=T1047,technique_name=Windows Management Instrumentation
+12	technique_id=T1053,technique_name=Scheduled Task
+12	technique_id=T1053,technique_name=Scheduled Task/Job
+12	technique_id=T1056.001,technique_name=Input Capture - Keylogging
+12	technique_id=T1057,technique_name=Process Discovery
+12	technique_id=T1058,technique_name=Service Registry Permissions Weakness
+12	technique_id=T1060,technique_name=Registry Run Keys / Start Folder
+12	technique_id=T1076,technique_name=Remote Desktop Protocol
+12	technique_id=T1088,technique_name=Bypass User Account Control
+12	technique_id=T1089,technique_name=Disabling Security Tools
+12	technique_id=T1098,technique_name=Account Manipulation
+12	technique_id=T1101,technique_name=Security Support Provider
+12	technique_id=T1103,techniqu_name=Signed Binary Proxy Execution
+12	technique_id=T1103,technique_name=Appinit DLLs
+12	technique_id=T1105,technique_name=Ingress Tool Transfer
+12	technique_id=T1105,technique_name=Remote File Copy
+12	technique_id=T1112,technique_name=Modify Registry
+12	technique_id=T1122,technique_name=Component Object Model Hijacking
+12	technique_id=T1123,technique_name=Audio Capture
+12	technique_id=T1125,technique_name=Video Capture
+12	technique_id=T1128,technique_name=Netsh Helper DLL
+12	technique_id=T1130,technique_name=Install Root Certificate
+12	technique_id=T1131,technique_name=Authentication Package
+12	technique_id=T1137.004,technique_name=Outlook Home Page
+12	technique_id=T1137.006,technique_name=Add-ins
+12	technique_id=T1137.006,technique_name=Office Add-ins
+12	technique_id=T1138,technique_name=Application Shimming
+12	technique_id=T1180,technique_name=Screensaver
+12	technique_id=T1182,technique_name=AppCert DLLs
+12	technique_id=T1183,technique_name=Image File Execution Options Injection
+12	technique_id=T1198,technique_name=SIP and Trust Provider Hijacking
+12	technique_id=T1209,technique_name=Time Providers
+12	technique_id=T1210,technique_name=Exploitation of Remote Services
+12	technique_id=T1218,technique_name=Signed Binary Proxy Execution
+12	technique_id=T1218,technique_name=System Binary Proxy Execution
+12	technique_id=T1543,technique_name=Service Creation
+12	technique_id=T1546.001,technique_name=Change Default File Association
+12	technique_id=T1546.007,technique_name=Netsh Helper DLL
+12	technique_id=T1546.008,technique_name=Accessibility Features
+12	technique_id=T1546.009,technique_name=AppCert DLLs
+12	technique_id=T1546.010,technique_name=Appinit DLLs
+12	technique_id=T1546.011,technique_name=Application Shimming
+12	technique_id=T1546.012,technique_name=Image File Execution Options Injection
+12	technique_id=T1546.015,technique_name=Component Object Model Hijacking
+12	technique_id=T1547.001,technique_name=Registry Run Keys / Start Folder
+12	technique_id=T1547.001,technique_name=Registry Run Keys / Startup Folder
+12	technique_id=T1547.002,technique_name=Authentication Package
+12	technique_id=T1547.003,technique_name=Time Providers
+12	technique_id=T1547.004,technique_name=Winlogon Helper DLL
+12	technique_id=T1547.005,technique_name=Security Support Provider
+12	technique_id=T1547.010,technique_name=Boot or Logon Autostart Execution - Port Monitors
+12	technique_id=T1547.010,technique_name=Port Monitors
+12	technique_id=T1548.002,technique_name=Bypass User Access Control
+12	technique_id=T1548.002,technique_name=Bypass User Account Control
+12	technique_id=T1553.003,technique_name=SIP and Trust Provider Hijacking
+12	technique_id=T1553.004,technique_name=Install Root Certificate
+12	technique_id=T1553.006,technique_name=Code Signing Policy Modification
+12	technique_id=T1556.002,technique_name=Password Filter DLL
+12	technique_id=T1556.008,technique_name=Network Provider DLL
+12	technique_id=T1559.002,office
+12	technique_id=T1562,office
+12	technique_id=T1562.001,technique_name=Disable or Modify Tools
+12	technique_id=T1562.002,technique_name=Disable Windows Event Logging
+12	technique_id=T1562.006,technique_name=Impair Defenses - Indicator Blocking
+12	technique_id=T1569.002,technique_name=Service Execution
+12	technique_id=T1685,technique_name=Disable or Modify Tools
+12	technique_id=T1685.001,technique_name=Disable or Modify Windows Event Log
+12	technique_name=Outlook Server 95/98 Identity Keys
+12	undefined
+13	Disabling Security Service
+13	Outlook Server 95/98 Identity Keys
+13	T1559.002,office
+13	T1562,office
+13	UACMe Dir Prep
+13	technique_id=Port Monitors,technique_name=Port Monitors
+13	technique_id=T1003,technique_name=Credential Dumping
+13	technique_id=T1003,technique_name=OS Credential Dumping
+13	technique_id=T1003.002,technique_name=Security Account Manager
+13	technique_id=T1003.004,technique_name=LSA Secrets
+13	technique_id=T1004,technique_name=Winlogon Helper DLL
+13	technique_id=T1004,technique_name=Winlogon Helper Dll
+13	technique_id=T1005,technique_name=Data from Local System
+13	technique_id=T1013,technique_name=Forced Authentication
+13	technique_id=T1015,technique_name=Accessibility Features
+13	technique_id=T1021.001,technique_name=Remote Desktop Protocol
+13	technique_id=T1033,technique_name=System Owner/User Discovery
+13	technique_id=T1035,technique_name=Service Execution
+13	technique_id=T1037,technique_name=Boot or Logon Initialization Scripts
+13	technique_id=T1037,technique_name=Logon Scripts
+13	technique_id=T1042,technique_name=Change Default File Association
+13	technique_id=T1047,technique_name=Windows Management Instrumentation
+13	technique_id=T1053,technique_name=Scheduled Task
+13	technique_id=T1053,technique_name=Scheduled Task/Job
+13	technique_id=T1056.001,technique_name=Input Capture - Keylogging
+13	technique_id=T1057,technique_name=Process Discovery
+13	technique_id=T1058,technique_name=Service Registry Permissions Weakness
+13	technique_id=T1060,technique_name=Registry Run Keys / Start Folder
+13	technique_id=T1076,technique_name=Remote Desktop Protocol
+13	technique_id=T1088,technique_name=Bypass User Account Control
+13	technique_id=T1089,technique_name=Disabling Security Tools
+13	technique_id=T1098,technique_name=Account Manipulation
+13	technique_id=T1101,technique_name=Security Support Provider
+13	technique_id=T1103,techniqu_name=Signed Binary Proxy Execution
+13	technique_id=T1103,technique_name=Appinit DLLs
+13	technique_id=T1105,technique_name=Ingress Tool Transfer
+13	technique_id=T1105,technique_name=Remote File Copy
+13	technique_id=T1112,technique_name=Modify Registry
+13	technique_id=T1122,technique_name=Component Object Model Hijacking
+13	technique_id=T1123,technique_name=Audio Capture
+13	technique_id=T1125,technique_name=Video Capture
+13	technique_id=T1128,technique_name=Netsh Helper DLL
+13	technique_id=T1130,technique_name=Install Root Certificate
+13	technique_id=T1131,technique_name=Authentication Package
+13	technique_id=T1137.004,technique_name=Outlook Home Page
+13	technique_id=T1137.006,technique_name=Add-ins
+13	technique_id=T1137.006,technique_name=Office Add-ins
+13	technique_id=T1138,technique_name=Application Shimming
+13	technique_id=T1180,technique_name=Screensaver
+13	technique_id=T1182,technique_name=AppCert DLLs
+13	technique_id=T1183,technique_name=Image File Execution Options Injection
+13	technique_id=T1198,technique_name=SIP and Trust Provider Hijacking
+13	technique_id=T1209,technique_name=Time Providers
+13	technique_id=T1210,technique_name=Exploitation of Remote Services
+13	technique_id=T1218,technique_name=Signed Binary Proxy Execution
+13	technique_id=T1218,technique_name=System Binary Proxy Execution
+13	technique_id=T1543,technique_name=Service Creation
+13	technique_id=T1546.001,technique_name=Change Default File Association
+13	technique_id=T1546.007,technique_name=Netsh Helper DLL
+13	technique_id=T1546.008,technique_name=Accessibility Features
+13	technique_id=T1546.009,technique_name=AppCert DLLs
+13	technique_id=T1546.010,technique_name=Appinit DLLs
+13	technique_id=T1546.011,technique_name=Application Shimming
+13	technique_id=T1546.012,technique_name=Image File Execution Options Injection
+13	technique_id=T1546.015,technique_name=Component Object Model Hijacking
+13	technique_id=T1547.001,technique_name=Registry Run Keys / Start Folder
+13	technique_id=T1547.001,technique_name=Registry Run Keys / Startup Folder
+13	technique_id=T1547.002,technique_name=Authentication Package
+13	technique_id=T1547.003,technique_name=Time Providers
+13	technique_id=T1547.004,technique_name=Winlogon Helper DLL
+13	technique_id=T1547.005,technique_name=Security Support Provider
+13	technique_id=T1547.010,technique_name=Boot or Logon Autostart Execution - Port Monitors
+13	technique_id=T1547.010,technique_name=Port Monitors
+13	technique_id=T1548.002,technique_name=Bypass User Access Control
+13	technique_id=T1548.002,technique_name=Bypass User Account Control
+13	technique_id=T1553.003,technique_name=SIP and Trust Provider Hijacking
+13	technique_id=T1553.004,technique_name=Install Root Certificate
+13	technique_id=T1553.006,technique_name=Code Signing Policy Modification
+13	technique_id=T1556.002,technique_name=Password Filter DLL
+13	technique_id=T1556.008,technique_name=Network Provider DLL
+13	technique_id=T1559.002,office
+13	technique_id=T1562,office
+13	technique_id=T1562.001,technique_name=Disable or Modify Tools
+13	technique_id=T1562.002,technique_name=Disable Windows Event Logging
+13	technique_id=T1562.006,technique_name=Impair Defenses - Indicator Blocking
+13	technique_id=T1569.002,technique_name=Service Execution
+13	technique_id=T1685,technique_name=Disable or Modify Tools
+13	technique_id=T1685.001,technique_name=Disable or Modify Windows Event Log
+13	technique_name=Outlook Server 95/98 Identity Keys
+13	undefined
+14	Disabling Security Service
+14	Outlook Server 95/98 Identity Keys
+14	T1559.002,office
+14	T1562,office
+14	UACMe Dir Prep
+14	technique_id=Port Monitors,technique_name=Port Monitors
+14	technique_id=T1003,technique_name=Credential Dumping
+14	technique_id=T1003,technique_name=OS Credential Dumping
+14	technique_id=T1003.002,technique_name=Security Account Manager
+14	technique_id=T1003.004,technique_name=LSA Secrets
+14	technique_id=T1004,technique_name=Winlogon Helper DLL
+14	technique_id=T1004,technique_name=Winlogon Helper Dll
+14	technique_id=T1005,technique_name=Data from Local System
+14	technique_id=T1013,technique_name=Forced Authentication
+14	technique_id=T1015,technique_name=Accessibility Features
+14	technique_id=T1021.001,technique_name=Remote Desktop Protocol
+14	technique_id=T1033,technique_name=System Owner/User Discovery
+14	technique_id=T1035,technique_name=Service Execution
+14	technique_id=T1037,technique_name=Boot or Logon Initialization Scripts
+14	technique_id=T1037,technique_name=Logon Scripts
+14	technique_id=T1042,technique_name=Change Default File Association
+14	technique_id=T1047,technique_name=Windows Management Instrumentation
+14	technique_id=T1053,technique_name=Scheduled Task
+14	technique_id=T1053,technique_name=Scheduled Task/Job
+14	technique_id=T1056.001,technique_name=Input Capture - Keylogging
+14	technique_id=T1057,technique_name=Process Discovery
+14	technique_id=T1058,technique_name=Service Registry Permissions Weakness
+14	technique_id=T1060,technique_name=Registry Run Keys / Start Folder
+14	technique_id=T1076,technique_name=Remote Desktop Protocol
+14	technique_id=T1088,technique_name=Bypass User Account Control
+14	technique_id=T1089,technique_name=Disabling Security Tools
+14	technique_id=T1098,technique_name=Account Manipulation
+14	technique_id=T1101,technique_name=Security Support Provider
+14	technique_id=T1103,techniqu_name=Signed Binary Proxy Execution
+14	technique_id=T1103,technique_name=Appinit DLLs
+14	technique_id=T1105,technique_name=Ingress Tool Transfer
+14	technique_id=T1105,technique_name=Remote File Copy
+14	technique_id=T1112,technique_name=Modify Registry
+14	technique_id=T1122,technique_name=Component Object Model Hijacking
+14	technique_id=T1123,technique_name=Audio Capture
+14	technique_id=T1125,technique_name=Video Capture
+14	technique_id=T1128,technique_name=Netsh Helper DLL
+14	technique_id=T1130,technique_name=Install Root Certificate
+14	technique_id=T1131,technique_name=Authentication Package
+14	technique_id=T1137.004,technique_name=Outlook Home Page
+14	technique_id=T1137.006,technique_name=Add-ins
+14	technique_id=T1137.006,technique_name=Office Add-ins
+14	technique_id=T1138,technique_name=Application Shimming
+14	technique_id=T1180,technique_name=Screensaver
+14	technique_id=T1182,technique_name=AppCert DLLs
+14	technique_id=T1183,technique_name=Image File Execution Options Injection
+14	technique_id=T1198,technique_name=SIP and Trust Provider Hijacking
+14	technique_id=T1209,technique_name=Time Providers
+14	technique_id=T1210,technique_name=Exploitation of Remote Services
+14	technique_id=T1218,technique_name=Signed Binary Proxy Execution
+14	technique_id=T1218,technique_name=System Binary Proxy Execution
+14	technique_id=T1543,technique_name=Service Creation
+14	technique_id=T1546.001,technique_name=Change Default File Association
+14	technique_id=T1546.007,technique_name=Netsh Helper DLL
+14	technique_id=T1546.008,technique_name=Accessibility Features
+14	technique_id=T1546.009,technique_name=AppCert DLLs
+14	technique_id=T1546.010,technique_name=Appinit DLLs
+14	technique_id=T1546.011,technique_name=Application Shimming
+14	technique_id=T1546.012,technique_name=Image File Execution Options Injection
+14	technique_id=T1546.015,technique_name=Component Object Model Hijacking
+14	technique_id=T1547.001,technique_name=Registry Run Keys / Start Folder
+14	technique_id=T1547.001,technique_name=Registry Run Keys / Startup Folder
+14	technique_id=T1547.002,technique_name=Authentication Package
+14	technique_id=T1547.003,technique_name=Time Providers
+14	technique_id=T1547.004,technique_name=Winlogon Helper DLL
+14	technique_id=T1547.005,technique_name=Security Support Provider
+14	technique_id=T1547.010,technique_name=Boot or Logon Autostart Execution - Port Monitors
+14	technique_id=T1547.010,technique_name=Port Monitors
+14	technique_id=T1548.002,technique_name=Bypass User Access Control
+14	technique_id=T1548.002,technique_name=Bypass User Account Control
+14	technique_id=T1553.003,technique_name=SIP and Trust Provider Hijacking
+14	technique_id=T1553.004,technique_name=Install Root Certificate
+14	technique_id=T1553.006,technique_name=Code Signing Policy Modification
+14	technique_id=T1556.002,technique_name=Password Filter DLL
+14	technique_id=T1556.008,technique_name=Network Provider DLL
+14	technique_id=T1559.002,office
+14	technique_id=T1562,office
+14	technique_id=T1562.001,technique_name=Disable or Modify Tools
+14	technique_id=T1562.002,technique_name=Disable Windows Event Logging
+14	technique_id=T1562.006,technique_name=Impair Defenses - Indicator Blocking
+14	technique_id=T1569.002,technique_name=Service Execution
+14	technique_id=T1685,technique_name=Disable or Modify Tools
+14	technique_id=T1685.001,technique_name=Disable or Modify Windows Event Log
+14	technique_name=Outlook Server 95/98 Identity Keys
+14	undefined
+15	technique_id=T1059.001,technique_name=PowerShell
+15	technique_id=T1086,technique_name=PowerShell
+15	technique_id=T1089,technique_name=Drive-by Compromise
+15	technique_id=T1189,technique_name=Drive-by Compromise
+15	undefined
+17	technique_id=T1021.002,technique_name=SMB/Windows Admin Shares
+17	technique_id=T1021.004,technique_name=Remote Services: SSH
+17	technique_id=T1033,technique_name=System Owner/User Discovery
+17	technique_id=T1049,technique_name=System Network Connections Discovery
+17	technique_id=T1055,Possible Cobalt Strike post-exploitation jobs.
+17	technique_id=T1055,technique_name=Process Injection
+17	technique_id=T1055,technique_name=Process Injection,Possible Cobalt Strike post-exploitation jobs.
+17	technique_id=T1055; Possible Cobalt Strike post-exploitation jobs.
+17	technique_id=T1055; Possible Cobalt Strike post-exploitation jobs.,technique_name=Process Injection
+17	technique_id=T1059.001,technique_name=PowerShell
+17	technique_id=T1077,technique_name=Windows Admin Shares
+18	technique_id=T1021.002,technique_name=SMB/Windows Admin Shares
+18	technique_id=T1021.004,technique_name=Remote Services: SSH
+18	technique_id=T1033,technique_name=System Owner/User Discovery
+18	technique_id=T1049,technique_name=System Network Connections Discovery
+18	technique_id=T1055,Possible Cobalt Strike post-exploitation jobs.
+18	technique_id=T1055,technique_name=Process Injection
+18	technique_id=T1055,technique_name=Process Injection,Possible Cobalt Strike post-exploitation jobs.
+18	technique_id=T1055; Possible Cobalt Strike post-exploitation jobs.
+18	technique_id=T1055; Possible Cobalt Strike post-exploitation jobs.,technique_name=Process Injection
+18	technique_id=T1059.001,technique_name=PowerShell
+18	technique_id=T1077,technique_name=Windows Admin Shares
+19	technique_id=T1047,technique_name=Windows Management Instrumentation
+19	technique_id=T1546.003,technique_name=Windows Management Instrumentation Event Subscription
+20	technique_id=T1047,technique_name=Windows Management Instrumentation
+20	technique_id=T1546.003,technique_name=Windows Management Instrumentation Event Subscription
+21	technique_id=T1047,technique_name=Windows Management Instrumentation
+21	technique_id=T1546.003,technique_name=Windows Management Instrumentation Event Subscription
+22	technique_id=T1021.002,technique_name=SMB/Windows Admin Shares
+22	technique_id=T1033,technique_name=System Owner/User Discovery
+22	technique_id=T1049,technique_name=System Network Connections Discovery
+23	Executables
+23	Office documents
+23	PowerShell Profile Deletion
+23	SYSTEM user deleting local files
+23	Scripts and payloads
+23	other interesting files
+26	technique_id=T1070.004,technique_name=File Deletion
+29	PowerShell Profile Deletion
+29	technique=T1053.002,technique_name=At
+29	technique=T1105,technique_name=Ingress Tool Transfer
+29	technique_id=T,technique_name=
+29	technique_id=T1021.006,technique_name=Windows Remote Management
+29	technique_id=T1027.004,technique_name=Compile After Delivery
+29	technique_id=T1047,technique_name=Windows Management Instrumentation
+29	technique_id=T1053,technique_name=Scheduled Task/Job
+29	technique_id=T1053.002,technique_name=At
+29	technique_id=T1053.005,technique_name=Scheduled Task
+29	technique_id=T1053.005,technique_name=Scheduled Task/Job
+29	technique_id=T1055,technique_name=Process Injection
+29	technique_id=T1059.001,technique_name=PowerShell
+29	technique_id=T1059.003,technique_name=Windows Command Shell
+29	technique_id=T1074,technique_name=Data Staged
+29	technique_id=T1105,technique_name=Ingress Tool Transfer
+29	technique_id=T1105,technique_name=Remote File Copy
+29	technique_id=T1127,technique_name=Trusted Developer Utilities Proxy Execution
+29	technique_id=T1137,technique_name=Office Application Startup
+29	technique_id=T1176.002,technique_name=IDE Extensions
+29	technique_id=T1202,technique_name=Indirect Command Execution
+29	technique_id=T1218,technique_name=System Binary Proxy Execution
+29	technique_id=T1218.001,technique_name=Compiled HTML File
+29	technique_id=T1218.004,technique_name=InstallUtil
+29	technique_id=T1218.005,technique_name=Mshta
+29	technique_id=T1218.010,technique_name=Regsvr32
+29	technique_id=T1218.011,technique_name=Rundll32
+29	technique_id=T1218.011,technique_name=rundll32.exe
+29	technique_id=T1489,technique_name=Service Stop
+29	technique_id=T1543.003,technique_name=Windows Service
+29	technique_id=T1546.008,technique_name=Accessibility Features
+29	technique_id=T1546.008,technique_name=Windows Error Reporting
+29	technique_id=T1560.001,technique_name=Archive via Utility
+29	technique_id=T1564.004,technique_name=NTFS File Attributes
+29	technique_id=T1574.001,technique_name=DLL
+29	technique_id=T1574.002,technique_name=DLL Side-Loading
