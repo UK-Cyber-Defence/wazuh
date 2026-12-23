@@ -252,7 +252,7 @@ Found during acceptance testing of the agent responses in the private repository
 
 `rules/109100-win_sysmon_new_events.xml` overwrites stock rule 61644 so that it records Sysmon event 22 (DNS query) at level 3. An overwritten rule keeps the place the original had, and 61644 comes before 61650, the stock rule for event 22. Every DNS query therefore goes to 61644, and 61650 never receives one.
 
-Seven rules named 61650 alone, so none of them had ever fired: 117688 to 117691 (data loss prevention), 133509 (Rhadamanthys), 142007 (njRAT) and 800025 (Brain Cipher). The correlation 117692, which counts 117689, could not fire either. The other 27 DNS rules already named both parents.
+Seven rules named 61650 alone, so none of them had ever fired: 117688 to 117691 (data loss prevention), 133509 (Rhadamanthys), 142007 (njRAT) and 800025 (Brain Cipher). The correlation 117692, which counts 117689, could not fire either. The other 26 DNS rules in this repository already named both parents.
 
 ## The Fix
 
