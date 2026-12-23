@@ -6,10 +6,11 @@
                  Check Point Research (2026), Unit 42 (10 July 2026) and SOCRadar (12 November 2026).
   Published ...: 2026-12-22
   Added .......: 2026-12-22 (UTC) to the UK Cyber Defence public ruleset
-  Rule IDs ....: 136800 to 136818 (range reserved to 136899). 136806 is not used here: the article's
+  Rule IDs ....: 136800 to 136819 (range reserved to 136899). 136806 is not used here: the article's
                  rule for a Defender exclusion of a whole drive is already covered by rule 995813 in
                  900000-cyber_defence_rules.xml, which detects every Defender exclusion at level 13.
-                 136817 and 136818 are not in the article; they were added on 2026-12-22 (see Load order).
+                 136817 to 136819 are not in the article; they were added on 2026-12-22 and 2026-12-23
+                 (see Load order).
   Parents .....: stock Sysmon rules 61603 (Event 1, process creation), 61608 (Event 6, driver loaded),
                  61613 (Event 11, file created) and 61615 (Event 13, registry value set).
                  136802 also chains to stock rule 92300, which claims every Run-key write at level 0,
@@ -27,6 +28,13 @@
                  takes "vssadmin delete shadows" first, and keeps that rule's level;
                  136818 repeats 136814 below 117698 (117631-Data_Loss_Prevention.xml, level 12), which
                  takes rclone started from cmd, PowerShell or Explorer first, and keeps that level.
+                 The stock level 0 rules 92025 (reg.exe), 92028 (PowerShell running a script), 92042
+                 (netsh) and 92069 (any process started by WmiPrvSE, which is how commands run over WMI
+                 arrive) take those process events before any rule below 61603. Since 2026-12-23 every
+                 process rule here names them as parents as well. Before that, 136810 never fired for a
+                 netsh command, and no process rule here fired for a command run over WMI.
+                 136819 repeats 136810 below 134005 (134000-greenblood_ransomware.xml, level 12), which
+                 takes "netsh advfirewall set allprofiles state off" first, and keeps that level.
                  One existing rule still keeps events and is left to do so, because its file loads
                  after this one and cannot be named as a parent here: 800202 (800000-malware.xml,
                  level 15) takes Run values written under HKLM by a program, so 136802 names the
@@ -40,7 +48,7 @@
 
   <!-- The Gentlemen: persistence and self-propagation scheduled tasks named by Microsoft -->
   <rule id="136800" level="12">
-    <if_sid>61603</if_sid>
+    <if_sid>61603, 92025, 92028, 92042, 92069</if_sid>
     <field name="win.eventdata.commandLine" type="pcre2">(?i)schtasks(\.exe)?.*/create.*/tn\s+\\?"?(gentlemen_system|UpdateSystem|UpdateUser|UpdateGU2?|DefU|SafeSync)\b</field>
     <description>Scheduled task $(win.eventdata.commandLine) matches a task name used by The Gentlemen ransomware. Possible pre-encryption activity.</description>
     <mitre>
@@ -50,7 +58,7 @@
 
   <!-- The Gentlemen: remote services created by the spread module -->
   <rule id="136801" level="12">
-    <if_sid>61603</if_sid>
+    <if_sid>61603, 92025, 92028, 92042, 92069</if_sid>
     <field name="win.eventdata.commandLine" type="pcre2">(?i)sc(\.exe)?\s+\\\\\\\\\S+\s+create\s+(DefSvc|UpdateSvc2?)\b</field>
     <description>Remote service $(win.eventdata.commandLine) matches a service name used by The Gentlemen ransomware to spread. Possible lateral movement.</description>
     <mitre>
@@ -102,7 +110,7 @@
   <!-- Both groups: shadow copy deletion. On review (2026-12-22): the pattern now allows the closing
        quote of a quoted path ("C:\Windows\System32\vssadmin.exe" delete shadows), which it missed. -->
   <rule id="136807" level="13">
-    <if_sid>61603</if_sid>
+    <if_sid>61603, 92025, 92028, 92042, 92069</if_sid>
     <field name="win.eventdata.commandLine" type="pcre2">(?i)(vssadmin(\.exe)?\\?"?\s+delete\s+shadows|wmic(\.exe)?\\?"?\s+shadowcopy\s+delete|Win32_ShadowCopy.*Delete)</field>
     <description>Volume shadow copies were deleted: $(win.eventdata.commandLine). Both The Gentlemen and n0n do this before encryption or data destruction.</description>
     <mitre>
@@ -123,7 +131,7 @@
 
   <!-- The Gentlemen: clearing of the main event logs -->
   <rule id="136808" level="12">
-    <if_sid>61603</if_sid>
+    <if_sid>61603, 92025, 92028, 92042, 92069</if_sid>
     <field name="win.eventdata.commandLine" type="pcre2">(?i)wevtutil(\.exe)?\s+(cl|clear-log)\s+\\?"?(System|Security|Application)\b</field>
     <description>A Windows event log was cleared: $(win.eventdata.commandLine).</description>
     <mitre>
@@ -133,7 +141,7 @@
 
   <!-- n0n: hidden local administrator accounts named like services -->
   <rule id="136809" level="12">
-    <if_sid>61603</if_sid>
+    <if_sid>61603, 92025, 92028, 92042, 92069</if_sid>
     <field name="win.eventdata.commandLine" type="pcre2">(?i)net1?(\.exe)?\s+user\s+(svc_upd|svc_reg)\b.*/add</field>
     <description>Local account created with a name n0n uses for hidden administrator accounts: $(win.eventdata.commandLine).</description>
     <mitre>
@@ -141,10 +149,22 @@
     </mitre>
   </rule>
 
-  <!-- The Gentlemen: host weakened before the payload runs -->
+  <!-- The Gentlemen: host weakened before the payload runs. Stock rule 92042 (level 0) takes every netsh
+       command first, so until 2026-12-23 this rule never saw one; see Load order. -->
   <rule id="136810" level="10">
-    <if_sid>61603</if_sid>
+    <if_sid>61603, 92025, 92028, 92042, 92069</if_sid>
     <field name="win.eventdata.commandLine" type="pcre2">(?i)(netsh(\.exe)?\s+advfirewall\s+set\s+\w+\s+state\s+off|netsh(\.exe)?\s+firewall\s+set\s+opmode\s+(mode=)?disable|Set-SmbServerConfiguration.*EnableSMB1Protocol\s+\$?true|netsh(\.exe)?\s+advfirewall\s+firewall\s+set\s+rule\s+group=\\?"?Network Discovery\\?"?\s+new\s+enable=yes)</field>
+    <description>Host firewall disabled, SMB1 enabled or Network Discovery opened: $(win.eventdata.commandLine). The Gentlemen prepares hosts this way before spreading.</description>
+    <mitre>
+      <id>T1562.004</id>
+    </mitre>
+  </rule>
+
+  <!-- Added 2026-12-23, not in the article: 134005 (134000-greenblood_ransomware.xml, level 12) takes
+       "netsh advfirewall set allprofiles state off" before 136810 can, so this rule repeats 136810 below
+       it and keeps that rule's level. -->
+  <rule id="136819" level="12">
+    <if_sid>134005</if_sid>
     <description>Host firewall disabled, SMB1 enabled or Network Discovery opened: $(win.eventdata.commandLine). The Gentlemen prepares hosts this way before spreading.</description>
     <mitre>
       <id>T1562.004</id>
@@ -153,7 +173,7 @@
 
   <!-- n0n: a logged-in browser session driven through remote debugging -->
   <rule id="136811" level="8">
-    <if_sid>61603</if_sid>
+    <if_sid>61603, 92025, 92028, 92042, 92069</if_sid>
     <field name="win.eventdata.image" type="pcre2">(?i)\\\\(chrome|msedge)\.exe$</field>
     <field name="win.eventdata.commandLine" type="pcre2">(?i)--remote-debugging-port=\d+.*--user-data-dir=|--user-data-dir=.*--remote-debugging-port=\d+</field>
     <description>Browser started with remote debugging against a named profile folder: $(win.eventdata.commandLine). n0n uses this to take over signed-in sessions. Expected on developer machines only.</description>
@@ -186,7 +206,7 @@
 
   <!-- Both groups: bulk copy to cloud storage -->
   <rule id="136814" level="10">
-    <if_sid>61603</if_sid>
+    <if_sid>61603, 92025, 92028, 92042, 92069</if_sid>
     <field name="win.eventdata.commandLine" type="pcre2">(?i)rclone(\.exe)?\\?"?\s+(copy|copyto|sync|move)\s</field>
     <description>rclone was run to copy data: $(win.eventdata.commandLine). Both groups use rclone or WinSCP to take data out.</description>
     <mitre>
@@ -208,7 +228,7 @@
 
   <!-- The Gentlemen: Cloudflare tunnel for hands-on access -->
   <rule id="136815" level="8">
-    <if_sid>61603</if_sid>
+    <if_sid>61603, 92025, 92028, 92042, 92069</if_sid>
     <field name="win.eventdata.commandLine" type="pcre2">(?i)cloudflared(\.exe)?\\?"?\s+(.*\s)?(tunnel|access)\s</field>
     <description>A Cloudflare tunnel was started: $(win.eventdata.commandLine). Confirm it is approved; The Gentlemen affiliates use these tunnels for remote access.</description>
     <mitre>
