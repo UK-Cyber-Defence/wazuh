@@ -243,3 +243,64 @@ A PowerShell script block holding `$global:?` raised 101306 before and nothing a
 Regression: of 3,113 events built from existing rules, 683 give a different result. 680 are events that carried a removed or rewritten rule's name and nothing else, and now fall to the level 3 record (661), a stock rule (6) or nothing (13). Two are generic Office child processes that 138100 no longer claims, and one is the ten-minute `ignore` timer of correlation rule 136316. The EDR, identity, client-application, SaaS and web suites (1,537 events) pass, the 89-event regression set matches `main`, and the extortion (221 of 223), IIS (50 of 50, and 26 samples), HAProxy (17) and Cisco ASA (11) tests are unchanged.
 
 In the private repository, `tools/build-ar-triggers.py --check` passes after its own change: the response lists drop the twelve triggers that are gone, and take 133201 in place of 101114 and 136807, 133208 and 136817 in place of 101044 and 101045.
+
+# Sysmon DNS Rules That Could Not Fire, Fixed on 2026-12-23
+
+Found during acceptance testing of the agent responses in the private repository.
+
+## The Fault
+
+`rules/109100-win_sysmon_new_events.xml` overwrites stock rule 61644 so that it records Sysmon event 22 (DNS query) at level 3. An overwritten rule keeps the place the original had, and 61644 comes before 61650, the stock rule for event 22. Every DNS query therefore goes to 61644, and 61650 never receives one.
+
+Seven rules named 61650 alone, so none of them had ever fired: 117688 to 117691 (data loss prevention), 133509 (Rhadamanthys), 142007 (njRAT) and 800025 (Brain Cipher). The correlation 117692, which counts 117689, could not fire either. The other 27 DNS rules already named both parents.
+
+## The Fix
+
+All seven now name `<if_sid>61650, 61644</if_sid>`.
+
+Three of them were also changed, because once reachable they did not do what they say:
+
+- **800025** matched any `.exe` that looks up `_ldap._tcp.dc._msdcs.<domain>`. `lsass.exe` makes that lookup on every domain member, so the rule would have raised level 12 across every Active Directory estate. The program must now run from a folder users can write to (`\Users\`, `\ProgramData\`, `\Temp\`, `\Windows\Temp\`, `\PerfLogs\`).
+- **117690** looked for `.onion.`, `.i2p.`, `.bit.` and `.bazar.` with a dot after each. Sysmon writes a name without a final dot, so `name.onion` did not match and `www.bit.ly` did. The endings are now matched at the end of the name, and `.onion` also before a gateway's domain (`name.onion.ws`).
+- **142007** matches any program run from `AppData\Local\Temp` that looks up any name, which installers and updaters do constantly. It is now level 6, was 12. Its `ignore="600"` already limits it to one alert in ten minutes on each manager.
+
+## Alerting Changes to Expect After Deployment
+
+These alerts are new. None has been seen on the cluster before, so their volume there is not known.
+
+- **117688, level 10**: any program, browsers included, looking up pastebin.com, transfer.sh, file.io, anonfiles.com, gofile.io, catbox.moe, pixeldrain.com, wetransfer.com or sendspace.com. Expect it wherever staff use WeTransfer.
+- **117689, level 12**: a name whose first label is 30 or more letters and digits. **117692, level 14**: a hundred of those in a minute. Some security and content-delivery products use long labels for their own lookups; if one is in use on an estate, it will need an exception beneath 117689.
+- **117690, level 13**: `.onion`, `.i2p`, `.bit` and `.bazar` names.
+- **117691, level 10**: every DNS query made by rclone, MEGAsync, MEGAcmd, gdrive, Telegram or Discord. Where Telegram or Discord desktop is in ordinary use this will be frequent.
+- **133509, level 12**: the Rhadamanthys loader path with a failed lookup. Specific.
+- **142007, level 6** and **800025, level 12**, as above.
+
+## Kept From Recurring
+
+`tools/lint-rules.py` has a new check, `sysmon-dns-parents`, for a rule that names 61650 without 61644. On the previous commit it reports the seven.
+
+## Testing
+
+On a Wazuh 4.14.11 manager with the public and private rulesets loaded; the configuration test exits 0 with no warnings.
+
+Fourteen DNS query events were sent before the change, with the parents alone, and with the three further changes.
+
+| Event | Before | Parents only | Final |
+|---|---|---|---|
+| Browser looks up wetransfer.com | 61644 (3) | 117688 (10) | 117688 (10) |
+| Program queries a 40-character label | 61644 (3) | 117689 (12) | 117689 (12) |
+| A `.onion` name | 61644 (3) | 117689 (12) | 117690 (13) |
+| `.onion` through a gateway | 61644 (3) | 117690 (13) | 117690 (13) |
+| `www.bit.ly` | 61644 (3) | 117690 (13) | 61644 (3) |
+| Discord desktop looks up discord.com | 61644 (3) | 117691 (10) | 117691 (10) |
+| Rhadamanthys loader, failed lookup | 61644 (3) | 133509 (12) | 133509 (12) |
+| Program in `AppData\Local\Temp` looks up a name | 61644 (3) | 142007 (12) | 142007 (6) |
+| Program in Downloads locates domain controllers | 61644 (3) | 800025 (12) | 800025 (12) |
+| `lsass.exe` locates domain controllers | 61644 (3) | 800025 (12) | 61644 (3) |
+| Outlook locates domain controllers, ordinary lookup | 61644 (3) | 61644 (3) | 61644 (3) |
+| Defender for Endpoint lookup | none | none | none |
+| Agentic AI marker domain | 211001 (12) | 211001 (12) | 211001 (12) |
+
+A burst of 105 long-label queries raised 61644 for each before, and 117689 with one 117692 afterwards.
+
+Of 3,113 events built from existing rules, four give a different result: the events for 117688 to 117691, which now raise those rules. No rule in the private repository names 61650 alone.

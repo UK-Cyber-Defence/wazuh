@@ -116,7 +116,7 @@
   </rule>
   <!-- Wazuh blog rule 100019 -->
   <rule id="133509" level="12">
-    <if_sid>61650</if_sid>
+    <if_sid>61650, 61644</if_sid>
     <field name="win.eventdata.image" type="pcre2">\\\\Users\\.+\\\\AppData\\\\Local\\\\Temp\\\\IXP00\w.TMP\\\\\d+\\\\\w+.scr</field>
     <field name="win.eventdata.queryName" type="pcre2">\w+.\w+</field>
     <field name="win.eventdata.queryStatus" type="pcre2">9003</field>
