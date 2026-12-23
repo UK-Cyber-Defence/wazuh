@@ -493,7 +493,7 @@ On 2026-12-05, rules were written for services in UK Cyber Defence's own estate 
 
 ### Client Application Rules
 
-On 2026-12-05, rules were written for applications found across client estates that had no coverage: remote access tools, backup and storage systems, server management controllers, identity and security services, endpoint and web security, and application servers. Carbon Black Cloud, Cortex XDR, Malwarebytes and Kaspersky Security Center followed later the same day, then Netskope and the identity and privileged-access products OneLogin, JumpCloud, Keycloak, authentik, CyberArk, Teleport and AD FS, then Jamf, PRTG, Infoblox, Zoom, Dropbox and Keeper, then the SaaS audit logs of Slack, Salesforce and Box and the Bitwarden and LastPass password managers, then the Traefik and Caddy web servers, Akamai's web application firewall, the Rspamd and SpamAssassin mail filters, and the CrowdSec and Fail2ban intrusion prevention tools. They use IDs 231000 to 235299, 100 per product.
+On 2026-12-05, rules were written for applications found across client estates that had no coverage: remote access tools, backup and storage systems, server management controllers, identity and security services, endpoint and web security, and application servers. Carbon Black Cloud, Cortex XDR, Malwarebytes and Kaspersky Security Center followed later the same day, then Netskope and the identity and privileged-access products OneLogin, JumpCloud, Keycloak, authentik, CyberArk, Teleport and AD FS, then Jamf, PRTG, Infoblox, Zoom, Dropbox and Keeper, then the SaaS audit logs of Slack, Salesforce and Box and the Bitwarden and LastPass password managers, then the Traefik and Caddy web servers, Akamai's web application firewall, the Rspamd and SpamAssassin mail filters, and the CrowdSec and Fail2ban intrusion prevention tools. They use IDs 231000 to 235299, 100 per product. On 2026-12-23 rules for attacks on Microsoft IIS and ASP.NET were added in 235300 to 235399, written from the published reports on the December 2026 vulnerabilities NemesIIS (CVE-2026-142748) and iis2bleed (CVE-2026-145705); they add to the Wazuh article's NemesIIS rules in `rules/145700-nemesiis_iis.xml`.
 
 The same change added `decoders/cef_raw_decoders.xml` and rule 101348. CEF lines that arrive without a syslog program name, which is how RFC 5424 senders such as Cortex XDR deliver them, previously matched no decoder and were lost. They now decode, raise 101348 at level 3, and reach the generic severity rules 101346 (level 7) and 101347 (level 10) in the same way as CEF with a BSD syslog header. This means header-less CEF from vendors without their own rules will start to appear as alerts.
 
@@ -542,6 +542,7 @@ The same change added `decoders/cef_raw_decoders.xml` and rule 101348. CEF lines
 | SpamAssassin spamd | `rules/235000-spamassassin.xml` | `spamassassin_decoders.xml`, stock rule 3501 for result lines |
 | CrowdSec alerts | `rules/235100-crowdsec.xml` | stock `json` |
 | Fail2ban | `rules/235200-fail2ban.xml` | `00-fail2ban_decoders.xml` |
+| Microsoft IIS and ASP.NET attacks | `rules/235300-iis_aspnet_attacks.xml` | stock web access log (IIS W3C) and Windows event channel decoders |
 
 [`CLIENT_APPLICATIONS.md`](CLIENT_APPLICATIONS.md) describes what each file detects, what each client must switch on to send the logs, how confident each format is and how the rules were tested.
 
@@ -564,7 +565,7 @@ Written on 2026-12-17 for [CVE-2026-131524](https://www.cyber-defence.io/tools/c
 
 ### Extortion Group Rules (n0n and The Gentlemen)
 
-**File:** `rules/136800-gentlemen_n0n_extortion.xml` · **Rule IDs:** 136800–136818 (range reserved to 136899; 136806 not used) · **18 rules**
+**File:** `rules/136800-gentlemen_n0n_extortion.xml` · **Rule IDs:** 136800–136819 (range reserved to 136899; 136806 not used) · **19 rules**
 
 Written in December 2026 for the two groups that led that month's rise in leak-site claims, and published with our article [n0n ransomware, The Gentlemen and the December extortion surge](https://www.cyber-defence.io/insights/december-2026-extortion-surge-n0n-the-gentlemen). The rules detect host behaviour described in the published research of Microsoft, ESET, Check Point, Unit 42 and SOCRadar. The Windows rules need Sysmon and sit beneath the stock Sysmon rules 61603, 61608, 61613 and 61615; 136816 needs file integrity monitoring with `report_changes` on `authorized_keys`.
 
@@ -588,8 +589,9 @@ Written in December 2026 for the two groups that led that month's rise in leak-s
 | 136816 | 14 | n0n operator SSH key (`root@3090-AI`) added to `authorized_keys` | n0n |
 | 136817 | 15 | Volume shadow copies deleted with `vssadmin` (136807 repeated below rule 133208, at that rule's level) | Both |
 | 136818 | 12 | rclone copy, sync or move started from cmd, PowerShell or Explorer (136814 repeated below rule 117698, at that rule's level) | Both |
+| 136819 | 12 | Host firewall disabled with `netsh advfirewall set allprofiles state off` (136810 repeated below rule 134005, at that rule's level) | The Gentlemen |
 
-The article's rule 136806 (a Defender exclusion for a whole drive) is not repeated here, because rule 995813 already detects every Defender exclusion. 136802 chains to stock rule 92300 and 136805 to stock rules 92207 and 92212 as well as to the Sysmon rules, because those stock rules otherwise claim the events first. For the same reason 136805 also chains to the data loss prevention rules 117682 and 117798, which take archives written in a user profile or by a scripting engine. Two older rules of a higher level took events that 136807 and 136814 are meant to name: 133208 (level 15) took `vssadmin delete shadows` and 117698 (level 12) took rclone started from cmd, PowerShell or Explorer. Rules 136817 and 136818, which are not in the article, repeat 136807 and 136814 below those two rules and keep their levels, so the alert carries this file's description and is no less severe than before. One existing rule still keeps events these rules would otherwise name: 800202 takes Run values written under HKLM by a program, and its file loads after this one, so it cannot be named as a parent here. Rules 136811, 136812 and 136815 fire on legitimate use and need exceptions for the hosts where that use belongs. Tested on Wazuh 4.14.11 with this whole repository loaded, by replaying Sysmon-shaped events through `wazuh-logtest` and with a live file integrity event for 136816; event channel records cannot be replayed through the stock decoders, so there is no sample file in `tests/`.
+The article's rule 136806 (a Defender exclusion for a whole drive) is not repeated here, because rule 995813 already detects every Defender exclusion. 136802 chains to stock rule 92300 and 136805 to stock rules 92207 and 92212 as well as to the Sysmon rules, because those stock rules otherwise claim the events first. For the same reason 136805 also chains to the data loss prevention rules 117682 and 117798, which take archives written in a user profile or by a scripting engine. Two older rules of a higher level took events that 136807 and 136814 are meant to name: 133208 (level 15) took `vssadmin delete shadows` and 117698 (level 12) took rclone started from cmd, PowerShell or Explorer. Rules 136817 and 136818, which are not in the article, repeat 136807 and 136814 below those two rules and keep their levels, so the alert carries this file's description and is no less severe than before. The stock level 0 rules 92025 (reg.exe), 92028 (PowerShell running a script), 92042 (netsh) and 92069 (any process started by WmiPrvSE) take those process events before a rule that names only 61603, so since 2026-12-23 every process rule in this file names them as parents too; until then 136810 never fired for a netsh command and none of the process rules fired for a command run over WMI. One existing rule still keeps events these rules would otherwise name: 800202 takes Run values written under HKLM by a program, and its file loads after this one, so it cannot be named as a parent here. Rules 136811, 136812 and 136815 fire on legitimate use and need exceptions for the hosts where that use belongs. Tested on Wazuh 4.14.11 with this whole repository loaded, by replaying Sysmon-shaped events through `wazuh-logtest` and with a live file integrity event for 136816; event channel records cannot be replayed through the stock decoders, so there is no sample file in `tests/`.
 
 ## Severity Levels
 
@@ -602,17 +604,17 @@ Rule levels across all files in `rules/`, using the standard Wazuh level meaning
 | 2 | System low priority notification | 62 |
 | 3 | Successful or authorised event | 813 |
 | 4 | System low priority error | 65 |
-| 5 | User-generated error | 346 |
-| 6 | Low-relevance attack | 165 |
+| 5 | User-generated error | 347 |
+| 6 | Low-relevance attack | 166 |
 | 7 | "Bad word" match | 310 |
-| 8 | First-time seen event | 354 |
+| 8 | First-time seen event | 355 |
 | 9 | Error from invalid source | 41 |
-| 10 | Multiple user-generated errors | 1321 |
+| 10 | Multiple user-generated errors | 1327 |
 | 11 | Integrity checking warning | 20 |
-| 12 | High-importance event | 835 |
-| 13 | Unusual error (high importance) | 754 |
-| 14 | High-importance security event | 99 |
-| 15 | Severe attack | 85 |
+| 12 | High-importance event | 844 |
+| 13 | Unusual error (high importance) | 761 |
+| 14 | High-importance security event | 109 |
+| 15 | Severe attack | 86 |
 | 16 | — | 13 |
 
 ## Repository Contents
@@ -734,7 +736,7 @@ Rule counts exclude `overwrite="yes"` rules, which redefine built-in Wazuh rules
 | `rules/136500-air_gapped.xml` | 136500 | 136504 | 5 | 0 |
 | `rules/136600-apt_repository_tampering.xml` | 136600 | 136606 | 7 | 0 |
 | `rules/136700-linux_impact.xml` | 136700 | 136715 | 16 | 0 |
-| `rules/136800-gentlemen_n0n_extortion.xml` | 136800 | 136818 | 18 | 0 |
+| `rules/136800-gentlemen_n0n_extortion.xml` | 136800 | 136819 | 19 | 0 |
 | `rules/136900-android_syslog.xml` | 136900 | 136900 | 1 | 0 |
 | `rules/137000-root_actions_auditd.xml` | 137000 | 137001 | 2 | 0 |
 | `rules/137100-windows_folder_access.xml` | 137100 | 137101 | 2 | 0 |
@@ -871,7 +873,7 @@ Rule counts exclude `overwrite="yes"` rules, which redefine built-in Wazuh rules
 | `rules/221100-cowrie.xml` | 221100 | 221104 | 5 | 0 |
 | `rules/221200-dirty_frag.xml` | 221200 | 221208 | 9 | 0 |
 | `rules/221300-copy_fail.xml` | 221300 | 221307 | 8 | 0 |
-| `rules/230000-haproxy.xml` | 230000 | 230021 | 19 | 0 |
+| `rules/230000-haproxy.xml` | 230000 | 230025 | 23 | 0 |
 | `rules/230100-keepalived.xml` | 230100 | 230110 | 11 | 0 |
 | `rules/230200-matrix.xml` | 230200 | 230212 | 13 | 0 |
 | `rules/230300-gophish.xml` | 230300 | 230321 | 14 | 0 |
@@ -921,6 +923,7 @@ Rule counts exclude `overwrite="yes"` rules, which redefine built-in Wazuh rules
 | `rules/235000-spamassassin.xml` | 235000 | 235014 | 6 | 0 |
 | `rules/235100-crowdsec.xml` | 235100 | 235119 | 8 | 0 |
 | `rules/235200-fail2ban.xml` | 235200 | 235219 | 10 | 0 |
+| `rules/235300-iis_aspnet_attacks.xml` | 235300 | 235370 | 31 | 0 |
 | `rules/300001-win_sigma_rules_builtin.xml` | 300001 | 300007 | 7 | 0 |
 | `rules/300100-cisco_secure_endpoint.xml` | 300100 | 300102 | 3 | 0 |
 | `rules/400200-open-audit.xml` | 400201 | 400225 | 24 | 0 |
@@ -937,7 +940,7 @@ Rule counts exclude `overwrite="yes"` rules, which redefine built-in Wazuh rules
 | `rules/local_rules.xml` | 100200 | 100417 | 32 | 0 |
 | `rules/sysmon_sensor_health_rules.xml` | 200600 | 200666 | 25 | 0 |
 
-**Totals:** 313 rule files, 5803 rules, 5 overrides of built-in rules.
+**Totals:** 314 rule files, 5839 rules, 5 overrides of built-in rules.
 
 ### Decoder Files
 
@@ -1039,8 +1042,8 @@ Rule counts exclude `overwrite="yes"` rules, which redefine built-in Wazuh rules
 - `lists/known-scanners` (31370 entries)
 - `lists/lynx-malware-hashes` (1 entries)
 - `lists/malicious-drivers` (319 entries)
-- `lists/malicious-ioc/malicious-domains` (200 entries)
-- `lists/malicious-ioc/malicious-ip` (199 entries)
+- `lists/malicious-ioc/malicious-domains` (207 entries)
+- `lists/malicious-ioc/malicious-ip` (214 entries)
 - `lists/malicious-ioc/malware-hashes` (282 entries)
 - `lists/malicious-powershell` (20 entries)
 - `lists/revstealer-domains` (5 entries)
@@ -1128,7 +1131,7 @@ Before committing, run the duplicate check against both repositories. It must re
 python3 tools/check-duplicates.py . ../wazuh-private
 ```
 
-IDs 110500 to 110599 are reserved for the Pulse Decoy honeypot sensor rules (110500 to 110560 in use). IDs 130000 to 136799 and 136900 to 145799 are used by the Wazuh blog files, 100 per article (145200 to 145299 is unused); 136800 to 136899 hold the extortion-group rules published with our Insights article of 22 December 2026, which were first issued under those numbers; 145800 to 149999 are free for future blog articles. 150000 to 150999 are reserved for the UK Cyber Defence Zeek sensor rules (150000 to 150142 and 150200 to 150256 in use), except 150100 to 150103 and 150150, which belong to Wazuh's own FireEye rules (`0780-fireeye_rules.xml`) and must never be reused. IDs 152000 to 152999 are for rules published with UK Cyber Defence's Insights articles on cyber-defence.io, 10 per article (152140 to 152149 hold the Cisco ASA and FTD rules for CVE-2026-131524). IDs 210000 to 219999 are reserved for the SOCFortress Agentic AI Attacks files and 220000 to 229999 for community imports, 100 per technology (221400 onwards are free). IDs 230000 to 230999 are for rules about UK Cyber Defence's own estate (230700 onwards are free) and 231000 to 239999 for applications common in client estates (235300 onwards are free), 100 per technology, 200600 to 200699 for Sysmon sensor health, and 101400 to 101458 hold the renumbered SOCFortress PowerShell script-block rules.
+IDs 110500 to 110599 are reserved for the Pulse Decoy honeypot sensor rules (110500 to 110560 in use). IDs 130000 to 136799 and 136900 to 145799 are used by the Wazuh blog files, 100 per article (145200 to 145299 is unused); 136800 to 136899 hold the extortion-group rules published with our Insights article of 22 December 2026, which were first issued under those numbers; 145800 to 149999 are free for future blog articles. 150000 to 150999 are reserved for the UK Cyber Defence Zeek sensor rules (150000 to 150142 and 150200 to 150256 in use), except 150100 to 150103 and 150150, which belong to Wazuh's own FireEye rules (`0780-fireeye_rules.xml`) and must never be reused. IDs 152000 to 152999 are for rules published with UK Cyber Defence's Insights articles on cyber-defence.io, 10 per article (152140 to 152149 hold the Cisco ASA and FTD rules for CVE-2026-131524). IDs 210000 to 219999 are reserved for the SOCFortress Agentic AI Attacks files and 220000 to 229999 for community imports, 100 per technology (221400 onwards are free). IDs 230000 to 230999 are for rules about UK Cyber Defence's own estate (230700 onwards are free) and 231000 to 239999 for applications common in client estates (235400 onwards are free), 100 per technology, 200600 to 200699 for Sysmon sensor health, and 101400 to 101458 hold the renumbered SOCFortress PowerShell script-block rules.
 
 Wazuh reads rule files in name order, and a rule can only name a parent that has already loaded. When an event matches a rule, Wazuh tries that rule's children with the level-0 children first, then the others from the highest level down; load order only decides between children of the same level. A new rule can therefore take events from an existing rule in any file if its level is higher, and from a rule in a later file if the levels are equal. A frequency rule (`if_matched_sid`) never fires over a level-0 rule, because Wazuh does not record an event whose final rule is level 0; give the counted rule level 1, which is still below the alert threshold. New parent decoders load after the stock decoders but can take lines from this repository's decoders whose file names sort later, so a prematch must be specific to its product. Before adding rules, test them against every existing rule that shares a parent, as described in [`SOCFORTRESS_SYNC.md`](SOCFORTRESS_SYNC.md#testing). In Wazuh's default regex syntax (OS_Regex) an unescaped `.` is a literal dot: use `\.+` or PCRE2 to mean any characters. Windows event channel fields under `win.eventdata` hold each backslash twice (`C:\\Windows\\System32`), while `win.system.message` holds it once; in PCRE2, separate path components with `\\+`, which matches either form. Inside analysisd fields have no `data.` prefix (that exists only in `alerts.json`), so write `win.eventdata.hashes`, not `data.win.eventdata.hashes`. To silence a stock rule for known-good activity, add a child rule rather than an `overwrite="yes"` copy: an overwrite keeps the stock parent but replaces all of the stock conditions. [`FAULT_FIXES.md`](FAULT_FIXES.md) records what each of these mistakes had broken. FIM rules that check a file's hash against a malware list belong in `100001-fim_malware_hash_checks.xml`, so they load before every path-based FIM rule. Decoder files from Wazuh's own directory and this repository are also loaded together in file-name order, so a decoder that must be tried before a stock one, or a child that needs a stock parent, takes a name that sorts in the right place (`00-` before everything, `0026-infoblox_decoders.xml` between the stock Apache and named decoders). Wazuh does not decode XML entities such as `&amp;` and `&lt;` in rule and decoder files; write `\x26` and `\x3c` in patterns instead. Rules cannot name a JSON key that shares a name with one of Wazuh's own fields, such as `status`, `action`, `user`, `srcip`, `url`, `protocol`, `id` or `data`, in any capitalisation; a collector that meets one adds a copy under another name. A correlation that counts events by group (`if_matched_group`) fires early on Windows events (in testing, a threshold of six fired on the fourth event and fifteen on the eighth), so correlations over Windows events count with `if_matched_sid`.
 

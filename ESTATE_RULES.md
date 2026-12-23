@@ -10,7 +10,7 @@ They use IDs 230000 to 230699, 100 per product. IDs from 230700 to 230999 are fr
 
 | Product | Rules | Decoder | Main detections |
 |---|---|---|---|
-| HAProxy | `rules/230000-haproxy.xml` | `decoders/haproxy_decoders.xml` | Backend server down (8) or back up (3); a backend with no server left (12); failed health checks; blocked requests, with a burst rule (10); resource exhaustion and internal errors; server-error bursts per backend (9); client-error scanning per source (10); bursts of TLS handshake failures (7). |
+| HAProxy | `rules/230000-haproxy.xml` | `decoders/haproxy_decoders.xml` | Backend server down (8) or back up (3); a backend with no server left (12); failed health checks; blocked requests, with a burst rule (10); resource exhaustion and internal errors; server-error bursts per backend (9); client-error scanning per source (10); bursts of TLS handshake failures (7). Since 2026-12-23: attack patterns in the request line (SQL injection, path traversal, Log4Shell, script and command injection, requests for sensitive files) answered with 2xx or 3xx (10) or refused (6), ten such requests from one address in two minutes (10), and requests shaped like the December 2026 IIS attacks NemesIIS and iis2bleed (12). |
 | keepalived | `rules/230100-keepalived.xml` | `decoders/keepalived_decoders.xml` | Node became MASTER (7), BACKUP (5) or FAULT (10); flapping, meaning three MASTER transitions in ten minutes (12); failed check scripts (7); VRRP adverts with the wrong password or from a host that is not a peer (10); a second master advertising, which suggests split brain (8). |
 | Matrix (Tuwunel) | `rules/230200-matrix.xml` | `decoders/tuwunel_decoders.xml` | Sign-ins (3); new account registered (8); password changes and deactivations; sign-in rate-limit table full (8); server errors and panics (12). Failed sign-ins come from the HAProxy or web proxy access log, with a password-guessing rule (10). |
 | Gophish | `rules/230300-gophish.xml` | `decoders/gophish_decoders.xml` | Failed admin sign-ins (5), with a password-guessing rule (10); refused API keys, with a guessing rule (10); campaign launched (6); users created, changed or deleted, and API key reset (7); the initial admin password written to the log (7). Simulation results are also logged at level 3: form submissions and reported e-mails. |
@@ -76,6 +76,8 @@ Graylog's index retention deletes old indices through the Data Node, so expected
 **nftables, OpenVPN, Postfix, Suricata and Apache or nginx.** The stock Wazuh ruleset already covers these. nftables drops are logged in the same form as iptables drops when a `log prefix` is set.
 
 ## Testing
+
+The HAProxy attack rules added on 2026-12-23 were tested with 17 log lines through the manager's logtest: each new rule fired, ordinary requests raised nothing, and the availability, blocked-connection and error rules fired as before. The lines are kept in `tests/haproxy-samples.jsonl` and replayed by the manager test on every change.
 
 `wazuh-analysisd -t` passes, and `tools/check-duplicates.py` finds no duplicates across both repositories.
 

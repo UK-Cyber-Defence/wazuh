@@ -1,0 +1,417 @@
+<!--
+  UK Cyber Defence, 2026-12-23 (UTC): attacks on Microsoft IIS and ASP.NET. ID range 235300 to 235399.
+
+  Written for the December 2026 IIS vulnerabilities, from the published incident reports listed below. These rules
+  add to rules/145700-nemesiis_iis.xml (the Wazuh article's rules for NemesIIS) and repeat none of it.
+
+    CVE-2026-142748 "NemesIIS": code injection in ASP.NET on .NET Framework, reached through IIS without
+                    authentication. Patched 8 December 2026 and exploited since 9 December.
+    CVE-2026-145705 "iis2bleed": HTTP.sys reads past the end of a cached file on HTTP/2 and HTTP/3 range requests,
+                    which can leak web.config when it is asked for by its 8.3 short name.
+    CVE-2026-105519: IIS path-equivalence flaw. No request details had been published when these rules were
+                    written, so there is no rule for it here.
+
+  Sources (indicators and behaviour; no rule text was taken from them):
+    Huntress ......: https://www.huntress.com/blog/nemesiis-exploitation-iis-aspnet
+    Unit 42 .......: https://unit42.paloaltonetworks.com/nemesiis-cve-2026-142748/
+    Zscaler .......: https://www.zscaler.com/blogs/security-research/cve-2026-142748-pre-authentication-remote-code-execution-iis-and-asp-net
+    CERT-EU .......: https://cert.europa.eu/publications/security-advisories/2026-024/
+    iis2bleed .....: https://iis2bleed.com/
+
+  Log sources:
+    A. IIS W3C logs (log_format iis), read by the stock web access log decoders: 235300 to 235312.
+    B. Sysmon event 1 and, for hosts without Sysmon, Security event 4688 (which needs "Audit Process
+       Creation"; the command-line rule also needs command lines included in that event): 235320 to 235326.
+    C. Sysmon event 11 and file integrity monitoring: 235330 to 235334.
+    D. Security events 4698 and 4720, and schtasks.exe command lines: 235340 to 235342.
+    E. ASP.NET event 1316 in the Application log: 235350 and 235351.
+    F. Sysmon events 3 and 22: 235360 and 235361.
+    G. An exploitation request followed by a child process of the IIS worker on the same host: 235370.
+
+  Notes:
+    The request rules read the "url" field, which holds cs-uri-stem and cs-uri-query separated by a space. IIS
+    writes the stem decoded, so Unicode characters arrive as UTF-8 bytes; the patterns also accept the
+    percent-encoded forms. The HTTP status says nothing about whether an attempt worked.
+    Behind a reverse proxy the client address in the IIS log is the proxy's unless X-Forwarded-For is logged.
+    The addresses and domains are those the reports name as exploitation sources, payload hosts or command and
+    control. They date from December 2026 and will go stale; they are also in lists/malicious-ioc.
+    Level 0 stock rule 31108 takes ordinary 2xx and 3xx requests first, so the request rules name it as a parent.
+    The Sysmon rules name the stock level 0 rules that take some events first: 92025 (reg.exe), 92028 (PowerShell
+    running a script), 92042 (netsh) and 92069 (anything started by WmiPrvSE) for event 1, and 92216 (PowerShell
+    writing a .tmp file) for event 11.
+    The characters "less than", "greater than" and "ampersand" are written as \x3c, \x3e and \x26 in patterns,
+    because Wazuh passes XML entities to PCRE2 unchanged.
+-->
+<group name="iis,nemesiis,">
+
+  <!-- ===================== A. IIS request log ===================== -->
+
+  <!-- An ASP.NET cookieless token such as /(X(A))/ or /(S(...))/ is legitimate on its own. Together with a run
+       of dot segments, or in a path of 200 characters or more, it is the shape the reports describe. -->
+  <rule id="235300" level="10">
+    <if_sid>31100, 31108</if_sid>
+    <url type="pcre2">(?i)^(?=[^\s?]*/\((?:[AFSX]\([^()\s/]{0,400}\)){1,4}\)/)(?:(?=[^\s?]*(?:/\.{2,}){2})|(?=[^\s?]{200,}))</url>
+    <description>IIS: request path with an ASP.NET cookieless token and dot-segment or length padding, the shape of NemesIIS exploitation (CVE-2026-142748), from $(srcip): $(url)</description>
+    <mitre>
+      <id>T1190</id>
+    </mitre>
+    <group>nemesiis_exploit,attack,</group>
+  </rule>
+
+  <!-- A Unicode quotation mark (U+201C, U+201D) in the path, or a Unicode line or paragraph separator
+       (U+2028, U+2029) anywhere. Curly quotes in a query string are common in search terms and are not matched. -->
+  <rule id="235302" level="10">
+    <if_sid>31100, 31108</if_sid>
+    <url type="pcre2">(?i)^[^\s?]*(?:%E2%80%9[CD]|%u201[CD]|\xE2\x80[\x9C\x9D])|%E2%80%A[89]|%u202[89]|\xE2\x80[\xA8\xA9]</url>
+    <description>IIS: Unicode quotation mark in the request path or Unicode line separator in the request, as used to break out of ASP.NET generated code (CVE-2026-142748), from $(srcip): $(url)</description>
+    <mitre>
+      <id>T1190</id>
+    </mitre>
+    <group>nemesiis_exploit,attack,</group>
+  </rule>
+
+  <!-- Both characters in one path, or a path that starts with a colon, a quotation mark and ",1)". -->
+  <rule id="235303" level="13">
+    <if_sid>31100, 31108</if_sid>
+    <url type="pcre2">(?i)^/:(?:"|%22|%E2%80%9[CD]|%u201[CD]|\xE2\x80[\x9C\x9D]),1\)|^(?=[^\s?]*(?:%E2%80%9[CD]|%u201[CD]|\xE2\x80[\x9C\x9D]))(?=[^\s?]*(?:%E2%80%A[89]|%u202[89]|\xE2\x80[\xA8\xA9]))</url>
+    <description>IIS: NemesIIS exploitation request (CVE-2026-142748), with a Unicode quotation mark and line separator or the known path prefix, from $(srcip): $(url)</description>
+    <mitre>
+      <id>T1190</id>
+    </mitre>
+    <group>nemesiis_exploit,attack,</group>
+  </rule>
+
+  <!-- Fragments of the injected VB.NET code and of the public proof of concept. -->
+  <rule id="235304" level="12">
+    <if_sid>31100, 31108</if_sid>
+    <url type="pcre2">(?i)HttpContext\.Current\.Response|(?:#|%23)Const[\s+]{1,3}P=1|Sub[\s+]{1,3}R\(__ctrl\)|NEMESIIS-RCE|WScript\.Shell|Diagnostics\.Process\.Start</url>
+    <description>IIS: injected VB.NET code or NemesIIS proof-of-concept marker in a request (CVE-2026-142748) from $(srcip): $(url)</description>
+    <mitre>
+      <id>T1190</id>
+    </mitre>
+    <group>nemesiis_exploit,attack,</group>
+  </rule>
+
+  <!-- Attackers write command output to o_ plus six characters .txt and fetch it over HTTP. -->
+  <rule id="235305" level="12">
+    <if_sid>31100, 31108</if_sid>
+    <url type="pcre2">(?i)^/(?:[^\s?]*/)?o_[a-z0-9]{6}\.txt(?:\s|\?|$)</url>
+    <description>IIS: request for a NemesIIS command-output file from $(srcip), answered with $(id): $(url)</description>
+    <mitre>
+      <id>T1190</id>
+    </mitre>
+    <group>nemesiis_exploit,attack,</group>
+  </rule>
+
+  <rule id="235306" level="14">
+    <if_sid>235305</if_sid>
+    <id>^200$</id>
+    <description>IIS: a NemesIIS command-output file was served to $(srcip), so commands have run on this server: $(url)</description>
+    <mitre>
+      <id>T1190</id>
+    </mitre>
+    <group>nemesiis_exploit,attack,</group>
+  </rule>
+
+  <!-- Web shell names from the reports: _vti_ plus six hexadecimal characters .aspx, and default.aspx spelt
+       with a capital I in place of the lower-case l. -->
+  <rule id="235307" level="13">
+    <if_sid>31100, 31108</if_sid>
+    <url type="pcre2">(?i:/_vti_[0-9a-f]{6}\.aspx)|/defauIt\.aspx</url>
+    <description>IIS: request for a web shell name used after NemesIIS exploitation, from $(srcip), answered with $(id): $(url)</description>
+    <mitre>
+      <id>T1505.003</id>
+    </mitre>
+    <group>nemesiis_exploit,attack,</group>
+  </rule>
+
+  <rule id="235308" level="10">
+    <if_sid>31100, 31108</if_sid>
+    <regex type="pcre2">\s(?:168\.144\.137\.247|198\.211\.104\.54|104\.243\.43\.115|107\.150\.20\.229|132\.243\.175\.158|134\.255\.225\.217|149\.104\.111\.71|149\.56\.17\.168|180\.71\.194\.241|38\.242\.137\.130|59\.96\.60\.100|129\.226\.91\.205|38\.102\.85\.181|45\.39\.198\.18|38\.33\.137\.165)\s</regex>
+    <description>IIS: request involving an address reported in NemesIIS exploitation, client $(srcip), answered with $(id): $(url)</description>
+    <mitre>
+      <id>T1190</id>
+    </mitre>
+    <group>nemesiis_ioc,attack,</group>
+  </rule>
+
+  <!-- iis2bleed. Nothing legitimate asks for a configuration file by its 8.3 short name (WEB~1.CON). A 206
+       answer to that request, or to the same client shortly afterwards, is the leak itself. -->
+  <rule id="235310" level="8">
+    <if_sid>31100, 31108</if_sid>
+    <url type="pcre2">(?i)^[^\s?]*/[^/\s?~]{1,6}~\d\.con(?:\s|\?|$)</url>
+    <description>IIS: request for a configuration file by its 8.3 short name from $(srcip), answered with $(id) (iis2bleed, CVE-2026-145705): $(url)</description>
+    <mitre>
+      <id>T1190</id>
+    </mitre>
+    <group>iis_shortname_config,attack,</group>
+  </rule>
+
+  <rule id="235311" level="14">
+    <if_sid>235310</if_sid>
+    <id>^206$</id>
+    <description>IIS: partial content returned to $(srcip) for a configuration file's 8.3 short name. The contents of web.config may have leaked (iis2bleed, CVE-2026-145705): $(url)</description>
+    <mitre>
+      <id>T1190</id>
+    </mitre>
+    <group>iis_shortname_config,attack,</group>
+  </rule>
+
+  <rule id="235312" level="12" timeframe="120">
+    <if_sid>31108</if_sid>
+    <id>^206$</id>
+    <url type="pcre2" negate="yes">(?i)~\d\.con(?:\s|\?|$)</url>
+    <if_matched_group>iis_shortname_config</if_matched_group>
+    <same_srcip />
+    <description>IIS: partial content returned to $(srcip) within two minutes of its request for a configuration file's short name (iis2bleed, CVE-2026-145705): $(url)</description>
+    <mitre>
+      <id>T1190</id>
+    </mitre>
+    <group>attack,</group>
+  </rule>
+
+  <!-- ===================== B. Processes ===================== -->
+
+  <rule id="235320" level="13">
+    <if_sid>61603, 92025, 92028, 92042, 92069</if_sid>
+    <field name="win.eventdata.parentImage" type="pcre2">(?i)\\w3wp\.exe$</field>
+    <field name="win.eventdata.image" type="pcre2">(?i)\\MSBuild\.exe$</field>
+    <description>IIS: the IIS worker process started MSBuild on $(win.system.computer): $(win.eventdata.commandLine). Reported as a reliable sign of compromise after NemesIIS exploitation.</description>
+    <mitre>
+      <id>T1127.001</id>
+      <id>T1190</id>
+    </mitre>
+    <group>nemesiis_shell,</group>
+  </rule>
+
+  <!-- The Wazuh article's rules cover the worker starting cmd.exe and PowerShell. Attackers also start these
+       tools directly. -->
+  <rule id="235321" level="12">
+    <if_sid>61603, 92025, 92028, 92042, 92069</if_sid>
+    <field name="win.eventdata.parentImage" type="pcre2">(?i)\\w3wp\.exe$</field>
+    <field name="win.eventdata.image" type="pcre2">(?i)\\(?:whoami|hostname|ipconfig|tasklist|netstat|net1?|route|systeminfo|nltest|quser|certutil|curl|bitsadmin|mshta|rundll32|regsvr32|wscript|cscript|reg|wmic|schtasks|findstr|appcmd|aspnet_regiis)\.exe$</field>
+    <description>IIS: the IIS worker process started $(win.eventdata.image) on $(win.system.computer): $(win.eventdata.commandLine). Web applications do not normally run this tool; likely code execution on the web server.</description>
+    <mitre>
+      <id>T1190</id>
+      <id>T1059</id>
+    </mitre>
+    <group>nemesiis_shell,</group>
+  </rule>
+
+  <!-- Names the reports give for output files, staging folders, the proof-of-execution echo, the scheduled
+       tasks, the miner's files and the hidden administrator account. -->
+  <rule id="235322" level="14">
+    <if_sid>61603, 92025, 92028, 92042, 92069</if_sid>
+    <field name="win.eventdata.commandLine" type="pcre2">(?i)[\\/]Windows[\\/]+Temp[\\/]+(?:o_[a-z0-9]{6}|nem_[0-9a-f]{8})\.txt|echo\s+(?:NEMESIIS-)?RCE:|[\\/]ProgramData[\\/]+DeviceHealth_[0-9a-f]{6,12}[\\/]|[\\/]ProgramData[\\/]+wmca-[0-9a-f]{8}[\\/]|nemesis_url|\bnmsadm\b|WinSvcCacheUpdate|nm-dog\.bat|nm-helper\.exe|[\\/]DeviceHealth[\\/]+D[0-9a-f]{10}\b</field>
+    <description>IIS: command line with a name used in NemesIIS post-exploitation on $(win.system.computer): $(win.eventdata.commandLine)</description>
+    <mitre>
+      <id>T1190</id>
+      <id>T1059.003</id>
+    </mitre>
+    <group>nemesiis_ioc,</group>
+  </rule>
+
+  <rule id="235323" level="12">
+    <if_sid>61603, 92025, 92028, 92042, 92069</if_sid>
+    <field name="win.eventdata.commandLine" type="pcre2">(?i)(?:^|[^\d.])(?:168\.144\.137\.247|198\.211\.104\.54|104\.243\.43\.115|107\.150\.20\.229|132\.243\.175\.158|134\.255\.225\.217|149\.104\.111\.71|149\.56\.17\.168|180\.71\.194\.241|38\.242\.137\.130|59\.96\.60\.100|129\.226\.91\.205|38\.102\.85\.181|45\.39\.198\.18|38\.33\.137\.165)(?![\d.])|gupdateonline\.com|parsleymedia\.com|888317\.xyz|f1push-eino\.workers\.dev|45-39-198-18\.sslip\.io|kaquanhao\.oss-cn-hongkong\.aliyuncs\.com|moneroocean\.stream</field>
+    <description>IIS: command line refers to an address or domain reported in NemesIIS exploitation, on $(win.system.computer): $(win.eventdata.commandLine)</description>
+    <mitre>
+      <id>T1105</id>
+    </mitre>
+    <group>nemesiis_ioc,</group>
+  </rule>
+
+  <rule id="235324" level="13">
+    <if_sid>61603, 92025, 92028, 92042, 92069</if_sid>
+    <field name="win.eventdata.image" type="pcre2">(?i)\\Windows\\+Temp\\+(?:gp|kom)\.exe$|\\nm-helper\.exe$|\\ASPNET_Cache\\+iisexpress_worker\.exe$</field>
+    <description>IIS: a tool dropped after NemesIIS exploitation ran on $(win.system.computer): $(win.eventdata.image) (GodPotato, the Komari agent or a renamed XMRig miner in the reports)</description>
+    <mitre>
+      <id>T1496</id>
+      <id>T1068</id>
+    </mitre>
+    <group>nemesiis_ioc,</group>
+  </rule>
+
+  <!-- The same two detections from Security event 4688, for servers without Sysmon. -->
+  <rule id="235325" level="12">
+    <if_sid>67027</if_sid>
+    <field name="win.eventdata.parentProcessName" type="pcre2">(?i)\\w3wp\.exe$</field>
+    <field name="win.eventdata.newProcessName" type="pcre2">(?i)\\(?:cmd|powershell|pwsh|MSBuild|whoami|hostname|ipconfig|tasklist|netstat|net1?|route|systeminfo|nltest|quser|certutil|curl|bitsadmin|mshta|rundll32|regsvr32|wscript|cscript|reg|wmic|schtasks|findstr|appcmd|aspnet_regiis)\.exe$</field>
+    <description>IIS: the IIS worker process started $(win.eventdata.newProcessName) on $(win.system.computer) (Security event 4688). Likely code execution on the web server.</description>
+    <mitre>
+      <id>T1190</id>
+      <id>T1059</id>
+    </mitre>
+    <group>nemesiis_shell,</group>
+  </rule>
+
+  <rule id="235326" level="14">
+    <if_sid>67027</if_sid>
+    <field name="win.eventdata.commandLine" type="pcre2">(?i)[\\/]Windows[\\/]+Temp[\\/]+(?:o_[a-z0-9]{6}|nem_[0-9a-f]{8})\.txt|echo\s+(?:NEMESIIS-)?RCE:|[\\/]ProgramData[\\/]+DeviceHealth_[0-9a-f]{6,12}[\\/]|[\\/]ProgramData[\\/]+wmca-[0-9a-f]{8}[\\/]|nemesis_url|\bnmsadm\b|WinSvcCacheUpdate|nm-dog\.bat|nm-helper\.exe|[\\/]DeviceHealth[\\/]+D[0-9a-f]{10}\b</field>
+    <description>IIS: command line with a name used in NemesIIS post-exploitation on $(win.system.computer) (Security event 4688): $(win.eventdata.commandLine)</description>
+    <mitre>
+      <id>T1190</id>
+      <id>T1059.003</id>
+    </mitre>
+    <group>nemesiis_ioc,</group>
+  </rule>
+
+  <!-- ===================== C. Files ===================== -->
+
+  <rule id="235330" level="14">
+    <if_sid>61613, 92216</if_sid>
+    <field name="win.eventdata.targetFilename" type="pcre2">(?i)\\Windows\\+Temp\\+(?:o_[a-z0-9]{6}\.txt|nem_[0-9a-f]{8}\.txt|nemesis_url-main_\d+\.txt|H_[0-9a-f]{6}\\)|\\SystemTemp\\+nemesis_url\\|\\ProgramData\\+DeviceHealth_(?:marker_)?[0-9a-f]{6,12}|\\ProgramData\\+wmca-[0-9a-f]{8}\\|\\EdgeComponentStaging\\|\\Startup\\+(?:MicrosoftEdgeUpdate|[0-9a-f]{8}_svc)\.cmd$</field>
+    <description>IIS: file written with a name used in NemesIIS post-exploitation on $(win.system.computer): $(win.eventdata.targetFilename) by $(win.eventdata.image)</description>
+    <mitre>
+      <id>T1190</id>
+    </mitre>
+    <group>nemesiis_ioc,</group>
+  </rule>
+
+  <rule id="235331" level="14">
+    <if_sid>61613, 92216</if_sid>
+    <field name="win.eventdata.targetFilename" type="pcre2">(?i:\\_vti_[0-9a-f]{6}\.aspx$)|\\defauIt\.aspx$</field>
+    <description>IIS: web shell written with a name used after NemesIIS exploitation on $(win.system.computer): $(win.eventdata.targetFilename) by $(win.eventdata.image)</description>
+    <mitre>
+      <id>T1505.003</id>
+    </mitre>
+    <group>nemesiis_ioc,</group>
+  </rule>
+
+  <!-- ASP.NET compiles pages into "Temporary ASP.NET Files"; anything else of these types written by the
+       worker is a dropped page, script or program. An application that lets users upload such files needs
+       an exception. -->
+  <rule id="235332" level="12">
+    <if_sid>61613, 92216</if_sid>
+    <field name="win.eventdata.image" type="pcre2">(?i)\\w3wp\.exe$</field>
+    <field name="win.eventdata.targetFilename" type="pcre2">(?i)^(?!.*Temporary ASP\.NET Files).*\.(?:aspx|ashx|asmx|asp|cshtml|exe|ps1|bat|cmd|vbs)$</field>
+    <description>IIS: the IIS worker process wrote a page, script or program on $(win.system.computer): $(win.eventdata.targetFilename). Possible web shell or dropped tool.</description>
+    <mitre>
+      <id>T1505.003</id>
+    </mitre>
+    <group>nemesiis_ioc,</group>
+  </rule>
+
+  <rule id="235333" level="14">
+    <if_sid>61613, 92216</if_sid>
+    <field name="win.eventdata.targetFilename" type="pcre2">(?i)\.sorry$</field>
+    <description>IIS: file with the .sorry extension written on $(win.system.computer): $(win.eventdata.targetFilename). This is the extension of the ransomware deployed through NemesIIS.</description>
+    <mitre>
+      <id>T1486</id>
+    </mitre>
+    <group>nemesiis_ioc,ransomware,</group>
+  </rule>
+
+  <!-- File integrity monitoring reports Windows paths in lower case. -->
+  <rule id="235334" level="14">
+    <if_sid>554</if_sid>
+    <field name="file" type="pcre2">(?i)[\\/]_vti_[0-9a-f]{6}\.aspx$|[\\/]defauit\.aspx$|\.sorry$|[\\/]windows[\\/]temp[\\/](?:o_[a-z0-9]{6}|nem_[0-9a-f]{8})\.txt$|[\\/]programdata[\\/](?:devicehealth_|wmca-[0-9a-f]{8}[\\/])</field>
+    <description>IIS: file added with a name used in NemesIIS post-exploitation: $(file)</description>
+    <mitre>
+      <id>T1505.003</id>
+      <id>T1486</id>
+    </mitre>
+    <group>nemesiis_ioc,</group>
+  </rule>
+
+  <!-- ===================== D. Persistence ===================== -->
+
+  <rule id="235340" level="14">
+    <if_sid>60228</if_sid>
+    <field name="win.eventdata.taskName" type="pcre2">(?i)\\(?:WinSvcCacheUpdate|UpdateIntegrity|MicrosoftEdgeUpdateTask[0-9a-f]{4}|WinComponent|WinUpdate|WinWatchdog)$|\\Microsoft\\+Windows\\+DeviceHealth\\+D[0-9a-f]{10}$</field>
+    <description>IIS: scheduled task created with a name used for persistence after NemesIIS exploitation, on $(win.system.computer): $(win.eventdata.taskName)</description>
+    <mitre>
+      <id>T1053.005</id>
+    </mitre>
+    <group>nemesiis_ioc,</group>
+  </rule>
+
+  <rule id="235341" level="13">
+    <if_sid>61603, 92025, 92028, 92042, 92069</if_sid>
+    <field name="win.eventdata.image" type="pcre2">(?i)\\schtasks\.exe$</field>
+    <field name="win.eventdata.commandLine" type="pcre2">(?i)/create.{0,200}?(?:WinSvcCacheUpdate|UpdateIntegrity|MicrosoftEdgeUpdateTask[0-9a-f]{4}\b|DeviceHealth[\\/]+D[0-9a-f]{10}\b)</field>
+    <description>IIS: schtasks created a task with a name used for persistence after NemesIIS exploitation, on $(win.system.computer): $(win.eventdata.commandLine)</description>
+    <mitre>
+      <id>T1053.005</id>
+    </mitre>
+    <group>nemesiis_ioc,</group>
+  </rule>
+
+  <rule id="235342" level="14">
+    <if_sid>60109</if_sid>
+    <field name="win.eventdata.targetUserName" type="pcre2">(?i)^nmsadm$</field>
+    <description>IIS: local account nmsadm created on $(win.system.computer). The reports name it as the hidden administrator account added after NemesIIS exploitation.</description>
+    <mitre>
+      <id>T1136.001</id>
+    </mitre>
+    <group>nemesiis_ioc,</group>
+  </rule>
+
+  <!-- ===================== E. Stolen machine keys ===================== -->
+
+  <!-- ASP.NET logs event 1316 when a ViewState fails its integrity check. A few are normal after a deployment
+       or an application pool recycle. A burst is what testing a stolen or guessed machine key looks like, and
+       machine keys are what the attackers collect. Stock rules 60600 and 60601 (level 0) take informational
+       and warning events from the Application log first, so they are named as parents. -->
+  <rule id="235350" level="5">
+    <if_sid>60003, 60600, 60601</if_sid>
+    <field name="win.system.providerName" type="pcre2">(?i)^ASP\.NET</field>
+    <field name="win.system.eventID">^1316$</field>
+    <description>IIS: ASP.NET rejected a ViewState that failed its integrity check on $(win.system.computer).</description>
+    <mitre>
+      <id>T1190</id>
+    </mitre>
+    <group>iis_viewstate,</group>
+  </rule>
+
+  <rule id="235351" level="10" frequency="10" timeframe="120">
+    <if_matched_sid>235350</if_matched_sid>
+    <description>IIS: ten or more ViewState integrity failures on $(win.system.computer) within two minutes. Possible testing of a stolen ASP.NET machine key.</description>
+    <mitre>
+      <id>T1190</id>
+    </mitre>
+    <group>iis_viewstate,attack,</group>
+  </rule>
+
+  <!-- ===================== F. Network ===================== -->
+
+  <!-- Stock rules 92101 (PowerShell over TCP) and 92108 (port 3389) are level 0 and take those connections
+       first, so they are named as parents as well. -->
+  <rule id="235360" level="13">
+    <if_sid>61605, 92101, 92108</if_sid>
+    <field name="win.eventdata.destinationIp" type="pcre2">^(?:168\.144\.137\.247|198\.211\.104\.54|104\.243\.43\.115|107\.150\.20\.229|132\.243\.175\.158|134\.255\.225\.217|149\.104\.111\.71|149\.56\.17\.168|180\.71\.194\.241|38\.242\.137\.130|59\.96\.60\.100|129\.226\.91\.205|38\.102\.85\.181|45\.39\.198\.18|38\.33\.137\.165)$</field>
+    <description>IIS: $(win.eventdata.image) on $(win.system.computer) connected to $(win.eventdata.destinationIp), an address reported as NemesIIS payload or command and control infrastructure.</description>
+    <mitre>
+      <id>T1071.001</id>
+    </mitre>
+    <group>nemesiis_ioc,</group>
+  </rule>
+
+  <!-- 61644 is the DNS query record in this ruleset and takes the event before 61650 (see
+       109100-win_sysmon_new_events.xml). -->
+  <rule id="235361" level="13">
+    <if_sid>61650, 61644</if_sid>
+    <field name="win.eventdata.queryName" type="pcre2">(?i)(?:^|\.)(?:gupdateonline\.com|parsleymedia\.com|888317\.xyz|f1push-eino\.workers\.dev|45-39-198-18\.sslip\.io|kaquanhao\.oss-cn-hongkong\.aliyuncs\.com|moneroocean\.stream)$</field>
+    <description>IIS: $(win.eventdata.image) on $(win.system.computer) looked up $(win.eventdata.queryName), a domain reported in NemesIIS post-exploitation (command and control, payload hosting or mining).</description>
+    <mitre>
+      <id>T1071.004</id>
+    </mitre>
+    <group>nemesiis_ioc,</group>
+  </rule>
+
+  <!-- ===================== G. Request followed by execution ===================== -->
+
+  <!-- Frequency rules count events from one agent unless told otherwise, so this pairs an exploitation request
+       in a server's IIS log with a worker child process on the same server. -->
+  <rule id="235370" level="15" timeframe="300">
+    <if_group>nemesiis_shell</if_group>
+    <if_matched_group>nemesiis_exploit</if_matched_group>
+    <description>IIS: the IIS worker process on $(win.system.computer) started a child process within five minutes of a NemesIIS exploitation request to this server. The server is probably compromised. Command line: $(win.eventdata.commandLine)</description>
+    <mitre>
+      <id>T1190</id>
+      <id>T1059</id>
+    </mitre>
+    <group>nemesiis_chain,</group>
+  </rule>
+
+</group>

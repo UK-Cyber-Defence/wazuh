@@ -88,3 +88,28 @@ For the Sysmon rules, one plain event of each type from 1 to 29 was sent before 
 The new `ldapadd` patterns gave the same result as the old ones on 1,000,000 generated single-line argument strings, of which 97,625 matched. A line break inside the `-D`, `-w`, `-f` sequence can give a different result; Tetragon reports arguments on one line. Three real command lines still raised 700051 and 700052 through `wazuh-logtest`.
 
 3,113 events built from the conditions of existing rules were run with and without these changes. Ten results changed, all of them the new records for events 20, 21, 23, 24 and 25. The client-application, identity, SaaS and web suites (1,537 events) pass, the 89-event regression set gives the same results as on `main`, and the 45 blog samples still reach their rules.
+
+# Fault Fixes on 2026-12-23
+
+These two faults were found while testing the IIS and ASP.NET rules in `rules/235300-iis_aspnet_attacks.xml`. Both had the same cause as the faults fixed the day before: another rule took the event first. They were missed then because the test events carried no `OriginalFileName` field, which real Sysmon process events always have and which several stock rules test.
+
+## Alerting Changes to Expect After Deployment
+
+A command shell started by the IIS worker process raises 145702 (level 12) where it used to raise 211233 (level 10), and its more specific children 145704 to 145707 (hidden or encoded PowerShell, machine-key theft, reconnaissance and downloads from an IIS-worker shell, levels 11 to 14) fire for the first time in that case.
+
+A netsh command that turns off the host firewall, enables SMB1 or opens Network Discovery raises 136810 (level 10) for the first time. The form `netsh advfirewall set allprofiles state off` raises 136819 (level 12) where it used to raise 134005. The process rules for the n0n and The Gentlemen groups also fire for commands run over WMI, which they did not before.
+
+## Faults Fixed
+
+1. **Rule 145702 never fired for a shell started directly by the IIS worker.** The rule hung from stock rule 92052 (a command prompt started by an unusual process, level 4). Rule 211233 (a web or database service starting a shell or download tool, level 10) hangs from the stock process rule 61603 and matches the same event, and a level 10 rule is tried before a level 4 one. Rule 145702 now also hangs from 61603, with a condition that the process is `cmd.exe`, so its own level 12 puts it first. Its children 145704 to 145707 depended on it and were silent for the same reason.
+2. **Four stock level 0 rules took process events before the extortion-group rules.** Stock rules 92025 (`reg.exe`), 92028 (PowerShell running a script), 92042 (`netsh`) and 92069 (any process started by `WmiPrvSE.exe`) are level 0 children of the Sysmon process rule and are tried first. A rule that names only 61603 as its parent never sees those events. Rule 136810 tests for netsh commands, so it had never fired, and none of the nine process rules in `136800-gentlemen_n0n_extortion.xml` fired for a command launched over WMI, which is a common way to run commands on another host. All nine now name the four stock rules as parents as well, in the way 211233 and other rules in this ruleset already do. Rule 136819 repeats 136810 below 134005 (level 12), which takes the `allprofiles` form first, and keeps that level.
+
+## Still Open
+
+896 rules in this repository hang directly from 61603 or the `sysmon_event1` group without naming those four stock rules. 744 of them are the level 3 technique records in `100100-MITRE_TECHNIQUES_FROM_SYSMON_EVENT1.xml`; the other 152 are detections spread over 44 files. Any of them that looks for `reg.exe`, `netsh`, a PowerShell command line naming a script, or a process started over WMI will not see the event. They are not changed here, because bringing them all to life at once would change alert volumes across every client and should be a decision of its own.
+
+## Testing
+
+All tests ran on Wazuh 4.14.11 with the public and private rulesets loaded. Process events now carry `OriginalFileName`.
+
+The 223 extortion-rule events from the day before were sent again with that field: 221 were named by the file's rules, and the other two are the HKLM Run values that 800202 keeps. Nine further events with `WmiPrvSE.exe` as the parent, covering scheduled tasks, shadow copy deletion, account creation, both netsh forms and rclone, all reached the extortion rules. A shell started by the IIS worker reached 145702.

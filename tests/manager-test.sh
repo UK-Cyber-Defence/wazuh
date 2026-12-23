@@ -16,7 +16,8 @@
 #    3. the manager restarts with the ruleset;
 #    4. sample records raise the rules they should, through the manager's own
 #       logtest (tools/test-zeek-rules.py with tests/zeek-samples.jsonl,
-#       tests/pulse-decoy-samples.jsonl and tests/cisco-asa-samples.jsonl).
+#       tests/pulse-decoy-samples.jsonl, tests/cisco-asa-samples.jsonl,
+#       tests/iis-aspnet-samples.jsonl and tests/haproxy-samples.jsonl).
 #
 #  Needs Docker and python3. WAZUH_VERSION selects the manager (default
 #  4.14.11, the version the production cluster runs). --keep leaves the
@@ -118,5 +119,17 @@ docker exec "${MANAGER}" /var/ossec/framework/python/bin/python3 /root/src/wazuh
     /root/src/wazuh/tests/cisco-asa-samples.jsonl > "${WORK}/cisco-asa-samples.log" 2>&1 ||
     { grep -v '^ok ' "${WORK}/cisco-asa-samples.log" | tail -n 40 >&2; fail "Cisco ASA samples did not raise the expected rules (output above)"; }
 log "PASS $(tail -n 1 "${WORK}/cisco-asa-samples.log")"
+
+log "replaying IIS and ASP.NET sample records through logtest"
+docker exec "${MANAGER}" /var/ossec/framework/python/bin/python3 /root/src/wazuh/tools/test-zeek-rules.py \
+    /root/src/wazuh/tests/iis-aspnet-samples.jsonl > "${WORK}/iis-aspnet-samples.log" 2>&1 ||
+    { grep -v '^ok ' "${WORK}/iis-aspnet-samples.log" | tail -n 40 >&2; fail "IIS and ASP.NET samples did not raise the expected rules (output above)"; }
+log "PASS $(tail -n 1 "${WORK}/iis-aspnet-samples.log")"
+
+log "replaying HAProxy sample records through logtest"
+docker exec "${MANAGER}" /var/ossec/framework/python/bin/python3 /root/src/wazuh/tools/test-zeek-rules.py \
+    /root/src/wazuh/tests/haproxy-samples.jsonl > "${WORK}/haproxy-samples.log" 2>&1 ||
+    { grep -v '^ok ' "${WORK}/haproxy-samples.log" | tail -n 40 >&2; fail "HAProxy samples did not raise the expected rules (output above)"; }
+log "PASS $(tail -n 1 "${WORK}/haproxy-samples.log")"
 
 log "all checks passed"

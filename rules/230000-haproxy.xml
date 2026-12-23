@@ -7,6 +7,8 @@
   are logged without any option.
 
   Rules below level 3 are not written to the alerts log; they exist so that the frequency rules can count them.
+
+  2026-12-23: 230022 to 230025 look for attack patterns in the request line of the HTTP traffic log.
 -->
 <group name="haproxy,">
 
@@ -131,6 +133,55 @@
       <id>T1595.003</id>
     </mitre>
     <group>web,attack,</group>
+  </rule>
+
+  <!-- Attack patterns in the request (added 2026-12-23). The pattern is the one used for Traefik and Caddy:
+       SQL injection, path traversal, Log4Shell, script injection, command injection and requests for well-known
+       sensitive files. A match answered with 2xx or 3xx may mean the attack reached the application and worked,
+       so it is raised higher than one that was refused. HAProxy logs the request line as the client sent it,
+       cut to the length that tune.http.logurilen allows. -->
+  <rule id="230022" level="10">
+    <if_sid>230010</if_sid>
+    <url type="pcre2">(?i)union(?:\s|%20|\+|/\*\*/)+(?:all(?:\s|%20|\+)+)?select|(?:'|%27)(?:\s|%20|\+)*or(?:\s|%20|\+)+(?:'|%27)?\d+(?:'|%27)?(?:\s|%20|\+)*(?:=|%3d)|\b(?:sleep|benchmark|pg_sleep)(?:\(|%28)|information_schema|(?:\.\.|%2e%2e|%252e%252e)(?:/|%2f|\\|%5c)|/etc/(?:passwd|shadow)|\$\{jndi:|%24%7bjndi|\$\{(?:\$\{|lower:|env:)|(?:\x3c|%3c)script|javascript:|on(?:error|load)(?:=|%3d)|(?:;|%3b|\||%7c)(?:\s|%20)*(?:cat|wget|curl|id|uname|bash|sh)(?:\s|%20|$)|\$\((?:\w|%)|%24%28|/\.env(?:$|\?|\.)|/\.git/|/wp-config\.php|/\.aws/|/id_rsa|/server-status|/actuator/(?:env|heapdump)|/vendor/phpunit/|/cgi-bin/.*(?:\.\.|%2e)|/boaform/|/HNAP1|/shell\?|/\.well-known/.*\.php</url>
+    <status type="pcre2">^[23]\d\d$</status>
+    <description>HAProxy: attack pattern from $(srcip) reached $(haproxy.backend)/$(haproxy.server) and was answered with $(status): $(url)</description>
+    <mitre>
+      <id>T1190</id>
+    </mitre>
+    <group>web,attack,web_attack,</group>
+  </rule>
+
+  <rule id="230023" level="6">
+    <if_sid>230010</if_sid>
+    <url type="pcre2">(?i)union(?:\s|%20|\+|/\*\*/)+(?:all(?:\s|%20|\+)+)?select|(?:'|%27)(?:\s|%20|\+)*or(?:\s|%20|\+)+(?:'|%27)?\d+(?:'|%27)?(?:\s|%20|\+)*(?:=|%3d)|\b(?:sleep|benchmark|pg_sleep)(?:\(|%28)|information_schema|(?:\.\.|%2e%2e|%252e%252e)(?:/|%2f|\\|%5c)|/etc/(?:passwd|shadow)|\$\{jndi:|%24%7bjndi|\$\{(?:\$\{|lower:|env:)|(?:\x3c|%3c)script|javascript:|on(?:error|load)(?:=|%3d)|(?:;|%3b|\||%7c)(?:\s|%20)*(?:cat|wget|curl|id|uname|bash|sh)(?:\s|%20|$)|\$\((?:\w|%)|%24%28|/\.env(?:$|\?|\.)|/\.git/|/wp-config\.php|/\.aws/|/id_rsa|/server-status|/actuator/(?:env|heapdump)|/vendor/phpunit/|/cgi-bin/.*(?:\.\.|%2e)|/boaform/|/HNAP1|/shell\?|/\.well-known/.*\.php</url>
+    <description>HAProxy: attack pattern from $(srcip) on $(haproxy.frontend), answered with $(status): $(url)</description>
+    <mitre>
+      <id>T1190</id>
+    </mitre>
+    <group>web,attack,web_attack,</group>
+  </rule>
+
+  <rule id="230024" level="10" frequency="10" timeframe="120">
+    <if_matched_sid>230023</if_matched_sid>
+    <same_srcip />
+    <description>HAProxy: ten or more attack requests from $(srcip) within two minutes.</description>
+    <mitre>
+      <id>T1595.002</id>
+    </mitre>
+    <group>web,attack,web_attack,</group>
+  </rule>
+
+  <!-- Requests shaped like the December 2026 IIS attacks (NemesIIS, CVE-2026-142748, and iis2bleed,
+       CVE-2026-145705), seen at the proxy before they reach an IIS server. The rules for the IIS server's own
+       logs are in 235300-iis_aspnet_attacks.xml. -->
+  <rule id="230025" level="12">
+    <if_sid>230010</if_sid>
+    <url type="pcre2">(?i)%E2%80%A[89]|%u202[89]|aspnet_webadmin|/winsxs/|/\((?:[AFSX]\([^()/\s]{0,400}\)){1,4}\)/[^?\s]*(?:/\.{2,}){2}|/o_[a-z0-9]{6}\.txt(?:\?|$)|/[^/?~\s]{1,6}~\d\.con(?:\?|$)|/_vti_[0-9a-f]{6}\.aspx</url>
+    <description>HAProxy: request shaped like IIS exploitation (NemesIIS or iis2bleed) from $(srcip), answered with $(status): $(url)</description>
+    <mitre>
+      <id>T1190</id>
+    </mitre>
+    <group>web,attack,web_attack,</group>
   </rule>
 
   <!-- Connection errors -->
