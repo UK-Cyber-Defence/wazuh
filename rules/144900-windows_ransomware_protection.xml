@@ -16,7 +16,7 @@
 <group name="malware,ransomware,ransomware_pre_detection">
   <!-- Wazuh blog rule 100601 -->
   <rule id="144900" level="10" >
-    <if_sid>61603</if_sid>
+    <if_sid>61603, 92025, 92028, 92042, 92069</if_sid>
     <field name="win.eventdata.parent.image.path" type="pcre2">(?i)regedit.exe</field>
     <!-- On review: unbounded repeats in this pattern bounded so that a long line cannot stall analysisd (see WAZUH_BLOG_COVERAGE.md). -->
     <field name="win.eventdata.commandLine" type="pcre2">(?i)schtasks\.exe /create.{0,300}?\\cmd\.exe.{0,300}?start wordpad\.exe.{0,300}?\.dll</field>

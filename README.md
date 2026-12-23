@@ -1079,7 +1079,7 @@ Seed lists, installed only when missing (see [Deployment](#deployment)):
 | `tools/declare-lists.sh` | Adds missing CDB list declarations to `ossec.conf`; run on every node |
 | `tools/hive-parents.py` | Builds and checks the Hive rules' parent lists so they never lower severity or hide events from correlations |
 | `tools/test-hive-rules.py` | Regression tests for the Hive rules, for a test manager |
-| `tools/lint-rules.py` | Finds rules that load but can never fire (a frequency rule counting a level-0 rule) or that the manager rejects (PCRE syntax without `type="pcre2"`) |
+| `tools/lint-rules.py` | Finds rules that load but can never fire (a frequency rule counting a level-0 rule; a Sysmon process rule that does not name the stock level 0 rules which take some process events first) or that the manager rejects (PCRE syntax without `type="pcre2"`) |
 | `tools/test-zeek-rules.py` | Replays the sample Zeek records through a test manager's logtest and checks the rule each raises |
 | `tests/manager-test.sh` | Loads the ruleset on a throwaway Wazuh manager in Docker and runs the configuration test, the duplicate check against Wazuh's own rules and the sample records |
 | `tests/zeek-samples.jsonl` | Sample records from the Zeek sensors' end-to-end test, each with the rule it must raise |
@@ -1125,6 +1125,8 @@ Contributions are welcome. To add or improve rules:
 
 Each rule file should use its own ID range. Before adding a file, check the inventory below, choose an unused range and add the file to the inventory. Rules that apply to a single customer belong in the private repository, not here.
 
+A rule for Sysmon process creation (event 1) must name five parents: `<if_sid>61603, 92025, 92028, 92042, 92069</if_sid>`. The last four are stock level 0 rules for `reg.exe`, PowerShell running a script, `netsh` and any process started by `WmiPrvSE.exe`. Wazuh tries level 0 rules first, so a rule that names only 61603 never sees those events. `tools/lint-rules.py` reports a rule that leaves them out. [`FAULT_FIXES.md`](FAULT_FIXES.md) has the background.
+
 Before committing, run the duplicate check against both repositories. It must report no duplicates:
 
 ```bash
@@ -1149,7 +1151,7 @@ tests/manager-test.sh                    # the ruleset on a real Wazuh 4.14.11 m
 
 `tests/manager-test.sh` starts a throwaway manager, installs the ruleset with `tools/declare-lists.sh` and `deploy.sh` exactly as on the production master, and fails if the manager's configuration test reports a warning or drops a rule or list, if a rule ID is also used by Wazuh's own ruleset (the manager keeps the stock rule and drops ours without an error), if the manager does not restart, or if a record in `tests/zeek-samples.jsonl`, `tests/pulse-decoy-samples.jsonl` or `tests/cisco-asa-samples.jsonl` no longer raises its rule. The samples are real records from the Zeek sensors' end-to-end test, one for each sensor rule that test exercises, sent through the manager's own logtest so that decoding, the dispatch on the log's location, the lists and the rule order are all exercised. A new rule that shadows an existing one, a changed parent or a broken pattern shows up as a sample raising a different rule.
 
-`tools/lint-rules.py` lists six older frequency rules as known findings (100039, 117777, 117778, 117783, 701010 and 701011): each counts a level-0 rule, which the engine never counts, so none can fire. They are recorded so that the check guards new rules now; remove an entry from `KNOWN` in the script when its rule is fixed.
+`tools/lint-rules.py` lists six older frequency rules as known findings (100039, 117777, 117778, 117783, 701010 and 701011): each counts a level-0 rule, which the engine never counts, so none can fire. They are recorded so that the check guards new rules now; remove an entry from `KNOWN` in the script when its rule is fixed. It also lists three low-level process rules (145700, 890016 and 890018) that are left on the `sysmon_event1` group on purpose, and it leaves out the 744 level 3 technique records in `100100-MITRE_TECHNIQUES_FROM_SYSMON_EVENT1.xml`.
 
 ## Licence
 

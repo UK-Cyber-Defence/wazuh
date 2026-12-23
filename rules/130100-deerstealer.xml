@@ -52,7 +52,7 @@
   <!-- Wazuh blog rule 111203 -->
 <!-- Process creation -->
   <rule id="130103" level="12">
-    <if_sid>61603</if_sid>
+    <if_sid>61603, 92025, 92028, 92042, 92069</if_sid>
     <field name="win.eventdata.commandLine" type="pcre2">\\\\Users\\.+\\\\AppData\\\\Local\\\\Temp\\\\.+skotes.exe</field>
     <description>Possible DeerStealer malware executable: $(win.eventdata.commandLine) was run.</description>
     <mitre>

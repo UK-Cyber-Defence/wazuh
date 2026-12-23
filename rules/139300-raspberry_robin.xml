@@ -29,7 +29,7 @@
   <!-- Wazuh blog rule 100101 -->
 <!-- msiexec.exe downloading and executing packages -->
   <rule id="139301" level="7">
-    <if_sid>61603</if_sid>
+    <if_sid>61603, 92025, 92028, 92042, 92069</if_sid>
     <field name="win.eventdata.image" type="pcre2">(?i)msiexec\.exe$</field>
     <!-- On review: unbounded repeats in this pattern bounded so that a long line cannot stall analysisd (see WAZUH_BLOG_COVERAGE.md). -->
     <field name="win.eventdata.commandLine" type="pcre2">(?i)msiexec.{0,100}?[-/][qi].{0,100}?[-/][qi].{0,300}?https?://</field>
@@ -54,7 +54,7 @@
   <!-- Wazuh blog rule 100104 -->
 <!-- Legitimate Windows utilities used to load DLLs : Execute Arbitrary DLL  -->
   <rule id="139303" level="12">
-    <if_sid>61603</if_sid>
+    <if_sid>61603, 92025, 92028, 92042, 92069</if_sid>
     <if_group>sysmon_event1</if_group>
     <!-- On review: unbounded repeats in this pattern bounded so that a long line cannot stall analysisd (see WAZUH_BLOG_COVERAGE.md). -->
     <field name="win.eventdata.commandLine" type="pcre2">(?i)odbcconf(?:\.exe)?\s.{0,200}?[-/]a \{regsvr|(?:rundll32\.exe|shell32).{0,200}?shellexec_rundll.{0,200}?(?:odbcconf\.exe|msiexec|control\.exe)</field>
@@ -66,7 +66,7 @@
   <!-- Wazuh blog rule 100105 -->
 <!-- Network connections from the command line with no parameters  -->
   <rule id="139304" level="10">
-    <if_sid>61603</if_sid>
+    <if_sid>61603, 92025, 92028, 92042, 92069</if_sid>
     <field name="win.eventdata.commandLine" type="pcre2">(regsvr32\.exe|rundll32\.exe|dllhost\.exe).*\\";document.write\(\);GetObject\(\\"script:.*\).Exec\(\)</field>
     <description>Possible Raspberry Robin execution: Network connections from the command line with no parameters on $(win.system.computer)</description>
     <mitre>

@@ -140,7 +140,7 @@
   <!-- Wazuh blog rule 200301 -->
   <!-- On review: the article gave this rule no parent. A Windows event always enters the stock rule tree at 60000, so a rule with no parent never sees one; it now hangs from 61603. -->
   <rule id="137713" level="12">
-    <if_sid>61603</if_sid>
+    <if_sid>61603, 92025, 92028, 92042, 92069</if_sid>
     <field name="win.eventdata.commandLine" type="pcre2">(?i)copy+.+\\\\ProgramData\\\\SystemData\\\\</field>
     <description>File renamed and copied to suspicious path: "$(win.eventdata.parentImage)" - Possible Sysjoker malware infection.</description>
     <mitre>
@@ -173,7 +173,7 @@
   </rule>
   <!-- Wazuh blog rule 200306 -->
   <rule id="137718" level="7">
-    <if_sid>61603</if_sid>
+    <if_sid>61603, 92025, 92028, 92042, 92069</if_sid>
     <field name="win.eventdata.description" type="pcre2">^igfxCUIService Module$</field>
     <field name="win.eventdata.originalFileName" type="pcre2">^IGFXCUISERVICE.EXE$</field>
     <description>Suspicious process was created by $(win.eventdata.commandLine). Sysjoker malware uses this description: "$(win.eventdata.description)" to masquerade a backdoor on an infected endpoint. Possible Sysjoker malware infection.</description>
@@ -195,7 +195,7 @@
   </rule>
   <!-- Wazuh blog rule 200308 -->
   <rule id="137720" level="12">
-    <if_sid>61603</if_sid>
+    <if_sid>61603, 92025, 92028, 92042, 92069</if_sid>
     <field name="win.eventdata.commandLine" type="pcre2">(?i)REG ADD HKCU\\\\SOFTWARE\\\\Microsoft\\\\Windows\\\\CurrentVersion\\\\Run /V igfxCUIService</field>
     <description>Suspicious Windows registry entry: "$(win.eventdata.commandLine)" by $(win.eventdata.ParentImage) - Possible Sysjoker malware infection.</description>
     <mitre>
@@ -242,7 +242,7 @@
   </rule>
   <!-- Wazuh blog rule 200312 -->
   <rule id="137724" level="12">
-    <if_sid>61603</if_sid>
+    <if_sid>61603, 92025, 92028, 92042, 92069</if_sid>
     <field name="win.eventdata.ParentImage" type="pcre2">(?i)\\\\ProgramData\\\\SystemData\\\\</field>
     <field name="win.eventdata.commandLine" type="pcre2">(?i)getmac|get SerialNumber|get ipaddress|OS get Caption, CSDVersion, OSArchitecture</field>
     <description>Living off the Land (LOtL) commands: "$(win.eventdata.CommandLine)" executed by $(win.eventdata.ParentImage) - Possible Sysjoker malware infection.</description>

@@ -28,7 +28,7 @@
   <!-- Wazuh blog rule 101401 -->
   <!-- 101401: IIS worker process spawned PowerShell. No stock rule claims w3wp.exe -> powershell. -->
   <rule id="145701" level="12">
-    <if_group>sysmon_event1</if_group>
+    <if_sid>61603, 92025, 92028, 92042, 92069</if_sid>
     <field name="win.eventdata.parentImage" type="pcre2">(?i)\\w3wp\.exe$</field>
     <field name="win.eventdata.image" type="pcre2">(?i)\\(?:powershell|pwsh)\.exe$</field>
     <description>NemesIIS: IIS worker process spawned PowerShell ($(win.eventdata.image)). Likely post-exploitation of CVE-2026-142748.</description>
@@ -42,7 +42,7 @@
        a command shell started by w3wp.exe and was tried first, so this rule and its children 145704 to 145707
        never fired for it. It now also hangs from the stock event 1 rule, where its own level puts it first. -->
   <rule id="145702" level="12">
-    <if_sid>61603, 92052</if_sid>
+    <if_sid>61603, 92052, 92025, 92028, 92042, 92069</if_sid>
     <field name="win.eventdata.image" type="pcre2">(?i)\\cmd\.exe$</field>
     <field name="win.eventdata.parentImage" type="pcre2">(?i)\\w3wp\.exe$</field>
     <description>NemesIIS: IIS worker process spawned a command shell ($(win.eventdata.image)). Likely post-exploitation of CVE-2026-142748.</description>
@@ -110,7 +110,7 @@
   <!-- Wazuh blog rule 101409 -->
   <!-- 101409: scheduled-task persistence with the operator task names. schtasks has no stock rule. -->
   <rule id="145709" level="12">
-    <if_group>sysmon_event1</if_group>
+    <if_sid>61603, 92025, 92028, 92042, 92069</if_sid>
     <field name="win.eventdata.image" type="pcre2">(?i)\\schtasks\.exe$</field>
     <field name="win.eventdata.commandLine" type="pcre2">(?i)/create.{0,80}(?:WinComponent|WinUpdate|WinWatchdog|DeviceHealth)</field>
     <description>NemesIIS: scheduled task persistence created ($(win.eventdata.commandLine)). CVE-2026-142748 persistence.</description>

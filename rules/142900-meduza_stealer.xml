@@ -59,7 +59,7 @@
   <!-- Wazuh blog rule 100025 -->
  <!-- Suspicious command execution -->
  <rule id="142904" level="12" >
-	<if_sid>61603</if_sid>
+	<if_sid>61603, 92025, 92028, 92042, 92069</if_sid>
 	<field name="win.eventdata.parentCommandLine" type="pcre2">(?i)[c-z]:\\\\Windows\\\\System32\\\\svchost\.exe\s-k\sWerSvcGroup</field>
 	<field name="win.eventdata.commandLine" type="pcre2">(?i)[c-z]:\\\\Windows\\\\system32\\\\WerFault\.exe\s-pss\s-s\s\d+\s-p\s\d+\s-ip\s\d+</field>
 	<description>Potential Meduza Stealer activity detected: suspicious command execution $(win.eventdata.commandLine).</description>

@@ -16,7 +16,7 @@
 <group name="privilege_escalation,windows_defender,rogueplanet,sysmon,windows,">
   <!-- Wazuh blog rule 100801 -->
   <rule id="135100" level="10">
-    <if_group>sysmon_event1</if_group>
+    <if_sid>61603, 92025, 92028, 92042, 92069</if_sid>
     <field name="win.eventdata.image" type="pcre2">(?i)RoguePlanet\.exe$</field>
     <description>RoguePlanet: Known exploit binary executed on the endpoint</description>
     <mitre>
@@ -78,7 +78,7 @@
   </rule>
   <!-- Wazuh blog rule 100807 -->
   <rule id="135106" level="15">
-    <if_group>sysmon_event1</if_group>
+    <if_sid>61603, 92025, 92028, 92042, 92069</if_sid>
     <if_matched_sid>135101</if_matched_sid>
     <field name="win.eventdata.image" type="pcre2">(?i)(cmd|powershell)\.exe$</field>
     <field name="win.eventdata.integrityLevel">System</field>

@@ -28,7 +28,7 @@
   <!-- Detect multiple ransom note creation + ping delay and self-deletion command-->
   <rule id="132001" level="15" frequency="2" timeframe="300">
     <if_matched_sid>132000</if_matched_sid>
-    <if_sid>61603</if_sid>
+    <if_sid>61603, 92025, 92028, 92042, 92069</if_sid>
     <field name="win.eventdata.commandLine" type="pcre2">(?i)ping</field>
     <field name="win.eventdata.commandLine" type="pcre2">127\.0\.0\.7</field>
     <field name="win.eventdata.commandLine" type="pcre2">Del</field>

@@ -66,7 +66,7 @@
   </rule>
   <!-- Wazuh blog rule 100007 -->
   <rule id="137905" level="0">
-    <if_sid>61603</if_sid>
+    <if_sid>61603, 92025, 92028, 92042, 92069</if_sid>
     <field name="win.eventdata.parentImage" type="pcre2">(?i)excel.exe</field>
     <description>$(win.eventdata.image) Process launched by excel.</description>
     <mitre>

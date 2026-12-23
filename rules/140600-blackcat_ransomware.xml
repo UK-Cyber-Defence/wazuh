@@ -17,7 +17,7 @@
   <!-- Wazuh blog rule 100106 -->
 <!-- Detects when BlackCat clears event logs-->
   <rule id="140600" level="12">
-    <if_sid>61603</if_sid>
+    <if_sid>61603, 92025, 92028, 92042, 92069</if_sid>
     <!-- On review: the article wrote \C (any single byte in PCRE2) for the drive letter C, and the repeat is now bounded -->
     <field name="win.eventdata.CommandLine" type="pcre2">(?i)C:.{0,200}?\('wevtutil\.exe el'\) DO wevtutil\.exe cl</field>
     <description>Event logs cleared. BlackCat ransomware detected.</description>

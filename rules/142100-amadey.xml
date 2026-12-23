@@ -36,7 +36,7 @@
   <!-- Wazuh blog rule 100092 -->
 <!-- Amadey changes the permission of the dropped copy of itself -->
   <rule id="142102" level="8">
-    <if_sid>61603</if_sid>
+    <if_sid>61603, 92025, 92028, 92042, 92069</if_sid>
     <field name="win.eventdata.image" type="pcre2">(?i)\\\\cacls.exe</field>
     <match type="pcre2">\\\\cmd.exe\\\" /k echo Y|CACLS \\\".+\.exe\\\" /P \\\"Administrator</match>
     <description>Possible Amadey malware detected. Malware changes the permission of the dropped copy of itself to read-only mode.</description>

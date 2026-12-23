@@ -16,7 +16,7 @@
 <group name="sfx_archives">
   <!-- Wazuh blog rule 100102 -->
   <rule id="141400" level="10">
-    <if_sid>61603</if_sid>
+    <if_sid>61603, 92025, 92028, 92042, 92069</if_sid>
     <!-- On review: unbounded repeats in this pattern bounded so that a long line cannot stall analysisd (see WAZUH_BLOG_COVERAGE.md). -->
     <field name="win.eventdata.CommandLine" type="pcre2">(?i)\\[7ZipRar_][^\\]{0,40}?sfx|\\7z</field>
     <description>SFX archive command, $(win.eventdata.CommandLine) invoked the application $(win.eventdata.OriginalFileName).</description>
@@ -26,7 +26,7 @@
   </rule>
   <!-- Wazuh blog rule 100103 -->
   <rule id="141401" level="10">
-    <if_sid>61603</if_sid>
+    <if_sid>61603, 92025, 92028, 92042, 92069</if_sid>
     <!-- On review: unbounded repeats in this pattern bounded so that a long line cannot stall analysisd (see WAZUH_BLOG_COVERAGE.md). -->
     <field name="win.eventdata.CurrentDirectory" type="pcre2">(?i)\\[7ZipRar_][^\\]{0,40}?sfx|\\7z</field>
     <description>SFX archive command, $(win.eventdata.CommandLine) executed from $(win.eventdata.CurrentDirectory).</description>

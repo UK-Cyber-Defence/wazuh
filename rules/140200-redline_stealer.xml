@@ -17,7 +17,7 @@
   <!-- Wazuh blog rule 100200 -->
   <!-- PowerShell encoded command -->
   <rule id="140200" level="12">
-    <if_sid>61603</if_sid>
+    <if_sid>61603, 92025, 92028, 92042, 92069</if_sid>
     <field name="win.eventdata.ParentImage" type="pcre2">(?i)vbc.exe</field>
     <field name="win.eventdata.image" type="pcre2">powershell.exe</field>
     <field name="win.eventdata.commandLine" type="pcre2">(?i)-EncodedCommand</field>
@@ -30,7 +30,7 @@
   <!-- Wazuh blog rule 100202 -->
   <!-- PowerShell encoded command -->
   <rule id="140201" level="12">
-    <if_sid>61603</if_sid>
+    <if_sid>61603, 92025, 92028, 92042, 92069</if_sid>
     <field name="win.eventdata.image" type="pcre2">powershell.exe</field>
     <field name="win.eventdata.commandLine" type="pcre2">-ExclusionPath</field>
     <field name="win.eventdata.commandLine" type="pcre2">UserProfile|ProgramFiles</field>
@@ -53,7 +53,7 @@
   <!-- Wazuh blog rule 100204 -->
   <!-- Persistence detection-->
   <rule id="140203" level="12">
-    <if_sid>61603</if_sid>
+    <if_sid>61603, 92025, 92028, 92042, 92069</if_sid>
     <field name="win.eventdata.image" type="pcre2">schtasks.exe</field>
     <field name="win.eventdata.parentImage" type="pcre2">(?i)[c-z]:\\\\Users\\\\.+\\\\AppData\\\\Local\\\\Temp\\\\.+\.exe</field>
     <field name="win.eventdata.commandLine" type="pcre2">\.exe</field>
