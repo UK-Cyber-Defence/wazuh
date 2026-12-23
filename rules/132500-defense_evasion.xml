@@ -16,7 +16,7 @@
 <group name="windows">
   <!-- Wazuh blog rule 110001 -->
   <rule id="132500" level="5">
-    <if_sid>61603</if_sid>
+    <if_sid>61603, 92025, 92028, 92042, 92069</if_sid>
     <field name="win.eventdata.commandLine" type="pcre2">(bitsadmin)(?=.*(/transfer|/download|/priority))</field>
     <description>Suspicious download and execution with BITS job on $(win.system.computer)</description>
     <mitre>
@@ -25,7 +25,7 @@
   </rule>
   <!-- Wazuh blog rule 110002 -->
   <rule id="132501" level="5">
-    <if_sid>61603</if_sid>
+    <if_sid>61603, 92025, 92028, 92042, 92069</if_sid>
     <field name="win.eventdata.commandLine" type="pcre2">(mshta)(?=.*(exec|close))</field>
     <description>Suspicious execution of a remote script with MSHTA on $(win.system.computer)</description>
     <mitre>
@@ -34,7 +34,7 @@
   </rule>
   <!-- Wazuh blog rule 110003 -->
   <rule id="132502" level="5">
-    <if_sid>61603</if_sid>
+    <if_sid>61603, 92025, 92028, 92042, 92069</if_sid>
     <field name="win.eventdata.commandLine" type="pcre2">(regsvr32)(?=.*(/s|/u|/i|scrobj))</field>
     <description>Suspicious remote code execution with Regsvr32 on $(win.system.computer)</description>
     <mitre>

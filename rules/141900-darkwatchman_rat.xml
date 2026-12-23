@@ -17,7 +17,7 @@
   <!-- Wazuh blog rule 100801 -->
   <!-- C Drive Defender Exclusion -->
   <rule id="141900" level="12">
-    	<if_sid>61603</if_sid>
+    	<if_sid>61603, 92025, 92028, 92042, 92069</if_sid>
     	<field name="win.eventdata.image" type="pcre2">powershell.exe</field>
     	<field name="win.eventdata.parentImage" type="pcre2">cmd.exe</field>
     	<field name="win.eventdata.commandLine" type="pcre2">-ExclusionPath</field>
@@ -31,7 +31,7 @@
   <!-- Wazuh blog rule 100802 -->
   <!-- wscript.exe spawned from command shell -->
   <rule id="141901" level="12">
-    	<if_sid>61603</if_sid>
+    	<if_sid>61603, 92025, 92028, 92042, 92069</if_sid>
     	<field name="win.eventdata.parentImage" type="pcre2">cmd.exe</field>
     	<field name="win.eventdata.image" type="pcre2">wscript.exe</field>
     	<field name="win.eventdata.commandLine" type="pcre2">jscript</field>
@@ -54,7 +54,7 @@
   <!-- Wazuh blog rule 100804 -->
   <!-- DLL side-loading through the execution of "regsvr32.exe" as a child process of "wscript.exe. -->
   <rule id="141903" level="12">
-    	<if_group>sysmon_event1</if_group>
+    	<if_sid>61603, 92025, 92028, 92042, 92069</if_sid>
     	<field name="win.eventdata.parentImage" type="pcre2">(?i)\\wscript\.exe</field>
     	<field name="win.eventdata.image" type="pcre2">(?i)\\regsvr32\.exe</field>
     	<field name="win.eventdata.commandLine" type="pcre2">.dll</field>

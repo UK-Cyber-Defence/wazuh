@@ -16,7 +16,7 @@
 <group name="lotl,powershell,">
   <!-- Wazuh blog rule 100017 -->
   <rule id="131100" level="8">
-    <if_sid>61603</if_sid>
+    <if_sid>61603, 92025, 92028, 92042, 92069</if_sid>
  <field name="win.eventdata.originalFileName" type="pcre2">(?i)(bitsadmin\.exe)</field>
     <field name="win.eventdata.commandLine" type="pcre2">(?i)(transfer|addfile|upload|http)</field>
     <options>no_full_log</options>
@@ -28,7 +28,7 @@
   </rule>
   <!-- Wazuh blog rule 100018 -->
   <rule id="131101" level="8">
-    <if_sid>61603</if_sid>
+    <if_sid>61603, 92025, 92028, 92042, 92069</if_sid>
     <field name="win.eventdata.originalFileName" type="pcre2">(?i)(curl\.exe)</field>
     <field name="win.eventdata.commandLine" type="pcre2">(?i)(curl\s+-T\s+.*C:\\.*http)</field>
     <options>no_full_log</options>
@@ -51,7 +51,7 @@
   </rule>
   <!-- Wazuh blog rule 100020 -->
   <rule id="131103" level="9">
-    <if_sid>61603</if_sid>
+    <if_sid>61603, 92025, 92028, 92042, 92069</if_sid>
     <field name="win.eventdata.originalFileName" type="pcre2">(?i)(certreq\.exe)</field>
     <field name="win.eventdata.commandLine" type="pcre2">(?i)(post|config|http|C:\\)</field>
     <options>no_full_log</options>

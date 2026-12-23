@@ -17,7 +17,7 @@
   <!-- Wazuh blog rule 111151 -->
 <!-- This rule detects the organization name, SpecterOps in the binary.-->
 <rule id="141600" level="7">
-  <if_sid>61603</if_sid>
+  <if_sid>61603, 92025, 92028, 92042, 92069</if_sid>
   <field name="win.eventdata.company" type="pcre2">^SpecterOps$</field>
   <description>Possible Bloodhound activity: Sharphound binary executed. </description>
   <mitre>
@@ -27,7 +27,7 @@
   <!-- Wazuh blog rule 111152 -->
 <!-- This rule detects the CollectionMethods flag, sometimes specified when running the executable.-->
 <rule id="141601" level="12">
-  <if_sid>61603</if_sid>
+  <if_sid>61603, 92025, 92028, 92042, 92069</if_sid>
   <field name="win.eventdata.parentImage" type="pcre2">(?i)[c-z]:\\\\Windows\\\\System32\\\\.+\\\\(powershell|cmd)\.exe</field>
   <field name="win.eventdata.commandLine" type="pcre2">(?i)((--CollectionMethods\s)((.+){1,12})|(\s(--Loop)))</field>
   <description>Possible Bloodhound activity: CollectionMethods flag detected.</description>
@@ -39,7 +39,7 @@
   <!-- Wazuh blog rule 111153 -->
 <!-- This rule detects the launch of the SharpHound PowerShell cmdlet.-->
 <rule id="141602" level="12">
-  <if_sid>61603</if_sid>
+  <if_sid>61603, 92025, 92028, 92042, 92069</if_sid>
   <field name="win.eventdata.parentImage" type="pcre2">(?i)[c-z]:\\\\Windows\\\\System32\\\\.+\\\\(powershell|cmd)\.exe</field>
   <field name="win.eventdata.commandLine" type="pcre2">(?i)((invoke-bloodhound\s)|(get-bloodHounddata\s))</field>
   <description>Possible Bloodhound activity: Sharphound Powershell cmdlet detected. </description>

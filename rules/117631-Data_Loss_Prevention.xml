@@ -173,7 +173,7 @@
   <!-- ===== Large / Bulk File Transfers ===== -->
 
   <rule id="117632" level="10">
-    <if_sid>61603</if_sid>
+    <if_sid>61603, 92025, 92028, 92042, 92069</if_sid>
     <field name="win.eventdata.commandLine" type="pcre2">(?i)(robocopy|xcopy|copy\s+\/[yze])\s+.*\\\\(Documents|Desktop|Downloads|Finance|HR|Confidential)</field>
     <description>DLP: Bulk file copy from sensitive directory detected — possible data exfiltration.</description>
     <mitre>
@@ -184,7 +184,7 @@
   </rule>
 
   <rule id="117633" level="12">
-    <if_sid>61603</if_sid>
+    <if_sid>61603, 92025, 92028, 92042, 92069</if_sid>
     <field name="win.eventdata.commandLine" type="pcre2">(?i)(7z|zip|rar|tar)\s+.*\s+(\\\\Users\\\\|\\\\Shares\\\\|\\\\Finance|\\\\HR|\\\\Confidential)</field>
     <description>DLP: Compression of files from sensitive directory — possible data staging for exfiltration.</description>
     <mitre>
@@ -196,7 +196,7 @@
   <!-- ===== Cloud Storage Exfiltration ===== -->
 
   <rule id="117634" level="12">
-    <if_sid>61603</if_sid>
+    <if_sid>61603, 92025, 92028, 92042, 92069</if_sid>
     <field name="win.eventdata.commandLine" type="pcre2">(?i)rclone\s+(copy|sync|move|mount)</field>
     <description>DLP: Rclone cloud transfer detected — possible data exfiltration to cloud storage.</description>
     <mitre>
@@ -206,7 +206,7 @@
   </rule>
 
   <rule id="117635" level="10">
-    <if_sid>61603</if_sid>
+    <if_sid>61603, 92025, 92028, 92042, 92069</if_sid>
     <field name="win.eventdata.commandLine" type="pcre2">(?i)(megacmd|megacopy|megatools|mega-put|mega-sync)</field>
     <description>DLP: MEGA cloud tool usage detected — possible data exfiltration.</description>
     <mitre>
@@ -216,7 +216,7 @@
   </rule>
 
   <rule id="117636" level="10">
-    <if_sid>61603</if_sid>
+    <if_sid>61603, 92025, 92028, 92042, 92069</if_sid>
     <field name="win.eventdata.commandLine" type="pcre2">(?i)(gsutil\s+cp|aws\s+s3\s+cp|az\s+storage\s+blob\s+upload|azcopy)</field>
     <description>DLP: Cloud CLI upload detected — possible data exfiltration to cloud provider.</description>
     <mitre>
@@ -228,7 +228,7 @@
   <!-- ===== Email-based Exfiltration ===== -->
 
   <rule id="117637" level="10">
-    <if_sid>61603</if_sid>
+    <if_sid>61603, 92025, 92028, 92042, 92069</if_sid>
     <field name="win.eventdata.commandLine" type="pcre2">(?i)(Send-MailMessage|smtp|System\.Net\.Mail|blat\.exe)\s+.*(-Attachments|-attach|\/attach)</field>
     <description>DLP: Command-line email with attachment — possible data exfiltration via email.</description>
     <mitre>
@@ -240,7 +240,7 @@
   <!-- ===== USB / Removable Media ===== -->
 
   <rule id="117638" level="8">
-    <if_sid>61603</if_sid>
+    <if_sid>61603, 92025, 92028, 92042, 92069</if_sid>
     <field name="win.eventdata.commandLine" type="pcre2">(?i)(copy|move|xcopy|robocopy)\s+.*\s+[d-zD-Z]:\\\\</field>
     <description>DLP: File copy to removable or non-system drive — potential data theft via USB.</description>
     <mitre>
@@ -262,7 +262,7 @@
   <!-- ===== Network-based Exfiltration ===== -->
 
   <rule id="117640" level="12">
-    <if_sid>61603</if_sid>
+    <if_sid>61603, 92025, 92028, 92042, 92069</if_sid>
     <field name="win.eventdata.commandLine" type="pcre2">(?i)(curl|wget|Invoke-WebRequest|Invoke-RestMethod)\s+.*(POST|PUT|upload).*(-d\s+@|-InFile|-Body)</field>
     <description>DLP: HTTP upload via command-line tool — possible data exfiltration over web.</description>
     <mitre>
@@ -272,7 +272,7 @@
   </rule>
 
   <rule id="117641" level="12">
-    <if_sid>61603</if_sid>
+    <if_sid>61603, 92025, 92028, 92042, 92069</if_sid>
     <field name="win.eventdata.commandLine" type="pcre2">(?i)(sftp|scp|pscp|winscp|ftp)\s+.*(-put|put\s|upload|send)</field>
     <description>DLP: File transfer via FTP/SCP/SFTP — possible data exfiltration.</description>
     <mitre>
@@ -285,7 +285,7 @@
        matched the end of longer words, so an rclone, rsync or "aws s3 sync" command that carried
        a double-hyphen option was reported as netcat. -->
   <rule id="117642" level="13">
-    <if_sid>61603</if_sid>
+    <if_sid>61603, 92025, 92028, 92042, 92069</if_sid>
     <field name="win.eventdata.commandLine" type="pcre2">(?i)\b(ncat|nc|nmap|socat)\s+.*(\x3c|--|stdin|\|)</field>
     <description>DLP: Data piped through netcat/socat — possible covert exfiltration channel.</description>
     <mitre>
@@ -297,7 +297,7 @@
   <!-- ===== DNS-based Exfiltration ===== -->
 
   <rule id="117643" level="13">
-    <if_sid>61603</if_sid>
+    <if_sid>61603, 92025, 92028, 92042, 92069</if_sid>
     <field name="win.eventdata.commandLine" type="pcre2">(?i)(iodine|dnscat2|dns2tcp|dnsexfiltrator)</field>
     <description>DLP: DNS tunneling tool detected — possible data exfiltration over DNS.</description>
     <mitre>
@@ -310,7 +310,7 @@
   <!-- ===== Sensitive Data Pattern Exposure ===== -->
 
   <rule id="117644" level="10">
-    <if_sid>61603</if_sid>
+    <if_sid>61603, 92025, 92028, 92042, 92069</if_sid>
     <field name="win.eventdata.commandLine" type="pcre2">(?i)(findstr|grep|Select-String)\s+.*(password|secret|api_key|token|credential|ssn|credit.?card)</field>
     <description>DLP: Search for sensitive data patterns — possible credential or PII harvesting.</description>
     <mitre>
@@ -320,7 +320,7 @@
   </rule>
 
   <rule id="117645" level="12">
-    <if_sid>61603</if_sid>
+    <if_sid>61603, 92025, 92028, 92042, 92069</if_sid>
     <field name="win.eventdata.commandLine" type="pcre2">(?i)(mimikatz|lazagne|secretsdump|procdump.*lsass|comsvcs.*MiniDump)</field>
     <description>DLP: Credential dumping tool detected — sensitive authentication data at risk.</description>
     <mitre>
@@ -332,7 +332,7 @@
   <!-- ===== Database Exfiltration ===== -->
 
   <rule id="117646" level="12">
-    <if_sid>61603</if_sid>
+    <if_sid>61603, 92025, 92028, 92042, 92069</if_sid>
     <field name="win.eventdata.commandLine" type="pcre2">(?i)(mysqldump|pg_dump|mongodump|sqlcmd.*-Q|bcp\s+.*out)</field>
     <description>DLP: Database export utility executed — possible bulk data exfiltration.</description>
     <mitre>
@@ -344,7 +344,7 @@
   <!-- ===== Steganography / Covert Data Hiding ===== -->
 
   <rule id="117647" level="13">
-    <if_sid>61603</if_sid>
+    <if_sid>61603, 92025, 92028, 92042, 92069</if_sid>
     <field name="win.eventdata.commandLine" type="pcre2">(?i)(steghide|openstego|snow\.exe|invisible.?secrets)</field>
     <description>DLP: Steganography tool detected — possible covert data exfiltration via hidden data.</description>
     <mitre>
@@ -356,7 +356,7 @@
   <!-- ===== Print / Screenshot Data Theft ===== -->
 
   <rule id="117648" level="8">
-    <if_sid>61603</if_sid>
+    <if_sid>61603, 92025, 92028, 92042, 92069</if_sid>
     <field name="win.eventdata.commandLine" type="pcre2">(?i)(snippingtool|screenshot|nircmd.*savescreenshot|psr\.exe)</field>
     <description>DLP: Screen capture tool executed — monitor for data exfiltration via screenshots.</description>
     <mitre>
@@ -368,7 +368,7 @@
   <!-- ===== Clipboard Data Theft ===== -->
 
   <rule id="117649" level="10">
-    <if_sid>61603</if_sid>
+    <if_sid>61603, 92025, 92028, 92042, 92069</if_sid>
     <field name="win.eventdata.commandLine" type="pcre2">(?i)(Get-Clipboard|powershell.*clip|clip\.exe\s*\x3c|xclip|xsel)</field>
     <description>DLP: Clipboard data access detected — possible sensitive data harvesting.</description>
     <mitre>
@@ -380,7 +380,7 @@
   <!-- ===== Encrypted / Encoded Exfiltration ===== -->
 
   <rule id="117650" level="12">
-    <if_sid>61603</if_sid>
+    <if_sid>61603, 92025, 92028, 92042, 92069</if_sid>
     <field name="win.eventdata.commandLine" type="pcre2">(?i)(certutil\s+-encode|base64\s+-w|openssl\s+enc|gpg\s+(-e|--encrypt))\s+</field>
     <description>DLP: Data encoding or encryption before transfer — possible obfuscated exfiltration.</description>
     <mitre>
@@ -959,7 +959,7 @@
   <!-- ===== Sysmon Event 1: Enhanced Process-based DLP with Image Path Context ===== -->
 
   <rule id="117698" level="12">
-    <if_sid>61603</if_sid>
+    <if_sid>61603, 92025, 92028, 92042, 92069</if_sid>
     <field name="win.eventdata.image" type="pcre2">(?i)\\\\(rclone|megacmd|winscp|pscp|filezilla|cyberduck)\.exe$</field>
     <field name="win.eventdata.parentImage" type="pcre2">(?i)\\\\(cmd|powershell|explorer)\.exe$</field>
     <description>DLP: Sysmon file-transfer tool $(win.eventdata.image) launched from $(win.eventdata.parentImage) — possible user-initiated exfiltration.</description>
@@ -971,7 +971,7 @@
   </rule>
 
   <rule id="117699" level="13">
-    <if_sid>61603</if_sid>
+    <if_sid>61603, 92025, 92028, 92042, 92069</if_sid>
     <field name="win.eventdata.image" type="pcre2">(?i)\\\\(Temp|tmp|Downloads|AppData)\\\\[^\\]+\.exe$</field>
     <field name="win.eventdata.commandLine" type="pcre2">(?i)(upload|exfil|send|post|put|transfer|sync|backup)</field>
     <description>DLP: Sysmon executable from temp/downloads path with exfiltration keywords — possible staging tool execution.</description>
@@ -984,7 +984,7 @@
   </rule>
 
   <rule id="117700" level="12">
-    <if_sid>61603</if_sid>
+    <if_sid>61603, 92025, 92028, 92042, 92069</if_sid>
     <field name="win.eventdata.commandLine" type="pcre2">(?i)Compress-Archive\s+.*-Path\s+.*\\\\(Documents|Desktop|Finance|HR|Confidential|Shares)</field>
     <description>DLP: Sysmon PowerShell Compress-Archive targeting sensitive directory — possible data staging.</description>
     <mitre>
@@ -995,7 +995,7 @@
   </rule>
 
   <rule id="117701" level="13">
-    <if_sid>61603</if_sid>
+    <if_sid>61603, 92025, 92028, 92042, 92069</if_sid>
     <field name="win.eventdata.commandLine" type="pcre2">(?i)(ConvertTo-Html|Export-Csv|Export-Clixml|Out-File)\s+.*\\\\(Temp|tmp|Public|AppData)</field>
     <description>DLP: Sysmon PowerShell data export to staging directory — possible data collection for exfiltration.</description>
     <mitre>
@@ -1007,7 +1007,7 @@
   </rule>
 
   <rule id="117702" level="12">
-    <if_sid>61603</if_sid>
+    <if_sid>61603, 92025, 92028, 92042, 92069</if_sid>
     <field name="win.eventdata.commandLine" type="pcre2">(?i)Get-ChildItem\s+.*-Recurse.*\|\s*(Copy-Item|Move-Item|Compress-Archive)</field>
     <description>DLP: Sysmon recursive file enumeration piped to copy/archive — possible bulk data collection.</description>
     <mitre>
@@ -1019,7 +1019,7 @@
   </rule>
 
   <rule id="117703" level="14">
-    <if_sid>61603</if_sid>
+    <if_sid>61603, 92025, 92028, 92042, 92069</if_sid>
     <field name="win.eventdata.commandLine" type="pcre2">(?i)(Invoke-WebRequest|Invoke-RestMethod|curl)\s+.*(POST|PUT)\s+.*(-InFile|-Body\s+\(Get-Content|-d\s+@)</field>
     <description>DLP: Sysmon HTTP file upload via PowerShell/curl — active data exfiltration attempt.</description>
     <mitre>
@@ -2217,7 +2217,7 @@
 
   <!-- Sysmon Event 1: archive command targeting user profile folder -->
   <rule id="117799" level="12">
-    <if_sid>61603</if_sid>
+    <if_sid>61603, 92025, 92028, 92042, 92069</if_sid>
     <field name="win.eventdata.commandLine" type="pcre2">(?i)(7z|zip|rar|tar|Compress-Archive|makecab)\s+.*\\Users\\+[^\\]+\\+[^\\]+</field>
     <description>DLP: Archive command targeting user profile folder — possible compression of locally collected documents.</description>
     <mitre>
@@ -2230,7 +2230,7 @@
   <!-- ===== Windows — Tier 3: Archive Transferred to External System ===== -->
 
   <rule id="117800" level="14">
-    <if_sid>61603</if_sid>
+    <if_sid>61603, 92025, 92028, 92042, 92069</if_sid>
     <field name="win.eventdata.commandLine" type="pcre2">(?i)(curl|wget|Invoke-WebRequest|Invoke-RestMethod|scp|pscp|sftp|ftp|rclone|megacmd|winscp|azcopy)\s+.*\.(zip|7z|rar|tar|gz|tgz|bz2|xz|cab)\b</field>
     <description>DLP: Archive file referenced in network transfer command — possible exfiltration of collected documents to external system.</description>
     <mitre>

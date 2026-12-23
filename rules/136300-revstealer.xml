@@ -18,7 +18,7 @@
   <!-- ======= Defense evasion (LockAppHost) ========== -->
 
   <rule id="136300" level="12">
-    <if_group>sysmon_event1</if_group>
+    <if_sid>61603, 92025, 92028, 92042, 92069</if_sid>
     <field name="win.eventdata.commandLine" type="pcre2">(?i)(Add-MpPreference|Set-MpPreference)[^;|]{0,120}-Exclusion(Path|Extension|Process)</field>
     <description>Microsoft Defender exclusion added by $(win.eventdata.image). Possible REVSTEALER defense evasion.</description>
     <mitre>
@@ -74,7 +74,7 @@
   </rule>
   <!-- Wazuh blog rule 117305 -->
   <rule id="136305" level="12" ignore="120">
-    <if_group>sysmon_event1</if_group>
+    <if_sid>61603, 92025, 92028, 92042, 92069</if_sid>
     <field name="win.eventdata.commandLine" type="pcre2">(?i)(schtasks(\.exe)?(?=.*/change)(?=.*/disable)|Disable-ScheduledTask)(?=.*(UpdateOrchestrator|WindowsUpdate|Windows Defender|WaaSMedic|MRT_))</field>
     <description>Windows Update or malware removal scheduled task disabled by $(win.eventdata.image). Possible REVSTEALER LockAppHost activity.</description>
     <mitre>
@@ -86,7 +86,7 @@
   <!-- ===================== Process injection (LockAppHost) ===================== -->
 
   <rule id="136306" level="13">
-    <if_group>sysmon_event1</if_group>
+    <if_sid>61603, 92025, 92028, 92042, 92069</if_sid>
     <field name="win.eventdata.parentImage" type="pcre2">(?i)\\\\explorer\.exe$</field>
     <field name="win.eventdata.logonId" type="pcre2">(?i)^0x3e7$</field>
     <description>$(win.eventdata.image) started in the SYSTEM logon session with explorer.exe as its parent. Possible REVSTEALER parent process spoofing.</description>
@@ -120,7 +120,7 @@
   </rule>
   <!-- Wazuh blog rule 117309 -->
   <rule id="136309" level="10" ignore="120">
-    <if_group>sysmon_event1</if_group>
+    <if_sid>61603, 92025, 92028, 92042, 92069</if_sid>
     <field name="win.eventdata.parentImage" type="pcre2">(?i)\\\\nslookup\.exe$</field>
     <description>nslookup.exe started $(win.eventdata.commandLine). Possible REVSTEALER code injected into nslookup.exe.</description>
     <mitre>
@@ -132,7 +132,7 @@
   <!-- ===================== Installation and persistence ===================== -->
 
   <rule id="136310" level="13">
-    <if_group>sysmon_event1</if_group>
+    <if_sid>61603, 92025, 92028, 92042, 92069</if_sid>
     <field name="win.eventdata.image" type="pcre2">(?i)\\\\sc\.exe$</field>
     <field name="win.eventdata.commandLine" type="pcre2">(?i)\screate\s.{0,80}binpath=\s*\\?"?[a-z]:\\\\ProgramData\\\\</field>
     <description>Service created from ProgramData by $(win.eventdata.parentImage): $(win.eventdata.commandLine). Possible REVSTEALER LockAppHost persistence.</description>
@@ -154,7 +154,7 @@
   </rule>
   <!-- Wazuh blog rule 117312 -->
   <rule id="136312" level="12">
-    <if_group>sysmon_event1</if_group>
+    <if_sid>61603, 92025, 92028, 92042, 92069</if_sid>
     <field name="win.eventdata.commandLine" type="pcre2">(?i)schtasks(\.exe)?(?=.*\s/create\b)(?=.*\s/sc\s+minute\b)(?=.*\s/tr\s.{0,6}[a-z]:\\\\Users\\\\[^\\\\]+\\\\AppData\\\\)</field>
     <description>Scheduled task that runs every minute from a user AppData folder created by $(win.eventdata.parentImage). Possible REVSTEALER persistence.</description>
     <mitre>

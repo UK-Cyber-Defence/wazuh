@@ -81,7 +81,7 @@
   <!-- Wazuh blog rule 100530 -->
   <!-- This rule detects web shell command execution. -->
   <rule id="139705" level="12">
-    <if_sid>61603</if_sid>
+    <if_sid>61603, 92025, 92028, 92042, 92069</if_sid>
     <field name="win.eventdata.parentImage" type="pcre2">(?i)w3wp\.exe</field>
     <field name="win.eventdata.parentUser" type="pcre2">(?i)IIS\sAPPPOOL\\\\DefaultAppPool</field>
     <description>[Command execution ($(win.eventdata.commandLine))]: Possible web shell attack detected</description>

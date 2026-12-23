@@ -27,7 +27,7 @@
   </rule>
   <!-- Wazuh blog rule 100012 -->
   <rule id="143601" level="12">
-    <if_sid>61603</if_sid>
+    <if_sid>61603, 92025, 92028, 92042, 92069</if_sid>
     <field name="win.eventdata.CommandLine" type="pcre2">(?i)cmd.exe\s\/c\s\\\"vssadmin\sresize\sshadowstorage\s\/for=[C-Z]:\s\/on=C:\s\/maxsize=401MB|vssadmin\sdelete\sshadows\s\/all\s\/quiet</field>
     <description>Shadow copies have been deleted. Possible ransomware detected.</description>
     <mitre>
@@ -37,7 +37,7 @@
   </rule>
   <!-- Wazuh blog rule 100013 -->
   <rule id="143602" level="12">
-    <if_sid>61603</if_sid>
+    <if_sid>61603, 92025, 92028, 92042, 92069</if_sid>
     <field name="win.eventdata.CommandLine" type="pcre2">(?i)powershell.exe\s\s-ep\sbypass\s-c\sSet-MpPreference\s-DisableRealtimeMonitoring 1\s-ErrorAction\sSilentlyContinue|powershell.exe\\"\s-ep\sbypass\s-w\shidden\s-c\s\\"while\(\$true\){\sSet-MpPreference\s-DisableRealtimeMonitoring\s\$true\s}\\"</field>
     <description>Microsoft Defender Real-time Monitoring disabled.Possible ransomware activity.</description>
     <mitre>

@@ -17,7 +17,7 @@
   <!-- Wazuh blog rule 107000 -->
   <!-- Rule for detecting potential sliver shell execution -->
   <rule id="140800" level="12">
-    <if_sid>61603</if_sid>
+    <if_sid>61603, 92025, 92028, 92042, 92069</if_sid>
     <field name="win.eventdata.parentImage" type="pcre2">.exe</field>
     <field name="win.eventdata.image" type="pcre2">powershell.exe</field>
     <field name="win.eventdata.commandLine" type="pcre2"> -NoExit -Command \[Console\]::OutputEncoding=\[Text.UTF8Encoding]::UTF8</field>

@@ -38,7 +38,7 @@
   <!-- Wazuh blog rule 100303 -->
 <!-- The ransomware deletes Volume shadow copy -->
   <rule id="134402" level="12">
-    <if_sid>61603</if_sid>
+    <if_sid>61603, 92025, 92028, 92042, 92069</if_sid>
     <field name="win.eventdata.CommandLine" type="pcre2">(?i)vssadmin\.exe\sdelete\sshadows\s\/all\s\/quiet</field>
     <description>Volume shadow copy deleted using $(win.eventdata.originalFileName). Potential ransomware activity detected.</description>
     <mitre>
@@ -48,7 +48,7 @@
   <!-- Wazuh blog rule 100304 -->
 <!-- The ransomware modifies boot configuration -->
   <rule id="134403" level="12">
-    <if_sid>61603</if_sid>
+    <if_sid>61603, 92025, 92028, 92042, 92069</if_sid>
     <field name="win.eventdata.CommandLine" type="pcre2">(?i)bcdedit\.exe\s\/set\s\{default\}\sbootstatuspolicy\signoreallfailures</field>
     <description>Boot configuration modified to ignore failures. Potential ransomware recovery inhibition activity detected.</description>
     <mitre>
@@ -58,7 +58,7 @@
   <!-- Wazuh blog rule 100305 -->
 <!-- The ransomware disables Windows recovery environment -->
   <rule id="134404" level="12">
-    <if_sid>61603</if_sid>
+    <if_sid>61603, 92025, 92028, 92042, 92069</if_sid>
     <field name="win.eventdata.CommandLine" type="pcre2">(?i)bcdedit\.exe\s\/set\s\{default\}\srecoveryenabled\sno</field>
     <description>Windows recovery environment disabled. Potential ransomware recovery inhibition activity detected.</description>
     <mitre>
@@ -90,7 +90,7 @@
   <!-- Wazuh blog rule 100308 -->
 <!-- Suspicious scheduled task creation for persistence -->
   <rule id="134407" level="12">
-    <if_sid>61603</if_sid>
+    <if_sid>61603, 92025, 92028, 92042, 92069</if_sid>
     <field name="win.eventdata.commandLine" type="pcre2">(?i)schtasks\s\/create\s\/tn\s\\\"BQTLock_Startup_\d+\\\"\s\/tr\s\\\".+?\\\"\s\/sc\sONLOGON\s\/rl\sHIGHEST\s\/f</field>
     <description>Suspicious scheduled task created with ONLOGON trigger and elevated privileges matching BQTLock persistence pattern. Possible ransomware activity.</description>
     <mitre>
@@ -100,7 +100,7 @@
   <!-- Wazuh blog rule 100309 -->
 <!-- The ransomware self-deletes using delayed command execution -->
   <rule id="134408" level="12">
-    <if_sid>61603</if_sid>
+    <if_sid>61603, 92025, 92028, 92042, 92069</if_sid>
     <field name="win.eventdata.commandLine" type="pcre2">(?i)timeout\s\/t\s\d+.*del\s\/f\s\/q\s\\\"[^\"]+\\\".*exit</field>
     <description>Suspicious command chaining with timeout and file deletion detected. Possible malware self-deletion activity detected.</description>
     <mitre>

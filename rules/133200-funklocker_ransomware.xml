@@ -17,7 +17,7 @@
   <!-- Wazuh blog rule 101001 -->
   <!-- Windows Defender Real-time Protection disabled-->
   <rule id="133200" level="12">
-    <if_sid>61603</if_sid>
+    <if_sid>61603, 92025, 92028, 92042, 92069</if_sid>
    <field name="win.eventdata.parentImage" type="pcre2">\.exe|\.bin|\.ps1|\.vbs|\.dll|\.js</field>
     <field name="win.eventdata.commandLine" type="pcre2">(?i)Set-MpPreference\s+-DisableRealtimeMonitoring</field>
     <description>Possible malware infection: Windows Defender disabled via PowerShell.</description>
@@ -28,7 +28,7 @@
   <!-- Wazuh blog rule 101002 -->
  <!-- Windows Security event log disabled-->
   <rule id="133201" level="12">
-    <if_sid>61603</if_sid>
+    <if_sid>61603, 92025, 92028, 92042, 92069</if_sid>
     <field name="win.eventdata.parentImage" type="pcre2">\.exe|\.bin|\.ps1|\.vbs|\.dll|\.js</field>
     <field name="win.eventdata.commandLine" type="pcre2">(?i)wevtutil\s+sl\s+Security</field>
     <description>Possible malware infection: Windows Security event log disabled.</description>
@@ -40,7 +40,7 @@
   <!-- Wazuh blog rule 101003 -->
   <!-- Windows Application event log disabled -->
   <rule id="133202" level="12">
-    <if_sid>61603</if_sid>
+    <if_sid>61603, 92025, 92028, 92042, 92069</if_sid>
     <field name="win.eventdata.parentImage" type="pcre2">\.exe|\.bin|\.ps1|\.vbs|\.dll|\.js</field>
     <field name="win.eventdata.commandLine" type="pcre2">(?i)wevtutil\s+sl\s+Application</field>
     <description>Possible malware infection: Windows Application event log disabled.</description>
@@ -51,7 +51,7 @@
   <!-- Wazuh blog rule 101004 -->
   <!-- PowerShell execution policy bypass -->
   <rule id="133203" level="12">
-    <if_sid>61603</if_sid>
+    <if_sid>61603, 92025, 92028, 92042, 92069</if_sid>
     <field name="win.eventdata.parentImage" type="pcre2">\.exe|\.bin|\.ps1|\.vbs|\.dll|\.js</field>
     <field name="win.eventdata.commandLine" type="pcre2">(?i)Set-ExecutionPolicy</field>
     <field name="win.eventdata.commandLine" type="pcre2">(?i)Bypass</field>
@@ -63,7 +63,7 @@
   <!-- Wazuh blog rule 102005 -->
   <!-- Detect process termination by taskkill -->
   <rule id="133204" level="2">
-    <if_sid>61603</if_sid>
+    <if_sid>61603, 92025, 92028, 92042, 92069</if_sid>
     <field name="win.eventdata.parentImage" type="pcre2">\.exe|\.bin|\.ps1|\.vbs|\.dll|\.js</field>
     <field name="win.eventdata.commandLine" type="pcre2">(?i)taskkill</field>
     <field name="win.eventdata.commandLine" type="pcre2">\/F\s+\/IM</field>
@@ -84,7 +84,7 @@
   <!-- Wazuh blog rule 102006 -->
   <!-- Detect stopping of Windows services using sc.exe -->
   <rule id="133206" level="2">
-    <if_sid>61603</if_sid>
+    <if_sid>61603, 92025, 92028, 92042, 92069</if_sid>
     <field name="win.eventdata.parentImage" type="pcre2">\.exe|\.bin|\.ps1|\.vbs|\.dll|\.js</field>
     <field name="win.eventdata.commandLine" type="pcre2">(?i)sc</field>
     <field name="win.eventdata.commandLine" type="pcre2">stop</field>
@@ -106,7 +106,7 @@
   <!-- Wazuh blog rule 101007 -->
   <!-- Detect VSS deletion (removal of shadow copies) -->
   <rule id="133208" level="15">
-    <if_sid>61603</if_sid>
+    <if_sid>61603, 92025, 92028, 92042, 92069</if_sid>
     <field name="win.eventdata.parentImage" type="pcre2">\.exe|\.bin|\.ps1|\.vbs|\.dll|\.js</field>
     <field name="win.eventdata.commandLine" type="pcre2">(?i)vssadmin</field>
     <field name="win.eventdata.commandLine" type="pcre2">delete\s+shadows</field>

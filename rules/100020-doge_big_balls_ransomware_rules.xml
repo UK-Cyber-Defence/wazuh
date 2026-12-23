@@ -11,7 +11,7 @@
   </rule>
 
   <rule id="100021" level="8" timeframe="300" frequency="2">
-    <if_sid>61603</if_sid>
+    <if_sid>61603, 92025, 92028, 92042, 92069</if_sid>
     <list field="win.eventdata.commandLine" lookup="match_key">etc/lists/doge-big-balls-ransomware</list>
     <description>The command $(win.eventdata.commandLine) is executed for reconnaissance activities. Suspicious activity detected.</description>
     <options>no_full_log</options>

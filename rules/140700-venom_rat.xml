@@ -50,7 +50,7 @@
   <!-- Wazuh blog rule 100953 -->
 <!-- Suspicious .tmp.bat file run in command line-->
   <rule id="140703" level="15">
-    <if_sid>61603</if_sid>
+    <if_sid>61603, 92025, 92028, 92042, 92069</if_sid>
     <field name="win.eventdata.parentImage" type="pcre2">(?i)cmd\.exe</field>
     <field name="win.eventdata.parentCommandLine" type="pcre2">(?i)\s\/C\s.*\.tmp\.bat</field>
     <description>Venom RAT activity detected: Suspicious .tmp.bat file executed by cmd.</description>

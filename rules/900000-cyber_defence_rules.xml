@@ -265,7 +265,7 @@
 <group name="snake_keylogger,malware,">
 
   <rule id="100300" level="12">
-      <if_sid>61603</if_sid>
+      <if_sid>61603, 92025, 92028, 92042, 92069</if_sid>
       <field name="win.eventdata.commandLine" type="pcre2">(?i)powershell\.exe</field>
       <field name="win.eventdata.commandLine" type="pcre2">(?i)Add-MpPreference\s+-ExclusionPath</field>
       <field name="win.eventdata.commandLine" type="pcre2">(?i)AppData\\\\Roaming\\\\.+\.exe</field>
@@ -277,7 +277,7 @@
     </rule>
 
   <rule id="100301" level="12">
-      <if_sid>61603</if_sid>
+      <if_sid>61603, 92025, 92028, 92042, 92069</if_sid>
       <field name="win.eventdata.image" type="pcre2">(?i)schtasks\.exe$</field>
       <field name="win.eventdata.commandLine" type="pcre2">(?i)\/Create\s+\/TN</field>
       <field name="win.eventdata.commandLine" type="pcre2">(?i)\/XML</field>
@@ -312,7 +312,7 @@
     </rule>
 
   <rule id="100304" level="15">
-      <if_sid>61603</if_sid>
+      <if_sid>61603, 92025, 92028, 92042, 92069</if_sid>
       <field name="win.eventdata.image" type="pcre2">(?i)choice\.exe$</field>
       <field name="win.eventdata.commandLine" type="pcre2">choice\s+\/C\s+Y\s+\/N\s+\/D\s+Y\s+\/T\s+3</field>
       <description>Possible Snake keylogger activity: self-deletion preamble (choice.exe sleep loop).</description>
@@ -422,7 +422,7 @@
     </rule>
 
   <rule id="910105" level="12">
-      <if_sid>61603</if_sid>
+      <if_sid>61603, 92025, 92028, 92042, 92069</if_sid>
       <field name="win.eventdata.commandLine" type="pcre2">(?i)vssadmin\s+delete\s+shadows\s+\/all\s+\/quiet</field>
       <description>Volume shadow copy deleted using $(win.eventdata.originalFileName). Potential ransomware activity detected.</description>
       <mitre>
@@ -432,7 +432,7 @@
     </rule>
 
   <rule id="910106" level="12">
-      <if_sid>61603</if_sid>
+      <if_sid>61603, 92025, 92028, 92042, 92069</if_sid>
       <field name="win.eventdata.commandLine" type="pcre2">(?i)wmic\s+shadowcopy\s+delete</field>
       <description>$(win.eventdata.originalFileName) invoked to delete shadow copies. Potential ransomware activity detected.</description>
       <mitre>
@@ -442,7 +442,7 @@
     </rule>
 
   <rule id="910107" level="12">
-      <if_sid>61603</if_sid>
+      <if_sid>61603, 92025, 92028, 92042, 92069</if_sid>
       <field name="win.eventdata.commandLine" type="pcre2">(?i)bcdedit\s+\/set\s+\{default\}\s+bootstatuspolicy\s+ignoreallfailures</field>
       <description>Boot configuration data edited.</description>
       <mitre>
@@ -451,7 +451,7 @@
     </rule>
 
   <rule id="910108" level="12">
-      <if_sid>61603</if_sid>
+      <if_sid>61603, 92025, 92028, 92042, 92069</if_sid>
       <field name="win.eventdata.commandLine" type="pcre2">(?i)bcdedit\s+\/set\s+\{default\}\s+recoveryenabled\s+No</field>
       <description>System recovery disabled. Possible ransomware activity detected.</description>
       <mitre>
@@ -460,7 +460,7 @@
     </rule>
 
   <rule id="910109" level="12">
-      <if_sid>61603</if_sid>
+      <if_sid>61603, 92025, 92028, 92042, 92069</if_sid>
       <field name="win.eventdata.commandLine" type="pcre2">(?i)wbadmin\s+delete\s+catalog\s+-quiet</field>
       <description>System catalog deleted. Possible ransomware activity detected.</description>
       <mitre>
@@ -479,7 +479,7 @@
     </rule>
 
   <rule id="910115" level="2">
-      <if_sid>61603</if_sid>
+      <if_sid>61603, 92025, 92028, 92042, 92069</if_sid>
       <field name="win.eventdata.commandLine" type="pcre2">(?i)taskkill\s+\/F\s+\/IM\s+.+\s+\/T</field>
       <field name="win.eventdata.parentImage" type="pcre2">(?i)[C-Z]:.*\\\\.+\.exe$</field>
       <description>System process terminated using $(win.eventdata.originalFileName). Suspicious activity detected.</description>
@@ -555,14 +555,14 @@
     </rule>
 
   <rule id="910124" level="12">
-      <if_sid>61603</if_sid>
+      <if_sid>61603, 92025, 92028, 92042, 92069</if_sid>
       <field name="win.eventdata.commandLine" type="pcre2">(?i)\bsc\b\s+stop\s+(wazuh|edr|xdr|ossec|sense|defender|crowdstrike|sentinel|trend|huntress)\b</field>
       <description>EDR service stop attempt detected - possible RealBlindingEDR/Crypto24 behaviour ($(win.eventdata.commandLine))</description>
       <group>crypto24,edr_bypass,service_stop,mitre_T1562.001,mitre_T1036,</group>
     </rule>
        <!-- EDR service stopped via sc -->
   <rule id="910125" level="12">
-    <if_sid>61603</if_sid> <!-- Sysmon Process Create -->
+    <if_sid>61603, 92025, 92028, 92042, 92069</if_sid> <!-- Sysmon Process Create -->
     <match>sc stop</match>
     <match>xdr</match>
     <description>EDR service stop attempt detected — possible RealBlindingEDR behavior</description>
@@ -570,7 +570,7 @@
   </rule>
          <!-- EDR service stopped via sc -->
   <rule id="910126" level="12">
-    <if_sid>61603</if_sid> <!-- Sysmon Process Create -->
+    <if_sid>61603, 92025, 92028, 92042, 92069</if_sid> <!-- Sysmon Process Create -->
     <match>sc stop</match>
     <match>ossec</match>
     <description>EDR service stop attempt detected — possible RealBlindingEDR behavior</description>
@@ -585,7 +585,7 @@
     </rule>
 
   <rule id="910128" level="10">
-      <if_sid>61603</if_sid>
+      <if_sid>61603, 92025, 92028, 92042, 92069</if_sid>
       <field name="win.eventdata.commandLine" type="pcre2">(?i)\brclone\b.+\b(copy|sync|move|--drive-upload-cutoff|--config)\b</field>
       <description>Possible Crypto24 data exfiltration: rclone usage detected</description>
       <options>no_full_log</options>
@@ -593,28 +593,28 @@
     </rule>
 
   <rule id="910129" level="10">
-      <if_sid>61603</if_sid>
+      <if_sid>61603, 92025, 92028, 92042, 92069</if_sid>
       <field name="win.eventdata.image" type="pcre2">(?i)\\\\winscp(\.com|\.exe)$</field>
       <description>Possible Crypto24 data exfiltration: WinSCP detected</description>
       <group>crypto24,data_exfiltration,sftp_upload,mitre_T1021.004,</group>
     </rule>
 
   <rule id="910130" level="10">
-      <if_sid>61603</if_sid>
+      <if_sid>61603, 92025, 92028, 92042, 92069</if_sid>
       <field name="win.eventdata.commandLine" type="pcre2">(?i)(drive\.google\.com|dropboxusercontent\.com|api\.mega\.nz|\.amazonaws\.com)</field>
       <description>Crypto24 data exfil attempt: suspicious cloud storage URL in command line</description>
       <group>crypto24,data_exfiltration,cloud_storage,mitre_T1041,mitre_T1567.002,</group>
     </rule>
 
   <rule id="910131" level="12">
-      <if_sid>61603</if_sid>
+      <if_sid>61603, 92025, 92028, 92042, 92069</if_sid>
       <field name="win.eventdata.commandLine" type="pcre2">(?i)\bsc\b\s+stop\s+sysmon(64)?\b</field>
       <description>Unexpected Sysmon service stop attempt - potential RealBlindingEDR / Crypto24 activity</description>
       <group>crypto24,edr_bypass,service_stop,mitre_T1562.001,</group>
     </rule>
 
   <rule id="910132" level="10">
-      <if_sid>61603</if_sid>
+      <if_sid>61603, 92025, 92028, 92042, 92069</if_sid>
       <field name="win.eventdata.image" type="pcre2">(?i)(\\\\Temp\\\\|\\\\AppData\\\\Local\\\\Temp\\\\).+\.exe$</field>
       <field name="win.eventdata.parentImage" type="pcre2">(?i)\\\\(powershell|cmd|rundll32|wscript|cscript|mshta)\.exe$</field>
       <description>Possible packed/obfuscated executable run from %TEMP% via interpreter parent - potential RealBlindingEDR activity</description>
@@ -3939,7 +3939,7 @@
   <!-- Defence evasion: adding a Microsoft Defender exclusion from the command line (T1562.001) -->
   <!-- TUNE: legitimate administrators and some EDR installers also do this. Allowlist known-good callers. -->
   <rule id="995813" level="13">
-    <if_sid>61603</if_sid>
+    <if_sid>61603, 92025, 92028, 92042, 92069</if_sid>
     <field name="win.eventdata.commandLine" type="pcre2">(?i)Add-MpPreference.{0,120}-Exclusion(Path|Extension|Process)</field>
     <description>CHOSEN BRICK: Microsoft Defender exclusion added via the command line (antivirus tampering).</description>
     <mitre><id>T1562.001</id></mitre> <!-- ATT&CK v19 numbers this T1685; Wazuh 4.14's database does not have it yet -->
@@ -3957,7 +3957,7 @@
 
   <!-- Execution from a directory this family stages itself in (T1036) -->
   <rule id="995815" level="12">
-    <if_sid>61603</if_sid>
+    <if_sid>61603, 92025, 92028, 92042, 92069</if_sid>
     <field name="win.eventdata.image" type="pcre2">(?i)(\\ProgramData\\+(SMQDServicePackages|MicrosoftDistribution\\+sysmain|Drivers\\+Whatsapp|Drivers\\+MicDriver|ssh-cache-default|ZlibDate)\\|\\Users\\+All Users\\+MicrosoftDistribution\\|C:\\+Windows \\+SysWOW64\\)</field>
     <description>CHOSEN BRICK: process executed from a known malware staging directory.</description>
     <mitre><id>T1036</id></mitre>
@@ -4002,7 +4002,7 @@
 
   <!-- Discovery: enumerating startup programs with wmic (the malware's GetStartupApp command) -->
   <rule id="995820" level="6">
-    <if_sid>61603</if_sid>
+    <if_sid>61603, 92025, 92028, 92042, 92069</if_sid>
     <field name="win.eventdata.commandLine" type="pcre2">(?i)wmic\s+startup\s+get</field>
     <description>CHOSEN BRICK: enumeration of startup programs via wmic.</description>
     <mitre><id>T1057</id></mitre>

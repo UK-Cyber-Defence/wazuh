@@ -41,7 +41,7 @@
   <!-- Wazuh blog rule 102114 -->
 <!-- Malware executes Update.exe application -->
   <rule id="145403" level="12">
-    <if_sid>61603</if_sid>
+    <if_sid>61603, 92025, 92028, 92042, 92069</if_sid>
     <regex type="pcre2" field="win.eventdata.commandLine">(?i)C:\\.*\\Update\.exe</regex>
 	<field name="win.eventdata.hashes" type="pcre2">(?i)SHA256=3DA500D9DC1A24E1C4A55146A1DD85088C07CDE5CB684F1AD4238B78B74CD5C1|A0027DF5CCC2A66C8A0BCAA7D7033AA438B58A92732030E73D5A9F77A7659639</field>
     <description>A malicious executable $(win.eventdata.image) was launched. Activity associated with Apos malware detected.</description>

@@ -26,7 +26,7 @@
 </rule>
   <!-- Wazuh blog rule 100112 -->
   <rule id="138601" level="12">
-  <if_sid>61603</if_sid>
+  <if_sid>61603, 92025, 92028, 92042, 92069</if_sid>
   <field name="win.eventdata.parentImage" type="pcre2">(?i)\.scr</field>
   <field name="win.eventdata.image" type="pcre2">(?i)cmd.exe</field>
  <field name="win.eventdata.parentCommandLine" type="pcre2">(?i).\/s</field>
