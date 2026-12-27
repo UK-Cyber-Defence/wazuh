@@ -563,6 +563,23 @@ Written on 2026-12-17 for [CVE-2026-131524](https://www.cyber-defence.io/tools/c
 | 152146 | 12 | FTD process crashed and the system recovered (199010) |
 | 152147 | 8 | FTD started up (199005) |
 
+### Windows SMB Signing and Encryption Rules
+
+**File:** `rules/152150-smb_gmac_mitigations.xml` · **Rule IDs:** 152150–152155 (range reserved to 152159) · **6 rules**
+
+Written on 2026-12-27 for [CVE-2026-126983](https://www.cyber-defence.io/tools/cve/CVE-2026-126983) (Microsoft ADV260003), the AES-GMAC signing flaw in SMB 3.1.1, and published with our [write-up of the flaw](https://www.cyber-defence.io/insights/windows-smb-signing-flaw-cve-2026-126983-no-patch-mitigations) and its [anatomy](https://www.cyber-defence.io/insights/anatomy-of-an-attack-cve-2026-126983-smb-signing-nonce-reuse). They watch Microsoft's mitigations, not the attack: a forged SMB message carries a valid signature, so there is no event to match. They stay useful after Windows is patched.
+
+| Rule ID | Level | What it detects |
+|---|---:|---|
+| 152150 | 5 | SMB server refused a client that cannot encrypt (event 1003) |
+| 152151 | 3 | SMB server audit: a client does not support signing or encryption (events 3021 and 3022) |
+| 152152 | 3 | SMB client audit: a server does not support signing or encryption (events 31998 and 31999) |
+| 152153 | 3 | An SMB encryption, Multichannel or signing order setting was written |
+| 152154 | 10 | `EncryptData`, `RequireEncryption` or `DisableMultiChannel` set back to 0 |
+| 152155 | 10 | SMB signing no longer required (`RequireSecuritySignature` set to 0) |
+
+152150 to 152152 need the agent to collect the `Microsoft-Windows-SmbServer/Operational`, `Microsoft-Windows-SMBServer/Audit` and `Microsoft-Windows-SMBClient/Audit` event channels. 152153 to 152155 need Sysmon registry events (event 13) for the `LanmanServer` and `LanmanWorkstation` keys, which many Sysmon configurations leave out. 152154 also fires when somebody turns Multichannel back on for a good reason, such as after the Windows fix is installed. Tested on Wazuh 4.14.11 with this whole repository loaded, by replaying 38 synthetic records (registry writes by reg.exe, PowerShell, WmiPrvSE and svchost) through `wazuh-logtest` with stock rule 60000 reading JSON; not yet run against live Windows events. Event channel records cannot be replayed through the stock decoders, so there is no sample file in `tests/`.
+
 ### Extortion Group Rules (n0n and The Gentlemen)
 
 **File:** `rules/136800-gentlemen_n0n_extortion.xml` · **Rule IDs:** 136800–136819 (range reserved to 136899; 136806 not used) · **19 rules**
@@ -602,14 +619,14 @@ Rule levels across all files in `rules/`, using the standard Wazuh level meaning
 | 0 | Ignored / base rule | 229 |
 | 1 | None | 249 |
 | 2 | System low priority notification | 62 |
-| 3 | Successful or authorised event | 813 |
+| 3 | Successful or authorised event | 816 |
 | 4 | System low priority error | 65 |
-| 5 | User-generated error | 347 |
+| 5 | User-generated error | 348 |
 | 6 | Low-relevance attack | 166 |
 | 7 | "Bad word" match | 310 |
 | 8 | First-time seen event | 355 |
 | 9 | Error from invalid source | 41 |
-| 10 | Multiple user-generated errors | 1327 |
+| 10 | Multiple user-generated errors | 1329 |
 | 11 | Integrity checking warning | 20 |
 | 12 | High-importance event | 844 |
 | 13 | Unusual error (high importance) | 761 |
@@ -828,6 +845,7 @@ Rule counts exclude `overwrite="yes"` rules, which redefine built-in Wazuh rules
 | `rules/150000-zeek_sensor.xml` | 150000 | 150142 | 103 | 0 |
 | `rules/150200-zeek_ics.xml` | 150200 | 150256 | 44 | 0 |
 | `rules/152140-cisco_asa_vpn_web_server.xml` | 152140 | 152147 | 8 | 0 |
+| `rules/152150-smb_gmac_mitigations.xml` | 152150 | 152155 | 6 | 0 |
 | `rules/200001-windows_chainsaw_rules.xml` | 200001 | 200008 | 8 | 0 |
 | `rules/200050-chainsaw_sigma_rules.xml` | 200050 | 200056 | 7 | 0 |
 | `rules/200070-sysmon_reload.xml` | 200070 | 200070 | 1 | 0 |
@@ -940,7 +958,7 @@ Rule counts exclude `overwrite="yes"` rules, which redefine built-in Wazuh rules
 | `rules/local_rules.xml` | 100200 | 100417 | 32 | 0 |
 | `rules/sysmon_sensor_health_rules.xml` | 200600 | 200666 | 25 | 0 |
 
-**Totals:** 314 rule files, 5051 rules, 5 overrides of built-in rules.
+**Totals:** 315 rule files, 5057 rules, 5 overrides of built-in rules.
 
 ### Decoder Files
 
@@ -1141,7 +1159,7 @@ Before committing, run the duplicate check against both repositories. It must re
 python3 tools/check-duplicates.py . ../wazuh-private
 ```
 
-IDs 110500 to 110599 are reserved for the Pulse Decoy honeypot sensor rules (110500 to 110560 in use). IDs 130000 to 136799 and 136900 to 145799 are used by the Wazuh blog files, 100 per article (145200 to 145299 is unused); 136800 to 136899 hold the extortion-group rules published with our Insights article of 22 December 2026, which were first issued under those numbers; 145800 to 149999 are free for future blog articles. 150000 to 150999 are reserved for the UK Cyber Defence Zeek sensor rules (150000 to 150142 and 150200 to 150256 in use), except 150100 to 150103 and 150150, which belong to Wazuh's own FireEye rules (`0780-fireeye_rules.xml`) and must never be reused. IDs 152000 to 152999 are for rules published with UK Cyber Defence's Insights articles on cyber-defence.io, 10 per article (152140 to 152149 hold the Cisco ASA and FTD rules for CVE-2026-131524). IDs 210000 to 219999 are reserved for the SOCFortress Agentic AI Attacks files and 220000 to 229999 for community imports, 100 per technology (221400 onwards are free). IDs 230000 to 230999 are for rules about UK Cyber Defence's own estate (230700 onwards are free) and 231000 to 239999 for applications common in client estates (235400 onwards are free), 100 per technology, 200600 to 200699 for Sysmon sensor health, and 101400 to 101458 hold the renumbered SOCFortress PowerShell script-block rules.
+IDs 110500 to 110599 are reserved for the Pulse Decoy honeypot sensor rules (110500 to 110560 in use). IDs 130000 to 136799 and 136900 to 145799 are used by the Wazuh blog files, 100 per article (145200 to 145299 is unused); 136800 to 136899 hold the extortion-group rules published with our Insights article of 22 December 2026, which were first issued under those numbers; 145800 to 149999 are free for future blog articles. 150000 to 150999 are reserved for the UK Cyber Defence Zeek sensor rules (150000 to 150142 and 150200 to 150256 in use), except 150100 to 150103 and 150150, which belong to Wazuh's own FireEye rules (`0780-fireeye_rules.xml`) and must never be reused. IDs 152000 to 152999 are for rules published with UK Cyber Defence's Insights articles on cyber-defence.io, 10 per article (152140 to 152149 hold the Cisco ASA and FTD rules for CVE-2026-131524, 152150 to 152159 the Windows SMB rules for CVE-2026-126983). IDs 210000 to 219999 are reserved for the SOCFortress Agentic AI Attacks files and 220000 to 229999 for community imports, 100 per technology (221400 onwards are free). IDs 230000 to 230999 are for rules about UK Cyber Defence's own estate (230700 onwards are free) and 231000 to 239999 for applications common in client estates (235400 onwards are free), 100 per technology, 200600 to 200699 for Sysmon sensor health, and 101400 to 101458 hold the renumbered SOCFortress PowerShell script-block rules.
 
 Wazuh reads rule files in name order, and a rule can only name a parent that has already loaded. When an event matches a rule, Wazuh tries that rule's children with the level-0 children first, then the others from the highest level down; load order only decides between children of the same level. A new rule can therefore take events from an existing rule in any file if its level is higher, and from a rule in a later file if the levels are equal. A frequency rule (`if_matched_sid`) never fires over a level-0 rule, because Wazuh does not record an event whose final rule is level 0; give the counted rule level 1, which is still below the alert threshold. New parent decoders load after the stock decoders but can take lines from this repository's decoders whose file names sort later, so a prematch must be specific to its product. Before adding rules, test them against every existing rule that shares a parent, as described in [`SOCFORTRESS_SYNC.md`](SOCFORTRESS_SYNC.md#testing). In Wazuh's default regex syntax (OS_Regex) an unescaped `.` is a literal dot: use `\.+` or PCRE2 to mean any characters. Windows event channel fields under `win.eventdata` hold each backslash twice (`C:\\Windows\\System32`), while `win.system.message` holds it once; in PCRE2, separate path components with `\\+`, which matches either form. Inside analysisd fields have no `data.` prefix (that exists only in `alerts.json`), so write `win.eventdata.hashes`, not `data.win.eventdata.hashes`. To silence a stock rule for known-good activity, add a child rule rather than an `overwrite="yes"` copy: an overwrite keeps the stock parent but replaces all of the stock conditions. [`FAULT_FIXES.md`](FAULT_FIXES.md) records what each of these mistakes had broken. FIM rules that check a file's hash against a malware list belong in `100001-fim_malware_hash_checks.xml`, so they load before every path-based FIM rule. Decoder files from Wazuh's own directory and this repository are also loaded together in file-name order, so a decoder that must be tried before a stock one, or a child that needs a stock parent, takes a name that sorts in the right place (`00-` before everything, `0026-infoblox_decoders.xml` between the stock Apache and named decoders). Wazuh does not decode XML entities such as `&amp;` and `&lt;` in rule and decoder files; write `\x26` and `\x3c` in patterns instead. Rules cannot name a JSON key that shares a name with one of Wazuh's own fields, such as `status`, `action`, `user`, `srcip`, `url`, `protocol`, `id` or `data`, in any capitalisation; a collector that meets one adds a copy under another name. A correlation that counts events by group (`if_matched_group`) fires early on Windows events (in testing, a threshold of six fired on the fourth event and fifteen on the eighth), so correlations over Windows events count with `if_matched_sid`.
 
