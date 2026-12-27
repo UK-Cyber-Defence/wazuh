@@ -1039,7 +1039,7 @@ Rule counts exclude `overwrite="yes"` rules, which redefine built-in Wazuh rules
 - `lists/hive/hive-payload-hosts` (12 entries)
 - `lists/hive/hive-tollfraud-numbers` (19 entries)
 - `lists/kernel_control_commands` (3 entries)
-- `lists/known-scanners` (31370 entries)
+- `lists/known-scanners` (31667 entries)
 - `lists/lynx-malware-hashes` (1 entries)
 - `lists/malicious-drivers` (319 entries)
 - `lists/malicious-ioc/malicious-domains` (207 entries)
