@@ -1,6 +1,7 @@
 <!--
   Fake IT support, SynkLoader and AzCopy data theft
-  Source ......: UK Cyber Defence, for the Insights article on the SynkLoader fake IT support campaign.
+  Source ......: UK Cyber Defence Insights, "Anatomy of an attack: SynkLoader, a fake help desk and 43.8 GB in 80 minutes",
+                 https://www.cyber-defence.io/insights/anatomy-of-an-attack-synkloader-fake-it-support-azcopy
                  Built from Unit 42's notes of 2026-12-29, Expel's analysis of 2026-08-20, Tuxxin's update of
                  2026-10-30 (netpatch.msi) and Varonis's AzCopy article of 2026-03-03.
   Added .......: 2026-12-31 (UTC)
