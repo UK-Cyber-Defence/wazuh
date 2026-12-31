@@ -1,0 +1,257 @@
+<!--
+  Fake IT support, SynkLoader and AzCopy data theft
+  Source ......: UK Cyber Defence, for the Insights article on the SynkLoader fake IT support campaign.
+                 Built from Unit 42's notes of 2026-12-29, Expel's analysis of 2026-08-20, Tuxxin's update of
+                 2026-10-30 (netpatch.msi) and Varonis's AzCopy article of 2026-03-03.
+  Added .......: 2026-12-31 (UTC)
+  Rule IDs ....: 152160 to 152179
+  Requires ....: Sysmon events 1, 3, 11, 22 and 23 or 26 on Windows endpoints. 152175 needs Security event 4698
+                 (audit subcategory Other Object Access Events). 152167 needs only the Application log.
+  Parents .....: process rules name 61603 and the four stock level 0 rules that take process events before it.
+                 152172 and 152174 also hang from 117636 (117631-Data_Loss_Prevention.xml, level 10), which takes
+                 every command line containing "azcopy" first, and 152173 from 117699 in the same file (level 13),
+                 which takes tools run from a download folder. 152164 also hangs from stock rule 92213 (a file
+                 written to the user's Temp folder).
+  Behaviour or indicator:
+                 152160 to 152163, 152169 to 152173 and 152175 to 152179 look for behaviour and should outlive this
+                 campaign. 152164 to 152168 and 152174 match names, hosts and flags its operators can change.
+-->
+<group name="windows,sysmon,synkloader,fake_it_support,uk_cyber_defence,">
+
+  <!-- Python started from the folders SynkLoader installs to, running one of its known script names -->
+  <rule id="152160" level="14">
+    <if_sid>61603, 92025, 92028, 92042, 92069</if_sid>
+    <field name="win.eventdata.image" type="pcre2">(?i)\\+AppData\\+(?:Local\\+[A-Z0-9]{9}|Roaming\\+[A-Z0-9]{16}\\+fl\\+ang)\\+pythonw?\.exe$</field>
+    <field name="win.eventdata.commandLine" type="pcre2">(?i)(?:^|[\\/\s"'])(?:nn|ss|start|get_message)\.py\b</field>
+    <options>no_full_log</options>
+    <description>SynkLoader suspected: $(win.eventdata.image) ran $(win.eventdata.commandLine) on $(win.system.computer). Isolate the host.</description>
+    <mitre>
+      <id>T1059.006</id>
+      <id>T1204.002</id>
+    </mitre>
+  </rule>
+
+  <!-- The same folder shape whatever the script is called. Two real folders have nine letters: Microsoft and anaconda3 -->
+  <rule id="152161" level="12">
+    <if_sid>61603, 92025, 92028, 92042, 92069</if_sid>
+    <field name="win.eventdata.image" type="pcre2">(?i)\\+AppData\\+Local\\+(?!Microsoft\\|anaconda3\\)[A-Z0-9]{9}\\+pythonw?\.exe$</field>
+    <options>no_full_log</options>
+    <description>Python started from a nine-character folder in a user profile: $(win.eventdata.image) on $(win.system.computer). SynkLoader installs itself this way.</description>
+    <mitre>
+      <id>T1059.006</id>
+    </mitre>
+  </rule>
+
+  <!-- The packages SynkLoader installs, from that folder -->
+  <rule id="152162" level="13">
+    <if_sid>152161</if_sid>
+    <field name="win.eventdata.commandLine" type="pcre2">(?i)\bpip[\d.]*(?:\.exe|\.pyz?)?\\?"?\s.*\binstall\b.*\b(?:web3|pywinpty|pythonnet|pywin32|websockets)\b</field>
+    <options>no_full_log</options>
+    <description>Python in a nine-character profile folder is installing SynkLoader's packages: $(win.eventdata.commandLine) on $(win.system.computer).</description>
+    <mitre>
+      <id>T1059.006</id>
+      <id>T1105</id>
+    </mitre>
+  </rule>
+
+  <!-- The two unusual packages anywhere else. Developers do this: a hunting list, not an alarm -->
+  <rule id="152163" level="5">
+    <if_sid>61603, 92025, 92028, 92042, 92069</if_sid>
+    <field name="win.eventdata.commandLine" type="pcre2">(?i)\bpip[\d.]*(?:\.exe|\.pyz?)?\\?"?\s.*\binstall\b.*\b(?:web3|pywinpty)\b</field>
+    <options>no_full_log</options>
+    <description>Python package web3 or pywinpty installed: $(win.eventdata.commandLine) on $(win.system.computer). Expected on developers' machines only.</description>
+    <mitre>
+      <id>T1059.006</id>
+    </mitre>
+  </rule>
+
+  <!-- Known file names being written -->
+  <rule id="152164" level="14">
+    <if_sid>61613, 92213</if_sid>
+    <field name="win.eventdata.targetFilename" type="pcre2">(?i)(?:\\+AppData\\+Local\\+[A-Z0-9]{9}\\+(?:nn\.py|ML\.txt|get_message\.py)|\\+(?:DefenderUpdate\.bat|wmbupd\.msi|netpatch\.msi))$</field>
+    <options>no_full_log</options>
+    <description>SynkLoader file written: $(win.eventdata.targetFilename) by $(win.eventdata.image) on $(win.system.computer).</description>
+    <mitre>
+      <id>T1105</id>
+    </mitre>
+  </rule>
+
+  <!-- Known droppers being run or downloaded from a command line -->
+  <rule id="152165" level="14">
+    <if_sid>61603, 92025, 92028, 92042, 92069</if_sid>
+    <field name="win.eventdata.commandLine" type="pcre2">(?i)\b(?:DefenderUpdate\.bat|wmbupd\.msi|netpatch\.msi)\b</field>
+    <options>no_full_log</options>
+    <description>SynkLoader dropper named on a command line: $(win.eventdata.commandLine) on $(win.system.computer).</description>
+    <mitre>
+      <id>T1204.002</id>
+      <id>T1218.007</id>
+    </mitre>
+  </rule>
+
+  <!-- Staging, command and exfiltration hosts published by Unit 42 (Dec 2026) and Expel (Aug 2026) -->
+  <rule id="152166" level="14">
+    <if_sid>61650, 61644</if_sid>
+    <field name="win.eventdata.queryName" type="pcre2">(?i)^(?:(?:gearstechlow|cloudmint|tracemesh|devanvil)\.blob\.core\.windows\.net|updateng\.southcentralus\.cloudapp\.azure\.com|(?:updapi|msdocker|localweb)\.centralus\.cloudapp\.azure\.com|(?:[\w-]+\.)*(?:servpackage\.com|(?:neversoftmain|rootfarmapp|tripinupdate|dondermicapp|aroclenetapp)\.net))\.?$</field>
+    <options>no_full_log</options>
+    <description>SynkLoader campaign host $(win.eventdata.queryName) looked up by $(win.eventdata.image) on $(win.system.computer).</description>
+    <mitre>
+      <id>T1071.001</id>
+    </mitre>
+  </rule>
+
+  <!-- The installer's product name in the Application log. No Sysmon needed -->
+  <rule id="152167" level="14">
+    <if_sid>60600, 60601, 60602, 60609, 60612</if_sid>
+    <field name="win.system.providerName">^MsiInstaller$</field>
+    <field name="win.eventdata.data" type="pcre2">(?i)\bFactAuth\b</field>
+    <options>no_full_log</options>
+    <description>Windows Installer handled "FactAuth", the name SynkLoader's installer uses, on $(win.system.computer).</description>
+    <mitre>
+      <id>T1218.007</id>
+    </mitre>
+  </rule>
+
+  <rule id="152168" level="14">
+    <if_sid>61605</if_sid>
+    <field name="win.eventdata.destinationIp">^216.245.184.11$</field>
+    <options>no_full_log</options>
+    <description>Connection to SynkLoader command server 216.245.184.11 by $(win.eventdata.image) on $(win.system.computer).</description>
+    <mitre>
+      <id>T1071.001</id>
+    </mitre>
+  </rule>
+
+  <!-- A Python or Node.js in a user profile asking a public blockchain service for something -->
+  <rule id="152169" level="12">
+    <if_sid>61650, 61644</if_sid>
+    <field name="win.eventdata.image" type="pcre2">(?i)\\+AppData\\+(?:Local|Roaming)\\+.*\\+(?:pythonw?|node)\.exe$</field>
+    <field name="win.eventdata.queryName" type="pcre2">(?i)(?:sepolia|(?:^|\.)(?:publicnode\.com|tenderly\.co|flashbots\.net|mevblocker\.io|blastapi\.io|drpc\.org|merkle\.io|infura\.io|alchemy\.com|ankr\.com)\.?$)</field>
+    <options>no_full_log</options>
+    <description>Script interpreter in a user profile queried a public blockchain service: $(win.eventdata.queryName) by $(win.eventdata.image) on $(win.system.computer). Malware reads its command server's address this way.</description>
+    <mitre>
+      <id>T1102.001</id>
+    </mitre>
+  </rule>
+
+  <!-- The same nine-character Python talking to an Azure virtual machine or storage name -->
+  <rule id="152170" level="12">
+    <if_sid>61650, 61644</if_sid>
+    <field name="win.eventdata.image" type="pcre2">(?i)\\+AppData\\+Local\\+(?!Microsoft\\|anaconda3\\)[A-Z0-9]{9}\\+pythonw?\.exe$</field>
+    <field name="win.eventdata.queryName" type="pcre2">(?i)\.(?:cloudapp\.azure\.com|blob\.core\.windows\.net)\.?$</field>
+    <options>no_full_log</options>
+    <description>Python in a nine-character profile folder looked up $(win.eventdata.queryName) on $(win.system.computer). Matches SynkLoader's command traffic.</description>
+    <mitre>
+      <id>T1071.001</id>
+    </mitre>
+  </rule>
+
+  <!-- SynkLoader opening a shell -->
+  <rule id="152171" level="13">
+    <if_sid>61603, 92025, 92028, 92042, 92069</if_sid>
+    <field name="win.eventdata.parentImage" type="pcre2">(?i)\\+AppData\\+(?:Local\\+(?!Microsoft\\|anaconda3\\)[A-Z0-9]{9}|Roaming\\+[A-Z0-9]{16}\\+fl\\+ang)\\+pythonw?\.exe$</field>
+    <field name="win.eventdata.image" type="pcre2">(?i)\\+(?:cmd|powershell|pwsh|schtasks|azcopy|net1?|nltest|whoami)\.exe$</field>
+    <options>no_full_log</options>
+    <description>Python in a random profile folder started $(win.eventdata.commandLine) on $(win.system.computer). Hands-on activity through SynkLoader suspected.</description>
+    <mitre>
+      <id>T1059.003</id>
+      <id>T1059.001</id>
+    </mitre>
+  </rule>
+
+  <!-- AzCopy sending local files to Azure storage with a token in the address. Read from the arguments, so a renamed copy still matches -->
+  <rule id="152172" level="10">
+    <if_sid>61603, 92025, 92028, 92042, 92069, 117636</if_sid>
+    <field name="win.eventdata.commandLine" type="pcre2">(?i)\s(?:copy|cp|c|sync)\s+\\?["']?(?:[A-Z]:|\\\\|\.|%).*https://[a-z0-9]{3,24}\.(?:blob|dfs|file)\.core\.windows\.net/.*[?\x26](?:sig|sv)=</field>
+    <options>no_full_log</options>
+    <description>Local files sent to Azure storage with an access token by $(win.eventdata.image) on $(win.system.computer). Check that the storage account is yours.</description>
+    <mitre>
+      <id>T1567.002</id>
+    </mitre>
+    <group>data_exfiltration,</group>
+  </rule>
+
+  <rule id="152173" level="13">
+    <if_sid>152172, 117699</if_sid>
+    <field name="win.eventdata.commandLine" type="pcre2">(?i)\s(?:copy|cp|c|sync)\s+\\?["']?(?:[A-Z]:|\\\\|\.|%).*https://[a-z0-9]{3,24}\.(?:blob|dfs|file)\.core\.windows\.net/.*[?\x26](?:sig|sv)=</field>
+    <field name="win.eventdata.image" type="pcre2">(?i)(?:\\+Users\\+|\\+ProgramData\\+|\\+Windows\\+Temp\\+|\\+PerfLogs\\+|\\+Recycle)</field>
+    <options>no_full_log</options>
+    <description>AzCopy run from a folder anyone can write to, sending local files to Azure storage: $(win.eventdata.image) on $(win.system.computer). Data theft suspected.</description>
+    <mitre>
+      <id>T1567.002</id>
+    </mitre>
+    <group>data_exfiltration,</group>
+  </rule>
+
+  <!-- The command Unit 42 recorded in two intrusions -->
+  <rule id="152174" level="15">
+    <if_sid>61603, 92025, 92028, 92042, 92069, 117636</if_sid>
+    <field name="win.eventdata.commandLine" type="pcre2">(?i)(?=.*--include-after[=\s]+\\?["']?2019-01-01)(?=.*\.core\.windows\.net/)(?=.*\*\.(?:pst|qbw|qbb|accdb|bak|dwg))</field>
+    <options>no_full_log</options>
+    <description>AzCopy command matches the SynkLoader campaign's data theft: $(win.eventdata.image) on $(win.system.computer). Cut the host's internet access now.</description>
+    <mitre>
+      <id>T1567.002</id>
+    </mitre>
+    <group>data_exfiltration,</group>
+  </rule>
+
+  <!-- Scheduled task that starts Python from a user profile (Security event 4698) -->
+  <rule id="152175" level="13">
+    <if_sid>60103, 60228</if_sid>
+    <field name="win.system.eventID">^4698$</field>
+    <field name="win.eventdata.taskContent" type="pcre2">(?is)AppData\\+(?:Local\\+(?!Microsoft\\|anaconda3\\|Programs\\)[A-Z0-9]{9}|Roaming\\+[A-Z0-9]{16}\\+fl\\+ang)\\+</field>
+    <options>no_full_log</options>
+    <description>Scheduled task $(win.eventdata.taskName) runs from a random folder in a user profile on $(win.system.computer). SynkLoader keeps its foothold this way.</description>
+    <mitre>
+      <id>T1053.005</id>
+    </mitre>
+  </rule>
+
+  <!-- AzCopy's own log appears in the profile of whoever runs it, even if the program was renamed -->
+  <rule id="152176" level="6">
+    <if_group>sysmon_event_11</if_group>
+    <field name="win.eventdata.targetFilename" type="pcre2">(?i)\\+\.azcopy\\+[^\\]+\.log$</field>
+    <options>no_full_log</options>
+    <description>AzCopy was used by $(win.eventdata.user) on $(win.system.computer): $(win.eventdata.targetFilename). Keep this log if the use was not expected.</description>
+    <mitre>
+      <id>T1567.002</id>
+    </mitre>
+  </rule>
+
+  <rule id="152177" level="12">
+    <if_sid>61651, 61654</if_sid>
+    <field name="win.eventdata.targetFilename" type="pcre2">(?i)\\+\.azcopy\\+[^\\]+\.log$</field>
+    <field name="win.eventdata.image" type="pcre2" negate="yes">(?i)\\+azcopy[^\\]*\.exe$</field>
+    <options>no_full_log</options>
+    <description>AzCopy log deleted by $(win.eventdata.image) on $(win.system.computer): $(win.eventdata.targetFilename). It listed what was copied.</description>
+    <mitre>
+      <id>T1070.004</id>
+    </mitre>
+  </rule>
+
+  <!-- Remote-support tool started, then an installer or script from a download folder on the same computer within the hour -->
+  <rule id="152178" level="4">
+    <if_sid>61603, 92025, 92028, 92042, 92069</if_sid>
+    <field name="win.eventdata.image" type="pcre2">(?i)\\+(?:QuickAssist|AnyDesk|TeamViewer(?:QS)?|RustDesk|ScreenConnect\.(?:WindowsClient|ClientSetup)|SupRemo|HopToDesk)\.exe$</field>
+    <options>no_full_log</options>
+    <description>Remote-support tool $(win.eventdata.image) started on $(win.system.computer).</description>
+    <mitre>
+      <id>T1219</id>
+    </mitre>
+    <group>remote_support_session,</group>
+  </rule>
+
+  <rule id="152179" level="12" frequency="2" timeframe="3600">
+    <if_sid>61603, 92025, 92028, 92042, 92069</if_sid>
+    <if_matched_sid>152178</if_matched_sid>
+    <same_field>win.system.computer</same_field>
+    <field name="win.eventdata.image" type="pcre2">(?i)\\+(?:msiexec|cmd|powershell|pwsh|pythonw?)\.exe$</field>
+    <field name="win.eventdata.commandLine" type="pcre2">(?i)(?:\\+Users\\+[^"]*\.(?:msi|bat|cmd|ps1|py)\b|https?://)</field>
+    <options>no_full_log</options>
+    <description>Installer, script or download run within an hour of a remote-support session on $(win.system.computer): $(win.eventdata.commandLine). Confirm the help desk really called.</description>
+    <mitre>
+      <id>T1219</id>
+      <id>T1204.002</id>
+    </mitre>
+  </rule>
+
+</group>
