@@ -580,6 +580,37 @@ Written on 2026-12-27 for [CVE-2026-126983](https://www.cyber-defence.io/tools/c
 
 152150 to 152152 need the agent to collect the `Microsoft-Windows-SmbServer/Operational`, `Microsoft-Windows-SMBServer/Audit` and `Microsoft-Windows-SMBClient/Audit` event channels. 152153 to 152155 need Sysmon registry events (event 13) for the `LanmanServer` and `LanmanWorkstation` keys, which many Sysmon configurations leave out. 152154 also fires when somebody turns Multichannel back on for a good reason, such as after the Windows fix is installed. Tested on Wazuh 4.14.11 with this whole repository loaded, by replaying 38 synthetic records (registry writes by reg.exe, PowerShell, WmiPrvSE and svchost) through `wazuh-logtest` with stock rule 60000 reading JSON; not yet run against live Windows events. Event channel records cannot be replayed through the stock decoders, so there is no sample file in `tests/`.
 
+### SynkLoader, Fake IT Support and AzCopy Data Theft Rules
+
+**File:** `rules/152160-synkloader_azcopy.xml` · **Rule IDs:** 152160–152179 (two blocks of ten) · **20 rules**
+
+Written on 2026-12-31 for the fake IT support campaign [described by Unit 42](https://github.com/PaloAltoNetworks/Unit42-timely-threat-intel/blob/main/2026-12-29-Fake-IT-Support-Campaign-Delivers-SynkLoader-Variants-and-28-Extension-Cloud-Exfiltration.txt) on 29 December 2026, in which the SynkLoader backdoor was installed after contact from a false help desk and about 43.8 GB was sent to Azure storage with AzCopy. They also draw on [Expel's analysis](https://expel.com/blog/synkloader-when-you-throw-in-everything-but-the-kitchen-sink/) of the August version, [Tuxxin's notes](https://tuxxin.com/blog/ethersnake-msi-ethereum-c2) on an October installer and [Varonis's article](https://www.varonis.com/blog/azcopy-data-exfiltration) on AzCopy. Fourteen look for behaviour; 152164 to 152168 and 152174 match names, hosts and options that the operators can change.
+
+| Rule ID | Level | What it detects |
+|---|---:|---|
+| 152160 | 14 | Python in a SynkLoader folder running one of its known scripts |
+| 152161 | 12 | Python started from a nine-character folder in `AppData\Local` |
+| 152162 | 13 | That Python installing SynkLoader's packages |
+| 152163 | 5 | `web3` or `pywinpty` installed anywhere else, for hunting |
+| 152164 | 14 | Known file name written |
+| 152165 | 14 | Known dropper named on a command line |
+| 152166 | 14 | Published staging, command or exfiltration host looked up |
+| 152167 | 14 | Windows Installer handling the product "FactAuth" |
+| 152168 | 14 | Connection to the published command server address |
+| 152169 | 12 | Python or Node.js in a user profile querying a public blockchain service |
+| 152170 | 12 | Python in a nine-character profile folder looking up an Azure server or storage name |
+| 152171 | 13 | That Python starting a shell, a discovery tool or AzCopy |
+| 152172 | 10 | Local files sent to Azure storage with an access token, whatever the program is called |
+| 152173 | 13 | The same, run from a user's folder, `ProgramData` or `Temp` |
+| 152174 | 15 | The AzCopy command recorded in this campaign |
+| 152175 | 13 | Scheduled task that runs from a random folder in a user profile (Security event 4698) |
+| 152176 | 6 | AzCopy log created in a user profile |
+| 152177 | 12 | AzCopy log deleted by another program |
+| 152178 | 4 | Remote-support tool started |
+| 152179 | 12 | Installer, script or download within an hour of 152178 on the same computer |
+
+They need Sysmon events 1, 3, 11, 22 and 23 or 26. 152175 needs auditing of Other Object Access Events and 152167 needs only the Application log. 152172 fires on backup jobs that use AzCopy with a token, and 152179 on real help desk sessions: add a level-0 child rule for the ones you know. Installed without the rest of this repository, the file raises three "Signature ID was not found" warnings for parents 117636 and 117699, and still works. Tested on Wazuh 4.14.11 with this whole repository loaded and with the stock rules only, by replaying 83 synthetic records (62 that should fire, 21 that should not), each with single and doubled backslashes, through `wazuh-logtest` with stock rule 60000 reading JSON; not yet run against the malware or live Windows events. Event channel records cannot be replayed through the stock decoders, so there is no sample file in `tests/`.
+
 ### Extortion Group Rules (n0n and The Gentlemen)
 
 **File:** `rules/136800-gentlemen_n0n_extortion.xml` · **Rule IDs:** 136800–136819 (range reserved to 136899; 136806 not used) · **19 rules**
@@ -616,22 +647,22 @@ Rule levels across all files in `rules/`, using the standard Wazuh level meaning
 
 | Level | Meaning | Count |
 |-------|---------|-------|
-| 0 | Ignored / base rule | 229 |
-| 1 | None | 249 |
+| 0 | Ignored / base rule | 230 |
+| 1 | None | 246 |
 | 2 | System low priority notification | 62 |
-| 3 | Successful or authorised event | 816 |
-| 4 | System low priority error | 65 |
-| 5 | User-generated error | 348 |
-| 6 | Low-relevance attack | 166 |
-| 7 | "Bad word" match | 310 |
-| 8 | First-time seen event | 355 |
+| 3 | Successful or authorised event | 715 |
+| 4 | System low priority error | 66 |
+| 5 | User-generated error | 350 |
+| 6 | Low-relevance attack | 169 |
+| 7 | "Bad word" match | 313 |
+| 8 | First-time seen event | 359 |
 | 9 | Error from invalid source | 41 |
-| 10 | Multiple user-generated errors | 1329 |
-| 11 | Integrity checking warning | 20 |
-| 12 | High-importance event | 844 |
-| 13 | Unusual error (high importance) | 761 |
-| 14 | High-importance security event | 109 |
-| 15 | Severe attack | 86 |
+| 10 | Multiple user-generated errors | 1310 |
+| 11 | Integrity checking warning | 22 |
+| 12 | High-importance event | 861 |
+| 13 | Unusual error (high importance) | 117 |
+| 14 | High-importance security event | 115 |
+| 15 | Severe attack | 88 |
 | 16 | — | 13 |
 
 ## Repository Contents
@@ -846,6 +877,7 @@ Rule counts exclude `overwrite="yes"` rules, which redefine built-in Wazuh rules
 | `rules/150200-zeek_ics.xml` | 150200 | 150256 | 44 | 0 |
 | `rules/152140-cisco_asa_vpn_web_server.xml` | 152140 | 152147 | 8 | 0 |
 | `rules/152150-smb_gmac_mitigations.xml` | 152150 | 152155 | 6 | 0 |
+| `rules/152160-synkloader_azcopy.xml` | 152160 | 152179 | 20 | 0 |
 | `rules/200001-windows_chainsaw_rules.xml` | 200001 | 200008 | 8 | 0 |
 | `rules/200050-chainsaw_sigma_rules.xml` | 200050 | 200056 | 7 | 0 |
 | `rules/200070-sysmon_reload.xml` | 200070 | 200070 | 1 | 0 |
@@ -958,7 +990,7 @@ Rule counts exclude `overwrite="yes"` rules, which redefine built-in Wazuh rules
 | `rules/local_rules.xml` | 100200 | 100417 | 32 | 0 |
 | `rules/sysmon_sensor_health_rules.xml` | 200600 | 200666 | 25 | 0 |
 
-**Totals:** 315 rule files, 5057 rules, 5 overrides of built-in rules.
+**Totals:** 316 rule files, 5077 rules, 5 overrides of built-in rules.
 
 ### Decoder Files
 
@@ -1159,7 +1191,7 @@ Before committing, run the duplicate check against both repositories. It must re
 python3 tools/check-duplicates.py . ../wazuh-private
 ```
 
-IDs 110500 to 110599 are reserved for the Pulse Decoy honeypot sensor rules (110500 to 110560 in use). IDs 130000 to 136799 and 136900 to 145799 are used by the Wazuh blog files, 100 per article (145200 to 145299 is unused); 136800 to 136899 hold the extortion-group rules published with our Insights article of 22 December 2026, which were first issued under those numbers; 145800 to 149999 are free for future blog articles. 150000 to 150999 are reserved for the UK Cyber Defence Zeek sensor rules (150000 to 150142 and 150200 to 150256 in use), except 150100 to 150103 and 150150, which belong to Wazuh's own FireEye rules (`0780-fireeye_rules.xml`) and must never be reused. IDs 152000 to 152999 are for rules published with UK Cyber Defence's Insights articles on cyber-defence.io, 10 per article (152140 to 152149 hold the Cisco ASA and FTD rules for CVE-2026-131524, 152150 to 152159 the Windows SMB rules for CVE-2026-126983). IDs 210000 to 219999 are reserved for the SOCFortress Agentic AI Attacks files and 220000 to 229999 for community imports, 100 per technology (221400 onwards are free). IDs 230000 to 230999 are for rules about UK Cyber Defence's own estate (230700 onwards are free) and 231000 to 239999 for applications common in client estates (235400 onwards are free), 100 per technology, 200600 to 200699 for Sysmon sensor health, and 101400 to 101458 hold the renumbered SOCFortress PowerShell script-block rules.
+IDs 110500 to 110599 are reserved for the Pulse Decoy honeypot sensor rules (110500 to 110560 in use). IDs 130000 to 136799 and 136900 to 145799 are used by the Wazuh blog files, 100 per article (145200 to 145299 is unused); 136800 to 136899 hold the extortion-group rules published with our Insights article of 22 December 2026, which were first issued under those numbers; 145800 to 149999 are free for future blog articles. 150000 to 150999 are reserved for the UK Cyber Defence Zeek sensor rules (150000 to 150142 and 150200 to 150256 in use), except 150100 to 150103 and 150150, which belong to Wazuh's own FireEye rules (`0780-fireeye_rules.xml`) and must never be reused. IDs 152000 to 152999 are for rules published with UK Cyber Defence's Insights articles on cyber-defence.io, 10 per article (152140 to 152149 hold the Cisco ASA and FTD rules for CVE-2026-131524, 152150 to 152159 the Windows SMB rules for CVE-2026-126983, 152160 to 152179 the SynkLoader and AzCopy rules). IDs 210000 to 219999 are reserved for the SOCFortress Agentic AI Attacks files and 220000 to 229999 for community imports, 100 per technology (221400 onwards are free). IDs 230000 to 230999 are for rules about UK Cyber Defence's own estate (230700 onwards are free) and 231000 to 239999 for applications common in client estates (235400 onwards are free), 100 per technology, 200600 to 200699 for Sysmon sensor health, and 101400 to 101458 hold the renumbered SOCFortress PowerShell script-block rules.
 
 Wazuh reads rule files in name order, and a rule can only name a parent that has already loaded. When an event matches a rule, Wazuh tries that rule's children with the level-0 children first, then the others from the highest level down; load order only decides between children of the same level. A new rule can therefore take events from an existing rule in any file if its level is higher, and from a rule in a later file if the levels are equal. A frequency rule (`if_matched_sid`) never fires over a level-0 rule, because Wazuh does not record an event whose final rule is level 0; give the counted rule level 1, which is still below the alert threshold. New parent decoders load after the stock decoders but can take lines from this repository's decoders whose file names sort later, so a prematch must be specific to its product. Before adding rules, test them against every existing rule that shares a parent, as described in [`SOCFORTRESS_SYNC.md`](SOCFORTRESS_SYNC.md#testing). In Wazuh's default regex syntax (OS_Regex) an unescaped `.` is a literal dot: use `\.+` or PCRE2 to mean any characters. Windows event channel fields under `win.eventdata` hold each backslash twice (`C:\\Windows\\System32`), while `win.system.message` holds it once; in PCRE2, separate path components with `\\+`, which matches either form. Inside analysisd fields have no `data.` prefix (that exists only in `alerts.json`), so write `win.eventdata.hashes`, not `data.win.eventdata.hashes`. To silence a stock rule for known-good activity, add a child rule rather than an `overwrite="yes"` copy: an overwrite keeps the stock parent but replaces all of the stock conditions. [`FAULT_FIXES.md`](FAULT_FIXES.md) records what each of these mistakes had broken. FIM rules that check a file's hash against a malware list belong in `100001-fim_malware_hash_checks.xml`, so they load before every path-based FIM rule. Decoder files from Wazuh's own directory and this repository are also loaded together in file-name order, so a decoder that must be tried before a stock one, or a child that needs a stock parent, takes a name that sorts in the right place (`00-` before everything, `0026-infoblox_decoders.xml` between the stock Apache and named decoders). Wazuh does not decode XML entities such as `&amp;` and `&lt;` in rule and decoder files; write `\x26` and `\x3c` in patterns instead. Rules cannot name a JSON key that shares a name with one of Wazuh's own fields, such as `status`, `action`, `user`, `srcip`, `url`, `protocol`, `id` or `data`, in any capitalisation; a collector that meets one adds a copy under another name. A correlation that counts events by group (`if_matched_group`) fires early on Windows events (in testing, a threshold of six fired on the fourth event and fifteen on the eighth), so correlations over Windows events count with `if_matched_sid`.
 
